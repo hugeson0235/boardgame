@@ -1,0 +1,13 @@
+node_modules
+dist
+data
+.env
+.env.local
+.git
+test-results
+playwright-report
+tests/e2e
+docs
+*.db
+*.db-wal
+*.db-shm

@@ -1,0 +1,24 @@
+services:
+  boardgame:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${PORT:-4000}:4000"
+    environment:
+      PORT: 4000
+      HOST: 0.0.0.0
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:4000}
+      SERVER_ORIGIN: ${SERVER_ORIGIN:-http://localhost:4000}
+      SESSION_SECRET: ${SESSION_SECRET:-replace-with-a-secure-64-char-secret-for-production}
+      DB_DIALECT: sqlite
+      SQLITE_PATH: /app/data/boardgame.db
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-http://localhost:4000/api/auth/google/callback}
+    volumes:
+      - boardgame_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  boardgame_data:

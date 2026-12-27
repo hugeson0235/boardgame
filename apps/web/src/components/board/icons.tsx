@@ -60,9 +60,10 @@ export function Barrel({ x = 0, y = 0, size = 16 }: { x?: number; y?: number; si
 export function Cube({ kind, x = 0, y = 0, size = 10 }: { kind: 'coal' | 'iron'; x?: number; y?: number; size?: number }) {
   return (
     <svg viewBox="0 0 10 10" x={x} y={y} width={size} height={size} aria-hidden>
-      <rect x="0.7" y="0.7" width="8.6" height="8.6" rx="1"
+      <rect x="0.7" y="0.7" width="8.6" height="8.6" rx="1.2"
         fill={kind === 'coal' ? 'var(--cube-coal)' : 'var(--cube-iron)'}
         stroke={kind === 'coal' ? 'var(--cube-coal-edge)' : '#5a240c'} strokeWidth="1.2" />
+      <path d="M2.1 4.2V2.1h3.6" fill="none" stroke={kind === 'coal' ? '#ffffff55' : '#ffffff66'} strokeWidth="1" strokeLinecap="round" />
     </svg>
   );
 }

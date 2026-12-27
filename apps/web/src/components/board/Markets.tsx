@@ -30,7 +30,7 @@ function MarketPanel({ kind, market, count, y }: { kind: 'coal' | 'iron'; market
             const filled = row * 2 + column >= firstCube;
             return (
               <g key={column} transform={`translate(${72 + column * 46} 3)`}>
-                <rect width="26" height="26" rx="3" fill="var(--slot)" stroke="var(--line)" />
+                <rect width="26" height="26" rx="3" fill={filled ? 'var(--slot)' : 'var(--bg)'} stroke="var(--line)" strokeDasharray={filled ? undefined : '3 2'} opacity={filled ? 1 : 0.65} />
                 {filled && <g className="token"><Cube kind={kind} x={2} y={2} size={22} /></g>}
               </g>
             );

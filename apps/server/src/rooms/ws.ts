@@ -65,7 +65,16 @@ export function attachWebSocketServer(app: FastifyInstance, ctx: AppContext): vo
         ws.close(1011);
       });
       ws.on('message', (data) => {
-        void handleFrame(ws, data.toString(), (message) => room.handle(client, message));
+        void handleFrame(ws, data.toString(), async (message) => {
+          if (message.type !== 'ping' && identity.kind === 'user' && identity.sessionTokenHash) {
+            const active = await sessions.isSessionActive(identity.sessionTokenHash);
+            if (!active) {
+              ws.close(4001, 'Session revoked');
+              throw new AppError(401, 'SESSION_REVOKED', 'Session has expired or been logged out');
+            }
+          }
+          await room.handle(client, message);
+        });
       });
     });
   }

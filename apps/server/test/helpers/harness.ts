@@ -167,6 +167,7 @@ export class Socket {
   }
 
   async close(): Promise<void> {
+    if (this.ws.readyState === WebSocket.CLOSED) return;
     const closed = new Promise((resolve) => this.ws.once('close', resolve));
     this.ws.close();
     await closed;

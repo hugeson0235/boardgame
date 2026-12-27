@@ -86,12 +86,17 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
     if (!user || !isValid) {
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Incorrect email/username or password');
     }
-    await sessions.startSession(reply, user.id);
-    return { user: toSelfUser(user) };
+    const latest = await repos.findUserById(user.id);
+    if (!latest || latest.passwordHash !== user.passwordHash) {
+      throw new AppError(401, 'INVALID_CREDENTIALS', 'Incorrect email/username or password');
+    }
+    await sessions.startSession(reply, latest.id);
+    return { user: toSelfUser(latest) };
   });
 
   app.post('/api/auth/logout', async (request, reply) => {
-    await sessions.endSession(request, reply);
+    const ended = await sessions.endSession(request, reply);
+    if (ended) ctx.rooms.disconnectUser(ended.userId, ended.tokenHash);
     return { ok: true };
   });
 

@@ -17,7 +17,7 @@ export interface GuestIdentity {
 }
 
 export type Identity =
-  | { kind: 'user'; id: string; displayName: string }
+  | { kind: 'user'; id: string; displayName: string; sessionTokenHash?: string }
   | { kind: 'guest'; id: string; displayName: string };
 
 export function safeEqual(a: string, b: string): boolean {
@@ -35,7 +35,7 @@ export function createSessionService(repos: Repositories, config: ServerConfig) 
     path: '/',
     httpOnly: true,
     sameSite: 'lax',
-    secure: config.appOrigin.startsWith('https:'),
+    secure: config.appOrigin.startsWith('https:') || config.serverOrigin.startsWith('https:'),
     maxAge: Math.floor(maxAgeMs / 1000),
   });
 
@@ -74,11 +74,26 @@ export function createSessionService(repos: Repositories, config: ServerConfig) 
       reply.setCookie(SESSION_COOKIE, token, cookieOptions(SESSION_TTL_MS));
     },
 
-    async endSession(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+    async endSession(
+      request: FastifyRequest,
+      reply: FastifyReply,
+    ): Promise<{ userId: string; tokenHash: string } | null> {
       const token = request.cookies[SESSION_COOKIE];
-      if (token) await repos.deleteSession(hashToken(token));
+      let ended: { userId: string; tokenHash: string } | null = null;
+      if (token) {
+        const tokenHash = hashToken(token);
+        const user = await repos.findUserBySessionToken(tokenHash, new Date());
+        await repos.deleteSession(tokenHash);
+        if (user) ended = { userId: user.id, tokenHash };
+      }
       reply.clearCookie(SESSION_COOKIE, { path: '/' });
       reply.clearCookie(GUEST_COOKIE, { path: '/' });
+      return ended;
+    },
+
+    async isSessionActive(tokenHash: string): Promise<boolean> {
+      const user = await repos.findUserBySessionToken(tokenHash, new Date());
+      return user !== null;
     },
 
     startGuest(reply: FastifyReply, displayName: string): { guest: GuestIdentity; guestToken: string } {
@@ -102,8 +117,16 @@ export function createSessionService(repos: Repositories, config: ServerConfig) 
     /** Works on raw headers so REST and WebSocket upgrades share one path. Accounts win over guests. */
     async resolveIdentity(cookieHeader: string | undefined, guestToken?: string): Promise<Identity | null> {
       const cookies = fastifyCookie.parse(cookieHeader ?? '');
-      const user = await userFromToken(cookies[SESSION_COOKIE]);
-      if (user) return { kind: 'user', id: user.id, displayName: user.displayName };
+      const rawSession = cookies[SESSION_COOKIE];
+      const user = await userFromToken(rawSession);
+      if (user) {
+        return {
+          kind: 'user',
+          id: user.id,
+          displayName: user.displayName,
+          ...(rawSession ? { sessionTokenHash: hashToken(rawSession) } : {}),
+        };
+      }
       const guest = verifyGuestToken(cookies[GUEST_COOKIE]) ?? verifyGuestToken(guestToken);
       return guest ? { kind: 'guest', ...guest } : null;
     },

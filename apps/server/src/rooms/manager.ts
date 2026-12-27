@@ -111,6 +111,19 @@ export class RoomManager {
     await Promise.all(runtimes.map((rt) => rt.mutex.idle()));
   }
 
+  /** Immediately disconnects active WebSocket clients for a revoked/logged-out user session. */
+  disconnectUser(userId: string, sessionTokenHash?: string): void {
+    for (const rt of this.runtimes.values()) {
+      for (const client of [...rt.clients]) {
+        if (client.identity.kind !== 'user' || client.identity.id !== userId) continue;
+        if (sessionTokenHash && client.identity.sessionTokenHash && client.identity.sessionTokenHash !== sessionTokenHash) {
+          continue;
+        }
+        client.close();
+      }
+    }
+  }
+
   private async load(roomId: string): Promise<RoomRuntime> {
     const active = this.runtimes.get(roomId);
     if (active) return active;

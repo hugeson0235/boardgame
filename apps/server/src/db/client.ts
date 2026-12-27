@@ -30,7 +30,7 @@ export function openDatabase(path: string): DatabaseHandle {
   sqlite.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   migrate(sqlite);
 
-  const execute = (sql: string, params: unknown[], method: Method): { rows: any } => {
+  const execute = (sql: string, params: unknown[], method: Method, inBatch: boolean): { rows: any } => {
     const statement = sqlite.prepare(sql);
     const values = params as SQLInputValue[];
     if (method === 'run') {
@@ -38,15 +38,19 @@ export function openDatabase(path: string): DatabaseHandle {
       return { rows: [] };
     }
     statement.setReturnArrays(true);
-    return { rows: method === 'get' ? statement.get(...values) : statement.all(...values) };
+    if (method === 'get') {
+      const row = statement.get(...values);
+      return { rows: inBatch ? (row === undefined ? [] : [row]) : row };
+    }
+    return { rows: statement.all(...values) };
   };
 
   const db = drizzle(
-    async (sql, params, method) => execute(sql, params, method),
+    async (sql, params, method) => execute(sql, params, method, false),
     async (queries) => {
       sqlite.exec('BEGIN IMMEDIATE');
       try {
-        const results = queries.map((q) => execute(q.sql, q.params, q.method));
+        const results = queries.map((q) => execute(q.sql, q.params, q.method, true));
         sqlite.exec('COMMIT');
         return results;
       } catch (err) {

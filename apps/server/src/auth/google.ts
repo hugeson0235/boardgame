@@ -63,9 +63,9 @@ export function registerGoogleRoutes(app: FastifyInstance, ctx: AppContext): voi
 
   app.get('/api/auth/google/callback', async (request, reply) => {
     assertEnabled();
-    const query = callbackQuery.parse(request.query);
     const expected = request.cookies[STATE_COOKIE];
     reply.clearCookie(STATE_COOKIE, { path: STATE_PATH });
+    const query = callbackQuery.parse(request.query);
     if (!expected || !query.state || !safeEqual(expected, query.state)) {
       throw new AppError(400, 'INVALID_OAUTH_STATE', 'Sign-in session expired or was tampered with; please try again');
     }
@@ -126,13 +126,15 @@ export function registerGoogleRoutes(app: FastifyInstance, ctx: AppContext): voi
     if (existing) {
       // Local registration never verifies email, so whoever set this password may not own the
       // address. Unless the visitor is already signed in to the account, revoke the old credentials.
+      const shouldRevoke = current?.id !== existing.id;
       await repos.linkOAuthAccount({
         userId: existing.id,
         provider: 'google',
         providerAccountId: profile.sub,
         avatarUrl: existing.avatarUrl ?? profile.picture ?? null,
-        revokeCredentials: current?.id !== existing.id,
+        revokeCredentials: shouldRevoke,
       });
+      if (shouldRevoke) ctx.rooms.disconnectUser(existing.id);
       return existing;
     }
 

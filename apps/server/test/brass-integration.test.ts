@@ -113,15 +113,14 @@ describe('Server + Brass: Birmingham full integration', () => {
     expect(actingAfter.incomeSpace).toBe(7); // 10 (level 0) -> 7 (level -3)
     expect(actingAfter.hand).toHaveLength(8); // Refilled 1 card after 1-action Round 1 turn
 
-    // Verify Spectator raw WS frames NEVER contain opponent's secret hand card IDs
-    const bobFirstCardId = bobSelf.hand![0]!.id;
-    const aliceFirstCardId = aliceSelf.hand![0]!.id;
-    expect(sSpec.frames.join('\n')).not.toContain(bobFirstCardId);
-    // Note: firstCard was played face-up to discard, so check a card still in hand:
-    const stillHiddenCard = (actingId === alice.id ? aliceSelf : bobSelf).hand![1]!.id;
-    expect(sSpec.frames.join('\n')).not.toContain(stillHiddenCard);
-    expect(otherSocket.frames.join('\n')).not.toContain(stillHiddenCard);
-    expect(aliceFirstCardId).toBeTruthy();
+    // Verify Spectator and opponent raw WS frames NEVER contain unplayed secret hand card IDs
+    const actingInitial = actingId === alice.id ? aliceSelf : bobSelf;
+    const nonActingInitial = actingId === alice.id ? bobSelf : aliceSelf;
+    const stillHiddenActingCard = actingInitial.hand![1]!.id;
+    const stillHiddenOtherCard = nonActingInitial.hand![0]!.id;
+    expect(sSpec.frames.join('\n')).not.toContain(stillHiddenActingCard);
+    expect(sSpec.frames.join('\n')).not.toContain(stillHiddenOtherCard);
+    expect(otherSocket.frames.join('\n')).not.toContain(stillHiddenActingCard);
 
     // Casual Undo Vote rolls back seq 1 -> 0 cleanly
     expect((await actingSocket.request('undo:request')).ok).toBe(true);
@@ -195,5 +194,10 @@ describe('Server + Brass: Birmingham full integration', () => {
 
     const undoRes = await actingSocket.request('undo:request');
     expect(undoRes).toEqual({ ok: false, code: 'UNDO_FORBIDDEN_IN_RANKED' });
+
+    // Logout immediately revokes & closes Alice's active WS connection
+    expect((await alice.post('/api/auth/logout')).status).toBe(200);
+    // Subsequent WS upgrade with cleared cookie is rejected
+    await expect(Socket.open(alice, roomId)).rejects.toThrow(/401/);
   });
 });

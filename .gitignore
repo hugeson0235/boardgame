@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+coverage/
+*.db
+*.db-wal
+*.db-shm
+data/
+.env
+.env.local
+test-results/
+playwright-report/
+.DS_Store
+Thumbs.db

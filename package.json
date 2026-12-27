@@ -1,0 +1,25 @@
+{
+  "name": "boardgame-platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c cyan,yellow \"npm.cmd run dev -w @boardgame/server\" \"npm.cmd run dev -w @boardgame/web\"",
+    "build": "npm.cmd run build -w @boardgame/platform-core && npm.cmd run build -w @boardgame/game-brass-birmingham && npm.cmd run build -w @boardgame/server && npm.cmd run build -w @boardgame/web",
+    "typecheck": "npm.cmd run typecheck -w @boardgame/platform-core && npm.cmd run typecheck -w @boardgame/game-brass-birmingham && npm.cmd run typecheck -w @boardgame/server && npm.cmd run typecheck -w @boardgame/web",
+    "test": "npm.cmd run test -w @boardgame/platform-core && npm.cmd run test -w @boardgame/game-brass-birmingham && npm.cmd run test -w @boardgame/server",
+    "test:e2e": "playwright test --config=tests/e2e/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "@types/node": "^22.15.0",
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.3"
+  }
+}

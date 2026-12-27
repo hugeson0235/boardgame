@@ -66,7 +66,7 @@ export function TopNav() {
         </span>
       )}
       {!user && (
-        <button type="button" className="btn whitespace-nowrap" data-testid="btn-auth-open" onClick={() => void requireIdentity(true)}>
+        <button type="button" className="btn whitespace-nowrap" data-testid="btn-auth-open" onClick={() => void requireIdentity('sign-in')}>
           {t('nav.signIn')}
         </button>
       )}

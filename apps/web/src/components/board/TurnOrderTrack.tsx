@@ -29,9 +29,12 @@ export function TurnOrderTrack({ state, currentId }: { state: BrassState; curren
               <span className="min-w-0 flex-1 truncate font-semibold">{p.displayName}</span>
               {offline && <span role="img" aria-label={t('room.disconnected')} title={t('room.disconnected')}><WifiOff size={15} className="text-danger-text" /></span>}
             </header>
-            <dl className="grid grid-cols-2 gap-x-3 text-[13px]">
+            <dl className="flex flex-wrap gap-x-3 text-[13px]">
               {stats.map(([label, value, key]) => (
-                <div key={key} className={`flex justify-between gap-1 ${key === 'income' || key === 'spent' ? 'col-span-2' : ''}`}><dt className="truncate text-muted">{label}</dt><dd className="font-semibold" data-testid={`${key}-${id}`}>{value}</dd></div>
+                <div key={key} className={`flex justify-between gap-1 ${key === 'income' || key === 'spent' ? 'w-full' : 'flex-1 whitespace-nowrap'}`}>
+                  <dt className="text-muted">{label}</dt>
+                  <dd className="whitespace-nowrap font-semibold" data-testid={`${key}-${id}`}>{value}</dd>
+                </div>
               ))}
             </dl>
           </article>

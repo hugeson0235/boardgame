@@ -6,7 +6,7 @@ import { ChatPanel } from '../components/ui/ChatPanel';
 import { Medallion } from '../components/ui/PlayerChip';
 import { SeatPicker } from '../components/ui/SeatPicker';
 import { characterName, useLocale, useT } from '../i18n';
-import { toastError } from '../store/authStore';
+import { toastError, useAuthStore } from '../store/authStore';
 import { useGameStore } from '../store/gameStore';
 import { useUiStore } from '../store/uiStore';
 
@@ -15,6 +15,7 @@ export function RoomLobbyPage({ room, you }: { room: RoomView; you: You }) {
   const locale = useLocale();
   const { navigate, toast } = useUiStore();
   const { send, disconnect } = useGameStore();
+  const requireIdentity = useAuthStore((s) => s.requireIdentity);
   const [copied, setCopied] = useState(false);
   const mine = you.role === 'player' ? room.seats.find((s) => s.playerId === you.id) : undefined;
   const everyoneReady = room.seats.every((s) => s.ready || s.playerId === room.hostId);
@@ -45,6 +46,7 @@ export function RoomLobbyPage({ room, you }: { room: RoomView; you: You }) {
     }
   }
   async function takeSeat() {
+    if (!(await requireIdentity(room.mode))) return;
     try {
       await api.joinRoom(room.code);
       navigate({ view: 'room-lobby', roomId: room.id, spectate: false });

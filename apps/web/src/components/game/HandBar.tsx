@@ -81,16 +81,17 @@ export function HandBar() {
     [t('hand.wildIndustry'), state.wildIndustryDeck.length, 'wild-industry-count'],
   ];
   return (
-    <section className="grid shrink-0 gap-3 border-t border-line bg-surface p-3 md:grid-cols-[8.5rem_1fr_11rem]" data-testid="hand-bar" aria-label={owner && t('hand.title', { name: owner.displayName })}>
-      <dl className="flex flex-wrap content-center gap-x-4 gap-y-1 text-[13px] md:block md:self-center">
-        {counts.map(([label, count, id]) => (
-          <div key={id} className="flex justify-between gap-2 md:py-0.5">
-            <dt className="text-muted">{label}</dt><dd className="font-semibold" data-testid={id}>{count}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="min-w-0">
-        <div className="mb-1 flex h-6 items-center gap-2 text-[13px] text-muted">
+    <section className="grid shrink-0 gap-3 border-t border-line bg-surface p-3 md:grid-cols-[minmax(0,1fr)_11rem]" data-testid="hand-bar" aria-label={owner && t('hand.title', { name: owner.displayName })}>
+      {/* On compact laptops the counts share the header so all eight cards fit at full size. */}
+      <div className="grid min-w-0 gap-x-3 gap-y-1 md:grid-cols-[8.5rem_minmax(0,1fr)] xl:max-[90rem]:grid-cols-[minmax(0,1fr)_auto]">
+        <dl className="flex flex-wrap content-center gap-x-4 gap-y-1 text-[13px] md:row-span-2 md:block md:self-center xl:max-[90rem]:col-start-2 xl:max-[90rem]:row-start-1 xl:max-[90rem]:row-span-1 xl:max-[90rem]:flex">
+          {counts.map(([label, count, id]) => (
+            <div key={id} className="flex justify-between gap-2 md:py-0.5">
+              <dt className="text-muted">{label}</dt><dd className="font-semibold" data-testid={id}>{count}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex h-6 min-w-0 items-center gap-2 text-[13px] text-muted">
           {mode === 'sandbox' || mode === 'replay' ? (
             <label className="flex items-center gap-2">
               {t('replay.viewing')}
@@ -100,7 +101,7 @@ export function HandBar() {
             </label>
           ) : owner && t('hand.title', { name: owner.displayName })}
         </div>
-        <div className="flex h-[8.25rem] items-end gap-1.5 overflow-x-auto pt-2">
+        <div className="flex h-[8.25rem] items-end gap-1.5 overflow-x-auto pt-2 xl:max-[90rem]:col-span-2 xl:max-[90rem]:gap-1">
           {!owner || !handVisible ? (
             <p className="self-center text-muted">{t('hand.hidden')}</p>
           ) : owner.hand.length === 0 ? (

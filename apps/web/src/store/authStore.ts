@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { api, ApiError } from '../api/client';
-import type { Guest, Locale, User } from '../api/types';
+import type { Guest, Locale, RoomMode, User } from '../api/types';
 import { errorText } from '../i18n/errors';
 import { translate } from '../i18n';
 import { useUiStore } from './uiStore';
@@ -25,8 +25,8 @@ interface AuthState {
   startGuest(displayName: string): Promise<void>;
   logout(): Promise<void>;
   changeLocale(locale: Locale): void;
-  /** Resolves true at once when identified, otherwise once the sign-in dialog succeeds. */
-  requireIdentity(needsAccount?: boolean): Promise<boolean>;
+  /** The nav can reopen sign-in for a guest. Only ranked seats require an account. */
+  requireIdentity(reason?: RoomMode | 'sign-in'): Promise<boolean>;
   closePrompt(): void;
 }
 
@@ -96,9 +96,10 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       // Only a convenience for other devices: the choice is already saved on this one.
       api.updateMe({ preferredLocale: locale }).catch(() => undefined);
     },
-    requireIdentity(needsAccount = false) {
+    requireIdentity(reason) {
       const { user, guest, prompt } = get();
-      if (user || (guest && !needsAccount)) return Promise.resolve(true);
+      const needsAccount = reason === 'ranked';
+      if (user || (guest && !needsAccount && reason !== 'sign-in')) return Promise.resolve(true);
       prompt?.resolve(false);
       return new Promise((resolve) => set({ prompt: { needsAccount, resolve } }));
     },

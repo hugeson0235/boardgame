@@ -1,0 +1,19 @@
+# Chromium end-to-end tests
+
+Run these commands from the repository root after installing dependencies and Playwright Chromium.
+
+```powershell
+npm.cmd run build
+npx.cmd tsc -p tests/e2e
+npm.cmd run test:e2e
+```
+
+Playwright starts the compiled server on `127.0.0.1:4173`. The same process serves the built web client, API and room sockets. Rebuild after changing any app or package. Each run starts with a fresh `test-results/e2e.db`, including fresh SQLite journal files, and disables Google OAuth. The online tests use separate browser contexts and check both the visible hands and incoming game state.
+
+Run `npm.cmd run test:e2e -- visual-audit` to regenerate the eight viewport screenshots in `test-results/visual-audit/`. The audit checks the hub's catalog illustration and the table's interactive SVG separately. Playwright keeps failure traces and screenshots under `test-results/playwright/`.
+
+## Web regressions covered
+
+- A guest trying to join a Ranked room could get the previous Guest form or a 403 from an invite or spectator seat. Creating a Ranked room, joining from the list or by code, and taking a seat now open a fresh account-only prompt. A guest can still watch. For a code entered without an account, the client looks up the room mode in the public room list before prompting.
+- English cash labels and amounts split across lines in the turn panel. The panel now gives each statistic enough space and wraps whole pairs when necessary.
+- At 1280×720 the hand clipped the seventh card and hid the eighth inside a horizontal scroller. Moving the counts beside the hand selector at compact laptop widths keeps all eight full-size cards in view.

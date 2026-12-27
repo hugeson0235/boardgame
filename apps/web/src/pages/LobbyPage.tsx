@@ -214,18 +214,27 @@ function SandboxPanel() {
 function OnlinePanel() {
   const t = useT();
   const navigate = useUiStore((s) => s.navigate);
-  const requireIdentity = useAuthStore((s) => s.requireIdentity);
+  const { user, requireIdentity } = useAuthStore();
   const [mode, setMode] = useState<RoomMode>('casual');
   const [variant, setVariant] = useState<Variant>('standard');
   const [count, setCount] = useState(4);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
 
-  async function enter(needsAccount: boolean, request: () => Promise<{ room: RoomView }>) {
-    if (!(await requireIdentity(needsAccount))) return;
+  async function enter(action: 'create' | 'join') {
     setBusy(true);
     try {
-      const { room } = await request();
+      const invite = code.trim().toUpperCase();
+      let roomMode = action === 'create' ? mode : undefined;
+      // A code can target a ranked room even when the creation form says Casual.
+      if (action === 'join' && !user) {
+        const { rooms } = await api.rooms();
+        roomMode = rooms.find((room) => room.code === invite)?.mode;
+      }
+      if (!(await requireIdentity(roomMode))) return;
+      const { room } = action === 'create'
+        ? await api.createRoom({ gameId: BRASS_BIRMINGHAM_METADATA.id, mode, variant, maxPlayers: count })
+        : await api.joinRoom(invite);
       navigate({ view: 'room-lobby', roomId: room.id, spectate: false });
     } catch (err) {
       toastError(err);
@@ -255,15 +264,14 @@ function OnlinePanel() {
           className="btn btn-primary w-full"
           disabled={busy}
           data-testid="btn-create-room"
-          onClick={() => void enter(mode === 'ranked', () =>
-            api.createRoom({ gameId: BRASS_BIRMINGHAM_METADATA.id, mode, variant, maxPlayers: count }))}
+          onClick={() => void enter('create')}
         >
           {t('hub.createRoom')}
         </button>
       </div>
       <form
         className="mt-4 flex gap-2 border-t border-line pt-4"
-        onSubmit={(e) => { e.preventDefault(); void enter(false, () => api.joinRoom(code.trim())); }}
+        onSubmit={(e) => { e.preventDefault(); void enter('join'); }}
       >
         <input
           className="field uppercase placeholder:normal-case"
@@ -295,7 +303,7 @@ function LiveRooms() {
   const me = (user ?? guest)?.id;
 
   async function join(room: RoomView) {
-    if (!(await requireIdentity(room.mode === 'ranked'))) return;
+    if (!(await requireIdentity(room.mode))) return;
     try {
       await api.joinRoom(room.code);
       navigate({ view: 'room-lobby', roomId: room.id, spectate: false });

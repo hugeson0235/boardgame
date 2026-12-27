@@ -28,12 +28,17 @@ function Field({ name, label, hint, type = 'text', ...rest }: FieldProps) {
 }
 
 export function AuthModal() {
+  const prompt = useAuthStore((s) => s.prompt);
+  return prompt && <AuthForm needsAccount={prompt.needsAccount} />;
+}
+
+function AuthForm({ needsAccount }: { needsAccount: boolean }) {
   const t = useT();
-  const { prompt, closePrompt, google, login, register, startGuest } = useAuthStore();
+  const { closePrompt, google, login, register, startGuest } = useAuthStore();
+  const tabs: Tab[] = needsAccount ? ['login', 'register'] : ['login', 'register', 'guest'];
   const [tab, setTab] = useState<Tab>('login');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!prompt) return null;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,8 +65,9 @@ export function AuthModal() {
   const submitLabel: Record<Tab, StringKey> = { login: 'auth.login', register: 'auth.register', guest: 'auth.guestStart' };
   return (
     <Modal title={t('auth.title')} onClose={closePrompt} width="26rem" testId="auth-modal">
+      {needsAccount && <p className="mb-2 text-muted">{t('auth.rankedNeedsAccount')}</p>}
       <div role="tablist" className="mb-4 flex border-b border-line">
-        {(['login', 'register', 'guest'] as const).map((id) => (
+        {tabs.map((id) => (
           <button
             key={id}
             type="button"

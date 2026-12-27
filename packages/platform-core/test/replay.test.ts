@@ -84,10 +84,18 @@ const counterGame: GameDefinition<CounterState, CounterAction, BaseGameSetupConf
 };
 
 describe('platform-core PRNG, Registry & ReplayEngine', () => {
-  it('produces identical shuffles for the same seed and differs across seeds', () => {
+  it('produces identical shuffles for the same seed and differs across seeds including 32-bit FNV collisions', () => {
     const items = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
     expect(createPrng('brass-seed-1').shuffle(items)).toEqual(createPrng('brass-seed-1').shuffle(items));
     expect(createPrng('brass-seed-1').shuffle(items)).not.toEqual(createPrng('brass-seed-2').shuffle(items));
+    // Known 32-bit FNV-1a collision pair: must produce completely independent ChaCha20 streams!
+    const a = Array.from({ length: 8 }, (_, i) => [createPrng('costarring').next(), i][0]);
+    const b = Array.from({ length: 8 }, (_, i) => [createPrng('liquid').next(), i][0]);
+    expect(a).not.toEqual(b);
+    // Distinct long 128-bit seeds differing only in the last character produce distinct streams.
+    expect(createPrng('0123456789abcdef0123456789abcdef0').next()).not.toBe(
+      createPrng('0123456789abcdef0123456789abcdef1').next(),
+    );
   });
 
   it('registers games uniquely and lists metadata', () => {

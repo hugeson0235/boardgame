@@ -1,0 +1,30 @@
+# Render Blueprint — 1-click deploy from GitHub (https://render.com/deploy?repo=https://github.com/hugeson0235/boardgame)
+services:
+  - type: web
+    name: boardgame-platform
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_DIALECT
+        value: sqlite
+      - key: SQLITE_PATH
+        value: /app/data/boardgame.db
+      - key: SESSION_SECRET
+        generateValue: true
+      # Optional: fill in Render Dashboard to enable Google OAuth 2.0 sign-in.
+      # Callback URL auto-resolves to ${RENDER_EXTERNAL_URL}/api/auth/google/callback
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+    # NOTE: Render's Free plan uses an ephemeral filesystem (DB resets on sleep/redeploy).
+    # Upgrade to Starter plan and uncomment the disk block below for persistent SQLite storage:
+    # disk:
+    #   name: boardgame-data
+    #   mountPath: /app/data
+    #   sizeGB: 1

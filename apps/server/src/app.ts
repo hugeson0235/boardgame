@@ -45,7 +45,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     );
   }
 
-  const app = Fastify({ logger: options.logger ?? false });
+  const app = Fastify({ logger: options.logger ?? false, trustProxy: config.trustProxy });
   if (config.isSessionSecretEphemeral) {
     app.log.warn('SESSION_SECRET is unset or a placeholder; guest identities will not survive a restart');
   }

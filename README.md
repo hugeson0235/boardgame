@@ -63,6 +63,14 @@ GOOGLE_CALLBACK_URL=http://localhost:4000/api/auth/google/callback
 SESSION_SECRET=replace-with-a-random-64-char-secret
 ```
 
+## 클라우드 PaaS 배포 (Render · Railway · Fly.io)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/hugeson0235/boardgame)
+
+저장소에 클라우드 PaaS 배포 설정([render.yaml](./render.yaml), [railway.json](./railway.json), [fly.toml](./fly.toml))과 GitHub Actions CI/CD([ci.yml](./.github/workflows/ci.yml), [deploy-fly.yml](./.github/workflows/deploy-fly.yml))가 포함되어 있습니다. 서버가 플랫폼의 공개 HTTPS 도메인(`RENDER_EXTERNAL_URL`, `RAILWAY_PUBLIC_DOMAIN`, `FLY_APP_NAME`)을 자동 감지하므로 별도 환경 변수 없이 바로 접속 가능합니다.
+
+상세 절차(영속 볼륨·도메인·Google OAuth 연동)는 [docs/DEPLOY.md](./docs/DEPLOY.md)를 참고하세요.
+
 ## Docker Compose 실행
 
 ```bash

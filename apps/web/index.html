@@ -1,9 +1,25 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="night">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Boardgame Platform — 브라스: 버밍엄 (Brass: Birmingham)</title>
+    <meta name="color-scheme" content="dark light" />
+    <title>브라스: 버밍엄 (Brass: Birmingham)</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap"
+    />
+    <script>
+      // Applied before first paint so a Day-side player never sees a dark flash.
+      try {
+        var saved = JSON.parse(localStorage.getItem('boardgame-ui') || '{}').state || {};
+        document.documentElement.dataset.theme = saved.theme === 'day' ? 'day' : 'night';
+        document.documentElement.lang = saved.locale === 'en' ? 'en' : 'ko';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,0 +1,2 @@
+# The repository's data/ rule is for runtime storage. These are TypeScript sources.
+!src/data/

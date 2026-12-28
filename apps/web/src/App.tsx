@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from './api/client';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { Toasts } from './components/ui/Toasts';
@@ -19,9 +19,11 @@ function Notice({ text, isError = false }: { text: string; isError?: boolean }) 
   const t = useT();
   const navigate = useUiStore((s) => s.navigate);
   return (
-    <main className="mx-auto max-w-md p-12 text-center" data-testid="notice">
-      <p className={isError ? 'text-danger-text' : 'text-muted'}>{text}</p>
-      {isError && <button type="button" className="btn mt-4" onClick={() => navigate({ view: 'hub' })}>{t('score.hub')}</button>}
+    <main className="tabletop subpage flex items-center justify-center p-6" data-testid="notice">
+      <div className="plaque w-full max-w-md p-8 text-center">
+        <p className={isError ? 'text-danger-text' : 'text-muted'}>{text}</p>
+        {isError && <button type="button" className="btn mt-4" onClick={() => navigate({ view: 'hub' })}>{t('menu.backToTitle')}</button>}
+      </div>
     </main>
   );
 }
@@ -81,8 +83,30 @@ function LocalPage({ matchId, isReplay }: { matchId?: string; isReplay: boolean 
   return ready ? <PlayPage key={table.mode} table={table} /> : <Notice text={t('ui.loading')} />;
 }
 
+/** The title screen and every table fill the window; only the screens between them carry a header. */
+function useImmersive(): boolean {
+  const view = useUiStore((s) => s.route.view);
+  const onlineTable = useGameStore(({ online }) =>
+    online?.game != null && online.room?.status !== 'lobby' && !online.fatal);
+  return view === 'hub' || view === 'play' || view === 'replay' || (view === 'room-lobby' && onlineTable);
+}
+
+/** Dialogs open in the browser's top layer, so messages have to join it to be seen over them. */
+function ToastLayer() {
+  const layer = useRef<HTMLDivElement>(null);
+  const newest = useUiStore((s) => s.toasts.at(-1)?.id);
+  useLayoutEffect(() => {
+    const element = layer.current;
+    if (!element?.showPopover) return;
+    if (element.matches(':popover-open')) element.hidePopover();
+    if (newest !== undefined) element.showPopover();
+  }, [newest]);
+  return <div ref={layer} popover="manual" className="toast-layer"><Toasts /></div>;
+}
+
 export function App() {
   const { route, theme, locale } = useUiStore();
+  const immersive = useImmersive();
   const init = useAuthStore((s) => s.init);
   useEffect(() => void init(), [init]);
   useEffect(() => {
@@ -92,9 +116,9 @@ export function App() {
 
   return (
     <div className="flex h-full flex-col">
-      <TopNav />
+      {!immersive && <TopNav />}
       <ErrorBoundary>
-        {route.view === 'hub' && <Scroll><LobbyPage /></Scroll>}
+        {route.view === 'hub' && <LobbyPage />}
         {route.view === 'history' && <Scroll><HistoryPage /></Scroll>}
         {route.view === 'leaderboard' && <Scroll><LeaderboardPage /></Scroll>}
         {route.view === 'room-lobby' && <Scroll><RoomPage key={route.roomId} roomId={route.roomId} spectate={route.spectate} /></Scroll>}
@@ -102,7 +126,7 @@ export function App() {
         {route.view === 'replay' && <LocalPage key={`replay-${route.matchId}`} isReplay {...(route.matchId ? { matchId: route.matchId } : {})} />}
       </ErrorBoundary>
       <AuthModal />
-      <Toasts />
+      <ToastLayer />
     </div>
   );
 }

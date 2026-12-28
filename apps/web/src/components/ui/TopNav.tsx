@@ -1,51 +1,25 @@
-import { LogOut, Moon, Sun, User as UserIcon, Volume2, VolumeX } from 'lucide-react';
-import { useT, type StringKey } from '../../i18n';
+import { ArrowLeft, CloudOff, CloudRain, LogOut, Moon, Sun, User as UserIcon, Volume2, VolumeX } from 'lucide-react';
+import { useT } from '../../i18n';
 import { toastError, useAuthStore } from '../../store/authStore';
-import { useGameStore } from '../../store/gameStore';
-import { useUiStore, type Route } from '../../store/uiStore';
+import { useUiStore } from '../../store/uiStore';
+import '../../styles/title.css';
 
-const LINKS: { view: 'hub' | 'history' | 'leaderboard'; label: StringKey }[] = [
-  { view: 'hub', label: 'nav.play' },
-  { view: 'history', label: 'nav.history' },
-  { view: 'leaderboard', label: 'nav.leaderboard' },
-];
-
-export function TopNav() {
+/** Sound, theme, language and account. The title screen floats these; the sub-pages keep them in their header. */
+export function UtilityControls() {
   const t = useT();
-  const { theme, toggleTheme, locale, route, navigate, soundEnabled, toggleSound } = useUiStore();
+  const { theme, toggleTheme, locale, soundEnabled, toggleSound, ambientEnabled, toggleAmbient } = useUiStore();
   const { user, guest, changeLocale, logout, requireIdentity } = useAuthStore();
   const identity = user ?? guest;
-  const onlineTable = useGameStore((s) => s.online?.game != null);
-  const atTable = route.view === 'play' || route.view === 'replay' || onlineTable;
   const themeLabel = t(theme === 'night' ? 'nav.toDay' : 'nav.toNight');
   const soundLabel = t(soundEnabled ? 'nav.soundOff' : 'nav.soundOn');
+  const ambientLabel = t(ambientEnabled ? 'nav.ambientOff' : 'nav.ambientOn');
   return (
-    <header className={`rail z-[7] flex shrink-0 items-center gap-1 border-b px-3 sm:px-4 ${atTable ? 'table-tones h-10' : 'h-12'}`}>
-      <button
-        type="button"
-        data-testid="nav-home"
-        className="display mr-2 whitespace-nowrap text-[17px] tracking-wide text-accent-text"
-        aria-label={t('nav.hub')}
-        onClick={() => navigate({ view: 'hub' })}
-      >
-        BRASS<span className="hidden text-ink sm:inline">{locale === 'ko' ? ' 버밍엄' : ' Birmingham'}</span>
-      </button>
-      <nav className="flex h-full min-w-0 flex-1 gap-1 overflow-x-auto">
-        {LINKS.map(({ view, label }) => (
-          <button
-            key={view}
-            type="button"
-            data-testid={`nav-${view}`}
-            aria-current={route.view === view ? 'page' : undefined}
-            className="h-full whitespace-nowrap border-b-2 border-transparent px-2 text-sm text-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink"
-            onClick={() => navigate({ view } as Route)}
-          >
-            {t(label)}
-          </button>
-        ))}
-      </nav>
+    <>
       <button type="button" className="btn btn-quiet btn-icon" aria-label={soundLabel} title={soundLabel} data-testid="nav-sound-toggle" onClick={toggleSound}>
-        {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+        {soundEnabled ? <Volume2 size={18} className="text-accent-text" /> : <VolumeX size={18} />}
+      </button>
+      <button type="button" className="btn btn-quiet btn-icon" aria-label={ambientLabel} title={ambientLabel} data-testid="nav-ambient-toggle" onClick={toggleAmbient}>
+        {ambientEnabled ? <CloudRain size={18} className="text-accent-text" /> : <CloudOff size={18} />}
       </button>
       <button type="button" className="btn btn-quiet btn-icon" aria-label={themeLabel} title={themeLabel} data-testid="nav-theme-toggle" onClick={toggleTheme}>
         {theme === 'night' ? <Sun size={18} /> : <Moon size={18} />}
@@ -65,7 +39,7 @@ export function TopNav() {
         <span className="hidden max-w-40 items-center gap-1.5 truncate px-2 text-sm md:flex" data-testid="nav-user">
           <UserIcon size={15} className="shrink-0 text-muted" />
           <span className="truncate">{identity.displayName}</span>
-          {!user && <span className="text-muted">({t('nav.guest')})</span>}
+          {!user && <span className="shrink-0 text-muted">({t('nav.guest')})</span>}
         </span>
       )}
       {!user && (
@@ -85,6 +59,36 @@ export function TopNav() {
           <LogOut size={17} />
         </button>
       )}
+    </>
+  );
+}
+
+/** The header of the screens reached from the title: the way back, the two record books and the utilities. */
+export function TopNav() {
+  const t = useT();
+  const { route, navigate } = useUiStore();
+  return (
+    <header className="rail table-tones subheader">
+      <button type="button" data-testid="nav-home" className="btn subheader-back" aria-label={t('menu.backToTitle')} onClick={() => navigate({ view: 'hub' })}>
+        <ArrowLeft size={17} />{t('menu.back')}
+      </button>
+      <nav aria-label={t('menu.sections')} className="flex self-stretch">
+        {(['history', 'leaderboard'] as const).map((view) => (
+          <button
+            key={view}
+            type="button"
+            data-testid={`nav-${view}`}
+            aria-current={route.view === view ? 'page' : undefined}
+            className="subheader-tab"
+            onClick={() => navigate({ view })}
+          >
+            {t(`menu.${view}`)}
+          </button>
+        ))}
+      </nav>
+      <div className="ml-auto flex items-center">
+        <UtilityControls />
+      </div>
     </header>
   );
 }

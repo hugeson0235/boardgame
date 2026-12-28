@@ -152,17 +152,16 @@ export function LobbyPage({ ambientSlot }: { ambientSlot?: ReactNode } = {}) {
                   onClick={() => { if (resumeLocal()) navigate({ view: 'play' }); }}
                 />
               )}
-              <MenuItem testId="menu-local" Icon={Users} label={t('menu.local')} detail={t('menu.localDesc')} opensDialog onClick={() => setDialog('local')} />
+              <MenuItem testId="menu-local" Icon={Users} label={t('menu.local')} opensDialog onClick={() => setDialog('local')} />
               <MenuItem
                 testId="menu-online"
                 Icon={Globe}
                 label={t('menu.online')}
-                detail={t('menu.onlineDesc')}
                 badge={roomCount > 0 ? t('menu.roomsActive', { n: roomCount }) : null}
                 opensDialog
                 onClick={() => setDialog('online')}
               />
-              <MenuItem testId="menu-sandbox" Icon={FlaskConical} label={t('menu.sandbox')} detail={t('menu.sandboxDesc')} opensDialog onClick={() => setDialog('sandbox')} />
+              <MenuItem testId="menu-sandbox" Icon={FlaskConical} label={t('menu.sandbox')} opensDialog onClick={() => setDialog('sandbox')} />
               <MenuItem testId="nav-history" Icon={ScrollText} variant="minor" label={t('menu.history')} onClick={() => navigate({ view: 'history' })} />
               <MenuItem testId="nav-leaderboard" Icon={Trophy} variant="minor" label={t('menu.leaderboard')} onClick={() => navigate({ view: 'leaderboard' })} />
             </ul>

@@ -11,7 +11,10 @@ export type SoundCue =
   | 'scout'
   | 'flip'
   | 'era'
-  | 'card';
+  | 'card'
+  | 'drag'
+  | 'drop'
+  | 'banner';
 
 interface Engine {
   context: AudioContext;
@@ -21,8 +24,15 @@ interface Engine {
 
 let engine: Engine | undefined;
 
+function cueVolume(): number {
+  const { soundEnabled, masterVolume } = useUiStore.getState() as { soundEnabled: boolean; masterVolume?: number };
+  if (!soundEnabled) return 0;
+  return typeof masterVolume === 'number' && Number.isFinite(masterVolume)
+    ? Math.max(0, Math.min(1, masterVolume)) : 0.75;
+}
+
 export function playCue(cue: SoundCue): void {
-  if (!useUiStore.getState().soundEnabled || typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !cueVolume()) return;
   void play(cue).catch(() => {
     // A blocked audio device or autoplay policy must never interrupt a move.
   });
@@ -42,10 +52,11 @@ async function play(cue: SoundCue): Promise<void> {
     const resume = context.resume();
     engine.resuming = resume;
     await resume;
-    if (engine.resuming !== resume || !useUiStore.getState().soundEnabled) return;
+    if (engine.resuming !== resume) return;
   }
   engine.resuming = undefined;
-  schedule(engine, cue);
+  const master = cueVolume();
+  if (master > 0) schedule(engine, cue, master);
 }
 
 function makeNoise(context: AudioContext): AudioBuffer {
@@ -62,7 +73,7 @@ interface Envelope {
   attack?: number;
 }
 
-function schedule(engine: Engine, cue: SoundCue): void {
+function schedule(engine: Engine, cue: SoundCue, master: number): void {
   const { context } = engine;
   const now = context.currentTime;
 
@@ -72,8 +83,8 @@ function schedule(engine: Engine, cue: SoundCue): void {
     const end = start + duration;
     const volume = context.createGain();
     volume.gain.setValueAtTime(0, start);
-    volume.gain.linearRampToValueAtTime(gain, start + attack);
-    volume.gain.exponentialRampToValueAtTime(gain * 0.01, end - 0.002);
+    volume.gain.linearRampToValueAtTime(gain * master, start + attack);
+    volume.gain.exponentialRampToValueAtTime(gain * master * 0.01, end - 0.002);
     volume.gain.linearRampToValueAtTime(0, end);
     volume.connect(context.destination);
     return { start, end, volume };
@@ -112,6 +123,18 @@ function schedule(engine: Engine, cue: SoundCue): void {
   }
 
   switch (cue) {
+    case 'drag':
+      noise('bandpass', 1750, { sweepTo: 5800, gain: 0.055, duration: 0.105, attack: 0.021 });
+      break;
+    case 'drop':
+      noise('lowpass', 2350, { gain: 0.045, duration: 0.024, attack: 0.001 });
+      tone(238, { dropTo: 94, gain: 0.067, duration: 0.105, wave: 'triangle' });
+      tone(2020, { gain: 0.016, duration: 0.086, delay: 0.009 });
+      break;
+    case 'banner':
+      brass(293.66, { gain: 0.019, duration: 0.47, attack: 0.082 });
+      brass(440, { gain: 0.012, duration: 0.52, attack: 0.095, delay: 0.038 });
+      break;
     case 'build':
     case 'place':
       tone(160, { dropTo: 62, gain: 0.098, duration: 0.16 });

@@ -1,7 +1,9 @@
-import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { exportJson, importFromHub, placeLink, placeTile } from './sandbox.js';
-import { buildLink, cards, draftAction, openHub } from './table.js';
+import {
+  buildLink, cards, closeDrawer, draftAction, horizontalOverflow, openDrawerTab, openGameMenu, openHub,
+  openOnlineModal, saveAuditShot, startHotseat, switchTableThemeAndLanguage,
+} from './table.js';
 
 test('audit the bilingual hub, populated board, mat, rail editor, replay and compact table', async ({ page }) => {
   const errors: string[] = [];
@@ -13,7 +15,6 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
       await expect(page.locator('html')).toHaveAttribute('data-theme', dayEnglish ? 'day' : 'night');
       if (view !== 'hub') await expect(page.getByTestId('page-play')).toHaveAttribute('data-mode', view);
       await page.mouse.move(0, 0);
-      await page.evaluate(() => document.fonts.ready);
       if (view !== 'hub') {
         const clipped = await page.getByTestId('turn-order').locator('dt, dd').evaluateAll((fields) =>
           fields.filter((field) => field.scrollWidth > field.clientWidth ||
@@ -32,34 +33,32 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
       const box = await svg.boundingBox();
       expect(box?.width).toBeGreaterThan(0);
       expect(box?.height).toBeGreaterThan(0);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(overflow).toBeLessThanOrEqual(2);
-      const path = fileURLToPath(new URL(`../../test-results/visual-audit/${name}.png`, import.meta.url));
-      await page.screenshot({ path, animations: 'disabled', scale: 'css' });
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(2);
+      await saveAuditShot(page, name);
       expect(errors).toEqual([]);
     });
   }
 
-  async function switchThemeAndLanguage() {
+  async function switchTitleThemeAndLanguage() {
     await page.getByTestId('nav-theme-toggle').click();
     await page.getByTestId('nav-lang-toggle').click();
   }
 
+  await openOnlineModal(page);
   await expect(page.getByTestId('live-rooms')).not.toContainText('불러오는 중');
+  await page.keyboard.press('Escape');
   await capture('01-hub-night-ko', 'hub');
-  await switchThemeAndLanguage();
+  await switchTitleThemeAndLanguage();
   await capture('02-hub-day-en', 'hub', true);
-  await switchThemeAndLanguage();
+  await switchTitleThemeAndLanguage();
 
   // Branch a fixed deal so the cards, first player and merchants stay reproducible.
-  await page.getByTestId('hotseat-seed').fill('canal-6');
-  await page.getByTestId('hotseat-name-0').fill('Ada');
-  await page.getByTestId('hotseat-name-1').fill('James');
-  await page.getByTestId('hotseat-curtain-toggle').uncheck();
-  await page.getByTestId('btn-start-hotseat').click();
+  await startHotseat(page);
+  await openGameMenu(page);
   await page.getByTestId('btn-open-in-sandbox').click();
+  await expect(page.getByTestId('game-menu-modal')).toHaveCount(0);
   await page.getByTestId('btn-toggle-hints').click();
-  await page.getByTestId('tab-sandbox').click();
+  await openDrawerTab(page, 'sandbox');
   await placeTile(page, 'dudley:0', 'coal', 'p1');
   await placeTile(page, 'birmingham:0', 'cotton', 'p1');
   await page.getByTestId('sandbox-flip-tile').click();
@@ -85,15 +84,15 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
   await placeLink(page, 'coalbrookdale-wolverhampton', 'p1');
   await placeLink(page, 'kidderminster-worcester', 'p2');
   await placeLink(page, 'gloucester-worcester', 'p2');
-  await page.getByTestId('tab-action').click();
+  await closeDrawer(page);
   await draftAction(page, 'loan');
   await expect(page.getByTestId('preview-cash')).toBeVisible();
   await capture('03-board-night-ko', 'sandbox');
-  await switchThemeAndLanguage();
+  await switchTableThemeAndLanguage(page);
   await capture('04-board-day-en', 'sandbox', true);
-  await switchThemeAndLanguage();
+  await switchTableThemeAndLanguage(page);
   await page.getByTestId('action-reset').click();
-  await page.getByTestId('tab-mat').click();
+  await openDrawerTab(page, 'mat');
   await expect(page.getByTestId('player-mat-panel')).toBeVisible();
   await expect(page.getByTestId('mat-view-table')).toHaveAttribute('aria-checked', 'true');
   await capture('05-player-mat-night', 'sandbox');
@@ -108,13 +107,13 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
   await expect(page.getByTestId('physical-mat-modal')).toBeVisible();
   await page.getByTestId('btn-close-mat-modal').click();
   await expect(page.getByTestId('physical-mat-modal')).toBeHidden();
-  await expect(page.getByTestId('drawer')).toHaveAttribute('data-open', 'true');
+  await expect(page.getByTestId('drawer')).toHaveAttribute('data-open', 'false');
   // Verify card hover illuminates legal build targets on the SVG board
   await cards(page).first().hover();
   await expect(page.getByTestId('hover-preview')).toBeVisible();
   await page.mouse.move(0, 0);
 
-  await page.getByTestId('tab-sandbox').click();
+  await openDrawerTab(page, 'sandbox');
   await page.getByTestId('sandbox-rail-jump').click();
   await expect(page.getByTestId('board-era')).toHaveAttribute('data-era', 'rail');
   await placeLink(page, 'birmingham-coventry', 'p2');
@@ -125,7 +124,7 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
   await expect(page.getByTestId('sandbox-editor-panel')).toBeVisible();
   await capture('06-sandbox-rail-era', 'sandbox');
 
-  await page.getByTestId('tab-action').click();
+  await closeDrawer(page);
   await buildLink(page, 'birmingham-dudley', 'p1', 5);
   for (const kind of ['loan', 'pass', 'loan'] as const) {
     await draftAction(page, kind);

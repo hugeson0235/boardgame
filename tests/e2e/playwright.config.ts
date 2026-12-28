@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
 
@@ -8,10 +9,16 @@ export default defineConfig({
   outputDir: '../../test-results/playwright',
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  workers: 2,
+  fullyParallel: true,
+  workers: Math.min(6, Math.ceil(availableParallelism() / 2)),
   retries: 0,
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  // The audit is the longest test by far. Listed first, it does not hold up the end of the run.
+  projects: [
+    { name: 'visual-audit', testMatch: 'visual-audit.spec.ts' },
+    { name: 'chromium', testIgnore: 'visual-audit.spec.ts' },
+  ],
   use: {
+    browserName: 'chromium',
     baseURL,
     viewport: { width: 1440, height: 900 },
     actionTimeout: 10_000,

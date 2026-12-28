@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { CloudRain, Download, EyeOff, FlaskConical, Languages, LogOut, MoonStar, Play, Sparkles, Volume2, type LucideIcon } from 'lucide-react';
 import { useT } from '../../i18n';
 import { toastError, useAuthStore } from '../../store/authStore';
@@ -47,6 +48,9 @@ export function GameMenuModal(props: Props) {
 function GameMenu({ onClose, table }: Props) {
   const t = useT();
   const ui = useUiStore();
+  const resume = useRef<HTMLButtonElement>(null);
+  // Runs after the dialog has opened and focused its close button.
+  useEffect(() => resume.current?.focus(), []);
   const changeLocale = useAuthStore((s) => s.changeLocale);
   const { local, online, branchToSandbox, exportReplay, disconnect } = useGameStore();
   const isHotseat = table.mode === 'hotseat';
@@ -57,7 +61,7 @@ function GameMenu({ onClose, table }: Props) {
   return (
     <Modal title={t('gameMenu.title')} onClose={onClose} width="28rem" testId="game-menu-modal">
       <div className="brass-dialog grid gap-5">
-        <button type="button" className="btn btn-primary min-h-12 w-full text-base" data-testid="btn-menu-resume" onClick={onClose}>
+        <button ref={resume} type="button" className="btn btn-primary min-h-12 w-full text-base" data-testid="btn-menu-resume" onClick={onClose}>
           <Play size={17} />{t('gameMenu.resume')}
         </button>
         <section>

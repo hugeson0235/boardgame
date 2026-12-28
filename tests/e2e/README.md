@@ -10,7 +10,7 @@ npm.cmd run test:e2e
 
 Playwright starts the compiled server on `127.0.0.1:4173`. The same process serves the built web client, API and room sockets. Rebuild after changing any app or package. Each run starts with a fresh `test-results/e2e.db`, including fresh SQLite journal files, and disables Google OAuth. The online tests use separate browser contexts and check both the visible hands and incoming game state.
 
-Run `npm.cmd run test:e2e -- visual-audit` to regenerate the eight viewport screenshots in `test-results/visual-audit/`. The audit checks the hub's catalog illustration and the table's interactive SVG separately. Playwright keeps failure traces and screenshots under `test-results/playwright/`.
+Run `npm.cmd run test:e2e -- visual-audit` to regenerate screenshots 01 to 08 in `test-results/visual-audit/`. `deluxe-mat` writes 09 and `steam-client-ux` writes 10 to 12, so a full run refreshes them all. The audit checks the hub's catalog illustration and the table's interactive SVG separately. Playwright keeps failure traces and screenshots under `test-results/playwright/`.
 
 ## Web regressions covered
 

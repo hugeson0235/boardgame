@@ -103,6 +103,17 @@ function LocalPage({ matchId, isReplay }: { matchId?: string; isReplay: boolean 
   return ready ? <PlayPage key={table.mode} table={table} {...slots} /> : <Notice text={t('ui.loading')} />;
 }
 
+/** Both paintings, held ready so that changing the theme never shows an empty background. */
+const paintings: HTMLImageElement[] = [];
+function preloadPaintings() {
+  if (paintings.length) return;
+  for (const side of ['night', 'day']) {
+    const image = new Image();
+    image.src = `/assets/board-${side}.webp`;
+    paintings.push(image);
+  }
+}
+
 /** The title screen and every table fill the window; only the screens between them carry a header. */
 function useImmersive(): boolean {
   const view = useUiStore((s) => s.route.view);
@@ -129,6 +140,7 @@ export function App() {
   const immersive = useImmersive();
   const init = useAuthStore((s) => s.init);
   useEffect(() => void init(), [init]);
+  useEffect(preloadPaintings, []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.lang = locale;

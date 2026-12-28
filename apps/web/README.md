@@ -24,11 +24,15 @@ Routes: `#/`, `#/history`, `#/leaderboard`, `#/play`, `#/room/<id>`, `#/watch/<i
 |---|---|
 | Navigation | `nav-home`, `nav-hub`, `nav-history`, `nav-leaderboard`, `nav-lang-toggle`, `nav-theme-toggle`, `nav-sound-toggle`, `nav-user`, `btn-auth-open`, `btn-logout`, `toast` |
 | Sign-in | `auth-modal`, `auth-tab-{login,register,guest}`, `auth-{identifier,email,username,displayName,password}`, `auth-submit`, `auth-error`, `btn-google`, `google-note` |
-| Local setup | `hotseat-count-{2,3,4}`, `hotseat-variant-{standard,introductory}`, `hotseat-name-<i>`, `hotseat-seat-<i>-color-<color>`, `hotseat-seat-<i>-character`, `hotseat-curtain-toggle`, `hotseat-seed`, `btn-start-hotseat`, `sandbox-count-<n>`, `btn-start-sandbox`, `btn-import-json`, `input-import-json`, `btn-resume-local` |
-| Rooms | `room-mode-{casual,ranked}`, `room-variant-*`, `room-count-<n>`, `btn-create-room`, `input-room-code`, `btn-join-code`, `room-row-<code>`, `btn-room-join`, `btn-room-spectate`, `room-code`, `btn-copy-code`, `my-seat-color-<color>`, `my-seat-character`, `btn-ready`, `btn-start-game`, `btn-leave-room`, `chat-input`, `chat-send` |
-| Table | `page-play` (`data-mode`), `table-round`, `table-turn`, `btn-undo`, `btn-redo`, `btn-request-undo`, `undo-banner`, `undo-approve`, `undo-reject`, `btn-pause`, `btn-resume`, `btn-toggle-hints`, `btn-toggle-curtain`, `btn-open-in-sandbox`, `btn-export-table`, `btn-leave-table`, `tab-{action,mat,log,sandbox,chat}`, `drawer` (`data-open`), `btn-drawer-toggle` |
+| Title screen | `page-hub`, `menu-local`, `menu-online`, `menu-online-badge`, `menu-sandbox`, `modal-local-setup`, `modal-online`, `modal-sandbox`, `nav-ambient-toggle`, `ambient-canvas` |
+| Local setup (`modal-local-setup`, `modal-sandbox`) | `hotseat-count-{2,3,4}`, `hotseat-variant-{standard,introductory}`, `hotseat-name-<i>`, `hotseat-seat-<i>-color-<color>`, `hotseat-seat-<i>-character`, `hotseat-curtain-toggle`, `hotseat-seed`, `btn-start-hotseat`, `sandbox-count-<n>`, `btn-start-sandbox`, `btn-import-json`, `input-import-json`, `btn-resume-local` |
+| Rooms (`modal-online` and the room) | `live-rooms`, `rooms-error`, `room-mode-{casual,ranked}`, `room-variant-*`, `room-count-<n>`, `btn-create-room`, `input-room-code`, `btn-join-code`, `room-row-<code>`, `btn-room-join`, `btn-room-spectate`, `room-code`, `btn-copy-code`, `my-seat-color-<color>`, `my-seat-character`, `btn-ready`, `btn-start-game`, `btn-leave-room`, `chat-input`, `chat-send` |
+| Table | `page-play` (`data-mode`), `table-round`, `table-turn`, `btn-undo`, `btn-redo`, `btn-request-undo`, `undo-banner`, `undo-approve`, `undo-reject`, `btn-pause`, `btn-resume`, `btn-toggle-hints`, `btn-open-mat-modal`, `btn-game-menu`, `tab-{action,mat,log,sandbox,chat}`, `drawer` (`data-open`), `btn-drawer-toggle` |
+| Game menu | `game-menu-modal`, `btn-menu-resume`, `nav-sound-toggle`, `menu-ambient-toggle`, `menu-fx-toggle`, `menu-volume`, `menu-volume-value`, `nav-theme-toggle`, `nav-lang-toggle`, `btn-toggle-curtain`, `btn-open-in-sandbox`, `btn-export-table`, `btn-leave-table` |
+| Effects | `ambient-canvas`, `table-fx-layer`, `cinematic-banner` (`data-variant`) |
 | Board | `svg-board`, `board-era` (`data-era`), `slot-<city>-<i>` (`data-tile`, `data-flipped`, `data-mark`), `link-<id>` (`data-owner`, `data-mark`), `merchant-<city>-<i>` (`data-type`, `data-beer`, `data-mark`), `coal-market` and `iron-market` (`data-count`), `board-zoom-{in,out,reset}`, `progress-track`, `progress-toggle`, `turn-player-<id>`, `{money,vp,income,spent}-<id>`, `hover-preview` (`data-slots`) |
-| Hand and actions | `hand-bar`, `card-<cardId>` (`data-card-type`), `hand-viewer`, `{deck,discard,wild-location,wild-industry}-count`, `btn-open-mat`, `action-{build,network,develop,sell,loan,scout,pass}`, `action-confirm`, `action-reset`, `action-error`, `preview-{cost,cash,income,vp}`, `build-industry-<industry>`, `develop-<industry>`, `sell-<tileId>-<merchantId>`, `sale-chain`, `resource-picker`, `resource-option-<sourceId>` |
+| Dragging a card | `drag-card-ghost`, `drag-drop-zones`, `[data-drop-action="<action>"]` (`data-target`, `aria-disabled`) |
+| Hand and actions | `action-wizard` (`data-kind`), `hand-bar`, `card-<cardId>` (`data-card-type`), `hand-viewer`, `{deck,discard,wild-location,wild-industry}-count`, `btn-open-mat`, `action-{build,network,develop,sell,loan,scout,pass}`, `action-confirm`, `action-reset`, `action-error`, `preview-{cost,cash,income,vp}`, `build-industry-<industry>`, `develop-<industry>`, `sell-<tileId>-<merchantId>`, `sale-chain`, `resource-picker`, `resource-option-<sourceId>` |
 | Decisions | `hotseat-curtain`, `hotseat-curtain-reveal`, `hotseat-curtain-disable`, `gloucester-modal`, `gloucester-<industry>`, `gloucester-skip`, `shortfall-modal`, `demolish-<tileId>`, `score-modal`, `score-winner`, `score-continue`, `score-replay`, `score-export`, `score-hub` |
 | Player mat | `player-mat-panel`, `mat-tab-<id>`, `mat-row-<industry>`, `mat-<industry>-<level>` (`data-left`), `mat-develop-<industry>`, `mat-view-{physical,table}` |
 | Replay | `replay-scrubber`, `replay-{first,prev,play,next,last,range,step}`, `btn-branch-sandbox`, `btn-export-json` |
@@ -38,7 +42,12 @@ Notes for tests:
 
 - Choosing an action only starts a draft. Pick a card, then press `action-confirm`. Demolishing a tile and the Gloucester develop apply at once.
 - Only places with `data-mark` react to clicks. Links are thin and curved, so click them with `dispatchEvent('click')`.
-- The side drawer starts open. Choosing an action or a tab reopens it.
+- `#/`, `#/play` and `#/replay` have no site header. At the table, theme, language, sound, export and leaving are in the game menu (`btn-game-menu`, or Escape when no action is under way).
+- The side drawer starts closed in hotseat, online and spectator games, and open in the sandbox and replays. Use `btn-drawer-toggle` before choosing a tab. `tab-action` is its close button; closing it also ends sandbox editing.
+- `action-wizard` is the command bar above the hand, and exists only while an action or card is chosen. `preview-cost`, `preview-income` and `preview-vp` appear only when they change.
+- `btn-open-mat`, `btn-open-mat-modal` and a player's barrel open `physical-mat-modal` without touching the drawer.
+- A card has to move more than 8 px to become a drag. Only the topmost element under the pointer accepts it.
+- The map shows one large name per place until it is zoomed in, then adds the English line (`.board-far` in `styles.css`).
 - The curtain is on by default. Uncheck `hotseat-curtain-toggle` for faster runs.
 - A fixed `hotseat-seed` gives the same deal every time.
 - The hand, markets and player mat sections of the sandbox editor may be collapsed; click their `summary` first.

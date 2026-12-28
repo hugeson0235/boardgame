@@ -38,8 +38,8 @@ function BuildStep() {
   }
   const options = [...new Map(buildsHere.map((b) => [b.industry, b])).values()];
   return (
-    <Section title={`${locationName(build.locationId, locale)} · ${t('wiz.industry')}`} tip={<RulebookTooltip rule="rule.minerals" />}>
-      <div className="flex flex-wrap gap-1.5">
+    <Section title={locationName(build.locationId, locale)} tip={<RulebookTooltip rule="rule.minerals" />}>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('wiz.industry')}>
         {options.map((option) => (
           <button
             key={option.industry}
@@ -54,9 +54,7 @@ function BuildStep() {
           >
             <IndustryIcon industry={option.industry} size={20} />
             <span>{tileName(option.industry, option.level, locale)}</span>
-            <span className={`text-[13px] font-normal ${option.overbuild ? 'text-danger-text' : 'text-muted'}`}>
-              {t(option.overbuild ? 'wiz.overbuild' : 'wiz.newBuild')}
-            </span>
+            {option.overbuild && <span className="text-[13px] font-normal text-danger-text">{t('wiz.overbuild')}</span>}
           </button>
         ))}
       </div>
@@ -207,14 +205,14 @@ function Preview() {
   const sources = useSourceSummary(preview?.resourceChoices ?? []);
   if (!preview) return null;
   const player = table.state.players.find((p) => p.id === table.currentId)!;
-  const rows: [string, string, string][] = [
-    [t('wiz.cost'), `£${preview.cost}`, 'preview-cost'],
-    [t('wiz.cash'), `£${player.money} → £${player.money + preview.moneyDelta}`, 'preview-cash'],
-    [t('table.incomeLevel'), `${incomeLevel(player.incomeSpace)} → ${preview.incomeLevelAfter} (${signed(preview.incomeSpaceDelta)})`, 'preview-income'],
-    [t('table.vp'), signed(preview.vpDelta), 'preview-vp'],
-  ];
+  // Only what changes, so the bar stays one line above the hand.
+  const rows: [string, string, string][] = [];
+  if (preview.cost) rows.push([t('wiz.cost'), `£${preview.cost}`, 'preview-cost']);
+  rows.push([t('wiz.cash'), `£${player.money} → £${player.money + preview.moneyDelta}`, 'preview-cash']);
+  if (preview.incomeSpaceDelta) rows.push([t('table.incomeLevel'), `${incomeLevel(player.incomeSpace)} → ${preview.incomeLevelAfter} (${signed(preview.incomeSpaceDelta)})`, 'preview-income']);
+  if (preview.vpDelta) rows.push([t('table.vp'), signed(preview.vpDelta), 'preview-vp']);
   return (
-    <div className="min-w-0">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
       <dl className="flex flex-wrap gap-1.5 tabular-nums" aria-label={t('wiz.preview')} data-testid="action-preview">
         {rows.map(([label, value, id]) => (
           <div key={id} className="delta-pill flex gap-1.5 whitespace-nowrap">
@@ -223,7 +221,7 @@ function Preview() {
         ))}
       </dl>
       {sources.length > 0 && (
-        <ul className="mt-1 flex flex-wrap gap-x-3 text-xs" aria-label={t('wiz.sources')}>
+        <ul className="flex flex-wrap gap-x-3 text-xs" aria-label={t('wiz.sources')}>
           {sources.map(([key, { label, count, cost }]) => (
             <li key={key}>{label}{count > 1 && ` ×${count}`} <span className="text-accent-text">{cost ? `£${cost}` : t('res.free')}</span></li>
           ))}
@@ -246,8 +244,8 @@ export function ActionWizard() {
 
   const { action, hasTarget, preview } = resolution;
   const reset = (
-    <button type="button" className="btn btn-quiet btn-sm shrink-0" data-testid="action-reset" onClick={draft.reset}>
-      <X size={15} aria-hidden />{t('wiz.reset')}
+    <button type="button" className="btn btn-quiet btn-sm shrink-0" data-testid="action-reset" aria-label={t('wiz.reset')} title={t('wiz.reset')} onClick={draft.reset}>
+      <X size={15} aria-hidden /><span className="command-reset-label">{t('wiz.reset')}</span>
     </button>
   );
   const chosen = card && <span className="chosen-card" data-testid="wizard-card">{cardName(card)[locale]}</span>;
@@ -269,7 +267,7 @@ export function ActionWizard() {
   );
   const showPreview = preview && kind !== 'pass' && kind !== 'scout';
   return (
-    <div className="hud-glass command-bar enter mx-auto w-full max-w-3xl rounded-xl" data-testid="action-wizard" data-kind={kind}>
+    <div className="hud-glass command-bar enter mx-auto rounded-xl" data-testid="action-wizard" data-kind={kind}>
       <div className="command-row">
         <h2 className="display text-base text-accent-text">{t(`action.${kind}`)}</h2>
         {kind === 'scout'
@@ -280,21 +278,16 @@ export function ActionWizard() {
           {kind === 'network' && <NetworkStep />}
           {kind === 'develop' && <DevelopStep />}
           {kind === 'sell' && <SellStep />}
-          {(kind === 'loan' || kind === 'pass' || kind === 'scout') && <p>{t(`wiz.${kind}`)}</p>}
+          {((kind === 'loan' && !preview) || kind === 'pass' || kind === 'scout') && <p>{t(`wiz.${kind}`)}</p>}
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        {showPreview && <Preview />}
+        <div className="command-actions">
           {reset}
-          {!showPreview && confirm}
+          {confirm}
         </div>
       </div>
       {hasTarget && !preview && <p className="text-danger-text">{t('wiz.illegal')}</p>}
       {error && <p role="alert" className="text-danger-text" data-testid="action-error">{error}</p>}
-      {showPreview && (
-        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-brass/40 pt-1.5">
-          <Preview />
-          {confirm}
-        </div>
-      )}
     </div>
   );
 }

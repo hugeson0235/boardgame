@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 
 export async function openHub(page: Page, errors: string[]) {
@@ -8,6 +9,75 @@ export async function openHub(page: Page, errors: string[]) {
   await page.goto('/');
   await expect(page.getByTestId('page-hub')).toBeVisible();
 }
+
+async function openTitleModal(page: Page, item: string, modal: string) {
+  await page.getByTestId(item).click();
+  const dialog = page.getByTestId(modal);
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+export const openLocalModal = (page: Page) => openTitleModal(page, 'menu-local', 'modal-local-setup');
+export const openOnlineModal = (page: Page) => openTitleModal(page, 'menu-online', 'modal-online');
+export const openSandboxModal = (page: Page) => openTitleModal(page, 'menu-sandbox', 'modal-sandbox');
+
+/** Ada and James on the fixed deal, straight to the table. Ada acts first and holds a Birmingham card. */
+export async function startHotseat(page: Page, { curtain = false } = {}) {
+  await openLocalModal(page);
+  await page.getByTestId('hotseat-count-2').click();
+  await page.getByTestId('hotseat-variant-standard').click();
+  await page.getByTestId('hotseat-name-0').fill('Ada');
+  await page.getByTestId('hotseat-name-1').fill('James');
+  await page.getByTestId('hotseat-seed').fill('canal-6');
+  await page.getByTestId('hotseat-curtain-toggle').setChecked(curtain);
+  await page.getByTestId('btn-start-hotseat').click();
+  await expect(page.getByTestId('page-play')).toHaveAttribute('data-mode', 'hotseat');
+}
+
+/** Opens the menu by its button, which keeps an unfinished action. Escape would put that away first. */
+export async function openGameMenu(page: Page) {
+  await page.getByTestId('btn-game-menu').click();
+  const menu = page.getByTestId('game-menu-modal');
+  await expect(menu).toBeVisible();
+  return menu;
+}
+export async function closeGameMenu(page: Page) {
+  await page.getByTestId('btn-menu-resume').click();
+  await expect(page.getByTestId('game-menu-modal')).toHaveCount(0);
+}
+export async function switchTableThemeAndLanguage(page: Page) {
+  await openGameMenu(page);
+  await page.getByTestId('nav-theme-toggle').click();
+  await page.getByTestId('nav-lang-toggle').click();
+  await closeGameMenu(page);
+}
+
+export async function openDrawerTab(page: Page, tab: 'mat' | 'log' | 'sandbox' | 'chat') {
+  const drawer = page.getByTestId('drawer');
+  if (await drawer.getAttribute('data-open') === 'false') await page.getByTestId('btn-drawer-toggle').click();
+  await expect(drawer).toHaveAttribute('data-open', 'true');
+  await page.getByTestId(`tab-${tab}`).click();
+  await expect(page.getByTestId(`tab-${tab}`)).toHaveAttribute('aria-selected', 'true');
+}
+/** In the sandbox this also ends editing, so board clicks play again. */
+export async function closeDrawer(page: Page) {
+  await page.getByTestId('tab-action').click();
+  await expect(page.getByTestId('drawer')).toHaveAttribute('data-open', 'false');
+}
+
+export async function saveAuditShot(page: Page, name: string) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const image = new Image();
+    image.src = `/assets/board-${document.documentElement.dataset.theme}.webp`;
+    await image.decode();
+    // One frame to use the painting and one to show it.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
+  const path = fileURLToPath(new URL(`../../test-results/visual-audit/${name}.png`, import.meta.url));
+  await page.screenshot({ path, animations: 'disabled', scale: 'css' });
+}
+export const horizontalOverflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 export function cards(page: Page) {
   return page.getByTestId('hand-bar').getByTestId(/^card-/);

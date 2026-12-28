@@ -24,15 +24,15 @@ function MarketPanel({ kind, market, count, y }: { kind: 'coal' | 'iron'; market
       {[[3.5, 3.5], [WIDTH - 3.5, 3.5], [3.5, height - 3.5], [WIDTH - 3.5, height - 3.5]].map(([x, y]) => (
         <circle key={`${x},${y}`} cx={x} cy={y} r="2.6" fill="var(--brass-hi)" stroke="var(--brass-lo)" strokeWidth="0.8" />
       ))}
-      <text x="14" y="27" fontSize="17" fontWeight="700" fill="var(--ink)" fontFamily="var(--font-display)">{name}</text>
-      <text x="14" y="50" fontSize="14" fontWeight="600" fill="var(--accent-text)">{t('board.buy', { n: buy })}</text>
-      <text x={WIDTH - 14} y="50" fontSize="14" textAnchor="end" fill="var(--ink)">
+      <text x="14" y="28" fontSize="19" fontWeight="700" fill="var(--ink)" fontFamily="var(--font-display)">{name}</text>
+      <text x="14" y="50" fontSize="16" fontWeight="600" fill="var(--accent-text)">{t('board.buy', { n: buy })}</text>
+      <text x={WIDTH - 14} y="50" fontSize="16" textAnchor="end" fill="var(--ink)">
         {sell ? t('board.sell', { n: sell }) : t('board.full')}
       </text>
       {prices.map((price, row) => (
         <g key={price} transform={`translate(0 ${62 + row * ROW})`}>
           {price === buy && count > 0 && <rect x="9" y="1" width={WIDTH - 18} height={ROW - 2} rx="4" fill="var(--accent)" opacity="0.18" />}
-          <text x="18" y="22" fontSize="16" fontWeight="600" fill="var(--ink)">£{price}</text>
+          <text x="18" y="22.5" fontSize="18" fontWeight="600" fill="var(--ink)">£{price}</text>
           {[0, 1].map((column) => {
             const filled = row * 2 + column >= firstCube;
             return (
@@ -47,7 +47,7 @@ function MarketPanel({ kind, market, count, y }: { kind: 'coal' | 'iron'; market
       ))}
       <g transform={`translate(0 ${62 + prices.length * ROW})`}>
         {count === 0 && <rect x="9" y="1" width={WIDTH - 18} height={ROW - 2} rx="4" fill="var(--accent)" opacity="0.18" />}
-        <text x="18" y="22" fontSize="16" fontWeight="600" fill="var(--ink)">£{market.fallback}</text>
+        <text x="18" y="22.5" fontSize="18" fontWeight="600" fill="var(--ink)">£{market.fallback}</text>
         <text x="88" y="24" fontSize="22" fill="var(--muted)">∞</text>
       </g>
     </g>

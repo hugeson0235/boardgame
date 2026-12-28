@@ -344,6 +344,13 @@
     align-self: center;
     width: min(17rem, 100%);
   }
+  /* A phone keeps the whole composition, artwork included, inside the frame. */
+  @media (max-width: 599px) {
+    .title-showcase {
+      width: 11rem;
+      padding: 0.5rem 0.5rem 0;
+    }
+  }
   .title-item:is(:hover, :focus-visible) {
     transform: translateX(4px);
   }

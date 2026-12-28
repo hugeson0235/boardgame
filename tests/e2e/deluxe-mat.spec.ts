@@ -1,6 +1,5 @@
-import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { cards, openHub } from './table.js';
+import { cards, openHub, saveAuditShot, startHotseat, switchTableThemeAndLanguage } from './table.js';
 
 const stock = {
   manufacturer: [1, 2, 1, 1, 2, 1, 1, 2],
@@ -14,21 +13,11 @@ const stock = {
 test('inspect the full physical mat, switch players and develop directly from the stacks', async ({ page }) => {
   const errors: string[] = [];
   await openHub(page, errors);
-  await page.getByTestId('hotseat-seed').fill('canal-6');
-  await page.getByTestId('hotseat-name-0').fill('Ada');
-  await page.getByTestId('hotseat-name-1').fill('James');
-  await page.getByTestId('hotseat-curtain-toggle').uncheck();
-  await page.getByTestId('btn-start-hotseat').click();
-  await expect(page.getByTestId('page-play')).toHaveAttribute('data-mode', 'hotseat');
+  await startHotseat(page);
 
   const mat = page.getByTestId('physical-mat-modal');
-  const dedicated = page.getByTestId('btn-open-mat-modal');
-  const hasDedicatedButton = await dedicated.count() > 0;
-  const opener = hasDedicatedButton ? dedicated : page.getByTestId('btn-open-mat');
+  const opener = page.getByTestId('btn-open-mat-modal');
   await opener.click();
-  // The pre-integration table has only the drawer. A failed modal launcher must still fail the test.
-  test.skip(!hasDedicatedButton && await page.getByTestId('player-mat-panel').isVisible() && !await mat.count(),
-    'The full-size mat has not been wired into PlayPage yet.');
   await expect(mat).toBeVisible();
   const ada = mat.getByTestId('fullmat-tab-p1');
   const james = mat.getByTestId('fullmat-tab-p2');
@@ -64,12 +53,8 @@ test('inspect the full physical mat, switch players and develop directly from th
   await expect(mat.locator('img[src^="/assets/portraits/"]')).toHaveCount(2);
   await expect(mat.locator('img[src^="/assets/industries/"]')).toHaveCount(21);
   await mat.evaluate((el) => Promise.all(Array.from(el.querySelectorAll('img'), (image) => image.decode())));
-  await page.evaluate(() => document.fonts.ready);
   await page.mouse.move(0, 0);
-  await page.screenshot({
-    path: fileURLToPath(new URL('../../test-results/visual-audit/09-physical-mat-overlay.png', import.meta.url)),
-    animations: 'disabled', scale: 'css',
-  });
+  await saveAuditShot(page, '09-physical-mat-overlay');
 
   await james.click();
   await expect(james).toHaveAttribute('aria-selected', 'true');
@@ -104,8 +89,7 @@ test('inspect the full physical mat, switch players and develop directly from th
   await expect(page.getByTestId('develop-manufacturer')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('action-confirm').click();
   await expect(page.getByTestId('table-turn')).toContainText('James');
-  await page.getByTestId('nav-lang-toggle').click();
-  await page.getByTestId('nav-theme-toggle').click();
+  await switchTableThemeAndLanguage(page);
   await opener.click();
   await expect(james).toHaveAttribute('aria-selected', 'true');
   await expect(factory).toHaveAttribute('data-left', '1');

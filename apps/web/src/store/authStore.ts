@@ -60,7 +60,8 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         window.history.replaceState(null, '', window.location.pathname + window.location.hash);
       }
       const [me, providers] = await Promise.allSettled([api.me(), api.providers()]);
-      if (me.status === 'fulfilled') {
+      // Signing in can overtake this check. Its answer is then out of date and must not undo that.
+      if (me.status === 'fulfilled' && !get().user && !get().guest) {
         set({ user: me.value.user, guest: me.value.user ? null : me.value.guest });
         if (me.value.user) useUiStore.getState().setLocale(me.value.user.preferredLocale);
       }

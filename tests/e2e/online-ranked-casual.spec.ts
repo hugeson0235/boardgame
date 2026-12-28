@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test as base, type Page } from '@playwright/test';
 import type { GameView, ServerMessage } from '../../apps/web/src/api/types.js';
-import { cards, draftAction, openHub } from './table.js';
+import { cards, draftAction, openDrawerTab, openHub, openOnlineModal } from './table.js';
 
 type Clients = { host: Page; second: Page; guest: Page };
 
@@ -49,6 +49,7 @@ const test = base.extend<{ clients: Clients }>({
 });
 
 async function createRoom(host: Page, mode: 'casual' | 'ranked') {
+  await openOnlineModal(host);
   await host.getByTestId(`room-mode-${mode}`).click();
   await host.getByTestId('room-count-2').click();
   await host.getByTestId('room-variant-standard').click();
@@ -64,6 +65,7 @@ async function createRoom(host: Page, mode: 'casual' | 'ranked') {
 }
 
 async function joinByCode(second: Page, code: string) {
+  await openOnlineModal(second);
   await second.getByTestId('input-room-code').fill(code);
   await second.getByTestId('btn-join-code').click();
   await expect(second.getByTestId('room-code')).toHaveText(code);
@@ -71,6 +73,7 @@ async function joinByCode(second: Page, code: string) {
 }
 
 async function findRoom(guest: Page, code: string) {
+  await openOnlineModal(guest);
   await guest.getByTestId('live-rooms').getByRole('button', { name: '새로고침' }).click();
   const row = guest.getByTestId(`room-row-${code}`);
   await expect(row).toBeVisible();
@@ -163,7 +166,7 @@ test('casual play keeps hands private and synchronizes loans, undo votes, chat a
     await expect(borrower(page).getByTestId(/^money-/)).toHaveText('£17');
     await expect(borrower(page).getByTestId(/^income-/)).toHaveText('0');
     await expect(borrower(page)).toHaveAttribute('aria-current', 'true');
-    await page.getByTestId('tab-chat').click();
+    await openDrawerTab(page, 'chat');
   }
   expect(await handIds(actor)).toEqual(before);
   expect(await handIds(opponent)).toEqual(otherHand);
@@ -200,6 +203,7 @@ test('ranked seats require accounts and players cannot undo even after a move', 
   await guest.getByTestId('btn-take-seat').click();
   await expectAccountPrompt(guest);
   await guest.getByTestId('btn-leave-room').click();
+  await openOnlineModal(guest);
   await row.getByTestId('btn-room-join').click();
   await expectAccountPrompt(guest);
   await guest.getByTestId('input-room-code').fill(code.toLowerCase());
@@ -227,4 +231,24 @@ test('ranked seats require accounts and players cannot undo even after a move', 
     await expect(page.getByTestId('btn-pause')).toHaveCount(0);
   }
   await expect(guest.getByTestId(/^money-/).filter({ hasText: '£47' })).toHaveCount(1);
+});
+
+test('a slow session check does not sign out someone who has just signed in', async ({ page }) => {
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route('**/api/auth/me', async (route) => {
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response });
+  });
+  const errors: string[] = [];
+  await openHub(page, errors);
+  await identify(page, 'Observer', true);
+  const checked = page.waitForResponse('**/api/auth/me');
+  answer();
+  await (await checked).finished();
+  // Give the late answer a few frames to reach the page.
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+  await expect(page.getByTestId('nav-user')).toContainText('Observer');
+  expect(errors).toEqual([]);
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { buildLink, cards, draftAction, openHub } from './table.js';
+import { buildLink, cards, closeDrawer, draftAction, openDrawerTab, openHub, openLocalModal, startHotseat } from './table.js';
 
 async function reveal(page: Page, name: string) {
   const curtain = page.getByTestId('hotseat-curtain');
@@ -16,29 +16,29 @@ test('two players share a private hotseat, build a canal and mill, undo, redo an
   const errors: string[] = [];
   await openHub(page, errors);
   const html = page.locator('html');
+  const local = page.getByTestId('menu-local');
   const start = page.getByTestId('btn-start-hotseat');
   await expect(html).toHaveAttribute('lang', 'ko');
-  await expect(start).toHaveText('로컬 핫시트 시작');
+  await expect(local).toContainText('로컬 플레이');
   await page.getByTestId('nav-lang-toggle').click();
   await expect(html).toHaveAttribute('lang', 'en');
+  await openLocalModal(page);
   await expect(start).toHaveText('Start local hotseat');
+  await page.keyboard.press('Escape');
+  await expect(start).toHaveCount(0);
   await page.getByTestId('nav-lang-toggle').click();
+  await expect(local).toContainText('로컬 플레이');
+  await openLocalModal(page);
   await expect(start).toHaveText('로컬 핫시트 시작');
+  await page.keyboard.press('Escape');
   await expect(html).toHaveAttribute('data-theme', 'night');
   await page.getByTestId('nav-theme-toggle').click();
   await expect(html).toHaveAttribute('data-theme', 'day');
   await page.getByTestId('nav-theme-toggle').click();
   await expect(html).toHaveAttribute('data-theme', 'night');
 
-  await page.getByTestId('hotseat-count-2').click();
-  await page.getByTestId('hotseat-variant-standard').click();
-  await page.getByTestId('hotseat-name-0').fill('Ada');
-  await page.getByTestId('hotseat-name-1').fill('James');
-  // Ada acts first and keeps a Birmingham card after discarding for the loan.
-  await page.getByTestId('hotseat-seed').fill('canal-6');
-  await page.getByTestId('hotseat-curtain-toggle').check();
-  await start.click();
-  await expect(page.getByTestId('page-play')).toHaveAttribute('data-mode', 'hotseat');
+  // Ada keeps a Birmingham card after discarding for the loan.
+  await startHotseat(page, { curtain: true });
   await reveal(page, 'Ada');
   const round = page.getByTestId('table-round');
   const turn = page.getByTestId('table-turn');
@@ -79,7 +79,7 @@ test('two players share a private hotseat, build a canal and mill, undo, redo an
   await expect(turn).toHaveText('Ada의 차례 · 남은 행동 1회');
   await expect(cards(page)).toHaveCount(7);
 
-  await page.getByTestId('tab-mat').click();
+  await openDrawerTab(page, 'mat');
   await expect(page.getByTestId('player-mat-panel')).toBeVisible();
   const stock = page.getByTestId('mat-cotton-1');
   await expect(stock).toHaveAttribute('data-left', '2');
@@ -98,7 +98,7 @@ test('two players share a private hotseat, build a canal and mill, undo, redo an
   await expect(card).toHaveCount(0);
   await expect(cash).toHaveText('£32');
 
-  await page.getByTestId('tab-action').click();
+  await closeDrawer(page);
   await draftAction(page, 'pass');
   await page.getByTestId('action-confirm').click();
   await reveal(page, 'James');

@@ -1,4 +1,4 @@
-import { memo, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { memo, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import {
   BUILD_LOCATIONS,
   LINKS,
@@ -79,6 +79,13 @@ const SHORT_NAMES: Record<string, LocalizedText> = {
 const fit = (text: string, width: number, max: number) =>
   Math.min(max, (width - 12) / (text.length * (/[가-힣]/.test(text) ? 0.95 : 0.72)));
 
+/**
+ * From the opening camera a second line of type would be about four pixels tall. Until the reader
+ * zooms in, each place shows one larger name instead. `.board-far` in styles.css makes the swap.
+ */
+const farName = (size: number, shift: number) => ({ '--far-size': `${size}px`, '--far-shift': `${shift}px` }) as CSSProperties;
+const FAR_BELOW = 0.95;
+
 const names = (id: string, locale: Locale) => {
   const short = SHORT_NAMES[id];
   return short ? bilingual(short, locale) : bilingualLocation(id, locale);
@@ -134,8 +141,8 @@ function Ribbon({ id, width, color, locale }: { id: string; width: number; color
       <rect width={width} height={BAND} rx="1" fill={color} stroke="#0b0d10" strokeWidth="1.2" />
       <rect width={width} height={BAND} rx="1" fill="url(#ribbon-sheen)" />
       <path d={`M1.5 2h${width - 3}M1.5 ${BAND - 2}h${width - 3}`} stroke="#e3c37e" strokeWidth="0.9" />
-      <text x={width / 2} y={secondary ? 14.3 : 18.6} fontSize={fit(primary, width + 4, secondary ? 13.5 : 15)} fontWeight="700">{primary}</text>
-      {secondary && <text x={width / 2} y="22.4" fontSize={fit(secondary, width, 7.8)} fontWeight="700" letterSpacing="0.3">{secondary}</text>}
+      <text className="place-name" style={farName(fit(primary, width + 8, 19), secondary ? 5.5 : 1.2)} x={width / 2} y={secondary ? 14.3 : 18.6} fontSize={fit(primary, width + 4, secondary ? 13.5 : 15)} fontWeight="700">{primary}</text>
+      {secondary && <text className="place-subname" x={width / 2} y="22.4" fontSize={fit(secondary, width, 7.8)} fontWeight="700" letterSpacing="0.3">{secondary}</text>}
     </g>
   );
 }
@@ -375,17 +382,19 @@ function Merchant({ location, state, marks, onMerchant, locale }: {
       <path d={plate} fill="none" stroke="url(#burnished)" strokeWidth="1.8" />
       <path d="M5.5 31V13q0-2.5 2.5-2.5h27Q50 10.5 56 6q12-6 24 0 6 4.5 21 4.5h27q2.5 0 2.5 2.5v18z" fill="none" stroke="#d8b46a" strokeWidth="0.7" opacity="0.8" />
       <g textAnchor="middle" fill="#fdf3d8" fontFamily={DISPLAY} fontWeight="700">
-        <text x={center} y={secondary ? 18.5 : 19} fontSize={fit(primary, 126, 14)}>{primary}</text>
-        {secondary && <text x={center} y="28.5" fontSize="7.8" letterSpacing="0.3">{secondary}</text>}
+        <text className="place-name" style={farName(fit(primary, 134, 19), secondary ? 7.5 : 1)} x={center} y={secondary ? 18.5 : 25} fontSize={fit(primary, 130, secondary ? 14 : 16)}>{primary}</text>
+        {secondary && <text className="place-subname" x={center} y="28.5" fontSize="7.8" letterSpacing="0.3">{secondary}</text>}
       </g>
-      <path aria-hidden d="M11 21.5h14m-3.3-3 3.3 3-3.3 3M25 27H11m3.3-3-3.3 3 3.3 3" fill="none" stroke="#f0d595" strokeWidth="1.5" strokeLinejoin="round" />
-      <Pips count={location.linkIcons} x={113} y={24} r={4.8} />
+      {/* Market access and link points flank the bonus, leaving the nameplate to the name. */}
+      {[-6, 114].map((x) => <rect key={x} x={x} y="88.5" width="28" height="19" rx="4" fill="url(#wrought)" stroke="#d8b46a" strokeWidth="1.2" />)}
+      <path aria-hidden d="M0 95h15m-3.3-3 3.3 3-3.3 3M16 101H1m3.3-3L1 101l3.3 3" fill="none" stroke="#f0d595" strokeWidth="1.6" strokeLinejoin="round" />
+      <Pips count={location.linkIcons} x={128 - (location.linkIcons - 1) * 5.5} y={98} r={4.8} />
       <g transform={`translate(${center} 98)`}>
         <title>{t('board.bonus')}</title>
         <path d="M-38-9.5H38l5 9.5-5 9.5H-38L-43 0z" fill="#000" opacity="0.5" transform="translate(0 2)" />
         <path d="M-38-9.5H38l5 9.5-5 9.5H-38L-43 0z" fill="url(#emblem)" stroke="#2b1a08" strokeWidth="1.5" />
         <path d="M-36.5-7H36.5l3.7 7-3.7 7H-36.5L-40.2 0z" fill="none" stroke="#6b4a18" strokeWidth="0.7" />
-        <text y="4.3" textAnchor="middle" fontSize={Math.min(12, 76 / (bonus.length * (/[가-힣]/.test(bonus) ? 0.9 : 0.58)))} fontWeight="700" fill="#1f1405">{bonus}</text>
+        <text y="5" textAnchor="middle" fontSize={Math.min(14, 78 / (bonus.length * (/[가-힣]/.test(bonus) ? 0.9 : 0.58)))} fontWeight="700" fill="#1f1405">{bonus}</text>
       </g>
     </g>
   );
@@ -494,7 +503,7 @@ function Legend() {
       {rows.map(([mark, label], i) => (
         <g key={label} transform={`translate(14 ${24 + i * 34})`}>
           {mark}
-          <text x="50" y="5" fontSize="14" fill="var(--ink)">{label}</text>
+          <text x="50" y="5.5" fontSize="16" fill="var(--ink)">{label}</text>
         </g>
       ))}
     </g>
@@ -522,7 +531,7 @@ const BoardContent = memo(function BoardContent({ state, marks, onSlot, onLink, 
   );
 });
 
-const BOARD = { x: 0, y: 0, width: BOARD_WIDTH, height: BOARD_HEIGHT };
+const BOARD = { x: 0, y: 0, width: BOARD_WIDTH, height: BOARD_HEIGHT, scale: 1 };
 
 /** Fit the printed board inside the HUD margins while keeping the entire viewport pannable. */
 function useBoardFrame(fullBleed: boolean, svg: RefObject<SVGSVGElement | null>) {
@@ -540,6 +549,7 @@ function useBoardFrame(fullBleed: boolean, svg: RefObject<SVGSVGElement | null>)
         y: BOARD_HEIGHT / 2 - (area.offsetTop + area.clientHeight / 2) / scale,
         width: board.clientWidth / scale,
         height: board.clientHeight / scale,
+        scale,
       });
     };
     measure();
@@ -563,7 +573,7 @@ export function BoardSvg({ fullBleed = false, svgRef, overlay, extraOverlay, ...
       <svg
         ref={svg}
         viewBox={`${(frame.x - view.x) / view.k} ${(frame.y - view.y) / view.k} ${frame.width / view.k} ${frame.height / view.k}`}
-        className="board-svg block h-full w-full touch-none select-none"
+        className={`board-svg block h-full w-full touch-none select-none ${frame.scale * view.k < FAR_BELOW ? 'board-far' : ''}`}
         role="group"
         tabIndex={0}
         aria-label={t('board.label')}

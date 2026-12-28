@@ -176,8 +176,8 @@ export function Cartouche({ state }: { state: BrassState }) {
         <path d="M11 5h110l6 6v52l-6 6H11l-6-6V11z" fill="none" stroke="var(--brass)" strokeWidth="0.9" />
         {[[10, 10], [122, 10], [10, 64], [122, 64]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2" fill="var(--brass-hi)" stroke="var(--brass-lo)" strokeWidth="0.7" />)}
         <text x="66" y="27" fontSize="18" fontWeight="700" fill="var(--ink)" fontFamily="var(--font-display)">{t(`era.${state.era}`)}</text>
-        <text x="66" y="43" fontSize="12.5" fontWeight="700" fill="var(--accent-text)" fontFamily="var(--font-display)">{t(`era.years.${state.era}`)}</text>
-        <text x="66" y="60" fontSize="12.5" fill="var(--ink)">{t('table.round', { n: state.round, m: rounds })}</text>
+        <text x="66" y="44" fontSize="14.5" fontWeight="700" fill="var(--accent-text)" fontFamily="var(--font-display)">{t(`era.years.${state.era}`)}</text>
+        <text x="66" y="62" fontSize="14.5" fill="var(--ink)">{t('table.round', { n: state.round, m: rounds })}</text>
       </g>
     </g>
   );

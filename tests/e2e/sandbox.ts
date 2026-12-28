@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page } from '@playwright/test';
 import type { Industry, LinkId } from '@boardgame/game-brass-birmingham';
+import { closeGameMenu, openGameMenu, openSandboxModal } from './table.js';
 
 export async function placeTile(page: Page, slot: string, industry: Industry, owner: string, level = 2) {
   await page.getByTestId('sandbox-slot').selectOption(slot);
@@ -20,18 +21,23 @@ export async function placeLink(page: Page, id: LinkId, owner: string) {
 }
 
 export async function exportJson(page: Page, button: 'btn-export-table' | 'btn-export-json') {
+  const inMenu = button === 'btn-export-table';
+  if (inMenu) await openGameMenu(page);
   const pending = page.waitForEvent('download');
   await page.getByTestId(button).click();
   const download = await pending;
+  if (inMenu) await closeGameMenu(page);
   const name = download.suggestedFilename();
   expect(name).toMatch(/\.json$/);
   return { name, mimeType: 'application/json', buffer: await readFile(await download.path()) };
 }
 
-// The hub opens action histories in the scrubber and bare snapshots as playable sandboxes.
+// The title screen opens action histories in the scrubber and bare snapshots as playable sandboxes.
 export async function importFromHub(page: Page, file: Awaited<ReturnType<typeof exportJson>>, mode: 'sandbox' | 'replay') {
+  await openGameMenu(page);
   await page.getByTestId('btn-leave-table').click();
   await expect(page.getByTestId('page-hub')).toBeVisible();
+  await openSandboxModal(page);
   await page.getByTestId('input-import-json').setInputFiles(file);
   await expect(page.getByTestId('page-play')).toHaveAttribute('data-mode', mode);
   await expect(page).toHaveURL(mode === 'replay' ? /#\/replay$/ : /#\/play$/);

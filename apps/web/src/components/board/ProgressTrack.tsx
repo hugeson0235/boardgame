@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { INCOME_TRACK, incomeLevel, type BrassPlayer, type BrassState } from '@boardgame/game-brass-birmingham';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useT } from '../../i18n';
 import { inkOn, playerColor } from '../../lib/colors';
 
-const CELL = 6;
+const END = 14;
 
 function Hexagon({ player, x, y, r }: { player: BrassPlayer; x: number; y: number; r: number }) {
   const h = r * 0.87;
@@ -35,16 +35,29 @@ function spread(players: BrassPlayer[], position: (p: BrassPlayer) => number) {
 const vpSpace = (p: BrassPlayer) => Math.max(0, p.vp) % 100;
 
 function Compact({ players }: { players: BrassPlayer[] }) {
+  // Drawn at its real width, so numerals and counters keep their shape on a phone.
+  const svg = useRef<SVGSVGElement>(null);
+  const [width, setWidth] = useState(600);
+  useLayoutEffect(() => {
+    const element = svg.current!;
+    const measure = () => setWidth(Math.max(200, element.clientWidth));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const cell = (width - END * 2) / 100;
+  const step = cell < 3.5 ? 20 : 10;
   return (
-    <svg viewBox={`-14 0 ${CELL * 100 + 28} 32`} className="block h-8 w-full" preserveAspectRatio="none" role="img" aria-label="0–99">
+    <svg ref={svg} viewBox={`${-END} 0 ${width} 32`} className="block h-8 w-full" role="img" aria-label="0–99">
       {INCOME_TRACK.map((level, i) => (
-        <rect key={i} x={i * CELL} y="10" width={CELL - 1} height="12" fill={level % 2 ? 'var(--raised)' : 'var(--line)'} />
+        <rect key={i} x={i * cell} y="10" width={cell * 0.83} height="12" fill={level % 2 ? 'var(--raised)' : 'var(--line)'} />
       ))}
-      {INCOME_TRACK.map((_, i) => (i % 10 === 0 || i === 99 ? (
-        <text key={i} x={i * CELL + CELL / 2} y="19.8" fontSize="11" textAnchor="middle" fill="var(--ink)">{i}</text>
+      {INCOME_TRACK.map((_, i) => (i % step === 0 || i === 99 ? (
+        <text key={i} x={(i + 0.5) * cell} y="19.8" fontSize="11" textAnchor="middle" fill="var(--ink)">{i}</text>
       ) : null))}
-      {spread(players, vpSpace).map(({ player, space, offset }) => <Hexagon key={player.id} player={player} x={(space + 0.5) * CELL + offset * 7} y={6} r={5.5} />)}
-      {spread(players, (p) => p.incomeSpace).map(({ player, space, offset }) => <Disc key={player.id} player={player} x={(space + 0.5) * CELL + offset * 7} y={26} r={5} />)}
+      {spread(players, vpSpace).map(({ player, space, offset }) => <Hexagon key={player.id} player={player} x={(space + 0.5) * cell + offset * 7} y={6} r={5.5} />)}
+      {spread(players, (p) => p.incomeSpace).map(({ player, space, offset }) => <Disc key={player.id} player={player} x={(space + 0.5) * cell + offset * 7} y={26} r={5} />)}
     </svg>
   );
 }

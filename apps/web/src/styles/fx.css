@@ -1,0 +1,283 @@
+/* A particle's origin is in viewport CSS pixels. Children carry all motion. */
+.fx-origin {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: 0;
+  --cube-coal: #394350;
+  --cube-coal-edge: #98a9bd;
+  --cube-iron: #d2703a;
+  --barrel: #b9803d;
+}
+
+.fx-flight, .fx-token {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  animation-duration: 610ms;
+  animation-delay: calc(var(--fx-delay) + var(--fx-index) * 53ms);
+  animation-fill-mode: both;
+}
+.fx-flight { animation-name: fx-travel; animation-timing-function: linear; }
+.fx-token {
+  animation-name: fx-lift;
+  filter: drop-shadow(0 3px 2px #0c0806aa);
+  transform-style: preserve-3d;
+}
+.fx-token > * { max-width: none; }
+
+@keyframes fx-travel {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  9%, 86% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--fx-dx), var(--fx-dy), 0); }
+}
+
+@keyframes fx-lift {
+  0% {
+    transform: perspective(320px) translateY(0) rotateX(18deg) rotate(-12deg) scale(0.76);
+    animation-timing-function: cubic-bezier(0.33, 0.66, 0.66, 1);
+  }
+  50% {
+    transform: perspective(320px) translateY(calc(-1 * var(--fx-arc) - var(--fx-index) * 7px))
+      rotateX(-13deg) rotate(calc(14deg + var(--fx-index) * 4deg)) scale(1.13);
+    animation-timing-function: cubic-bezier(0.33, 0, 0.66, 0.33);
+  }
+  100% { transform: perspective(320px) translateY(0) rotateX(26deg) rotate(-4deg) scale(0.68); }
+}
+
+.fx-card {
+  position: relative;
+  width: 41px;
+  height: 57px;
+  border-radius: 4px;
+  border: 1px solid #efcf86;
+  background: #251e16 url('/assets/card-back.webp') center / cover;
+  box-shadow: 0 1px #99703a, 0 2px 1px #100d0b, inset 0 0 0 2px #1b130af0;
+}
+.fx-card[data-side='face'] {
+  background: linear-gradient(#27190377, transparent 32%, #331a07a6), url('/assets/board-day.webp') center / cover;
+  box-shadow: inset 0 0 0 2px #211407, inset 0 0 0 3px #dcaf63, 0 2px 1px #211407;
+}
+.fx-card[data-side='face']::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50% 50% 2px 2px / 24% 24% 2px 2px;
+  border: 1px solid #ffebaa;
+  box-shadow: 0 0 0 2px #39230ac9, inset 0 -7px #38210cd6;
+}
+
+.fx-coin {
+  --metal: #e3bd68;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  border: 1px solid #4c2d11;
+  outline: 1px solid #f2ce8480;
+  background:
+    linear-gradient(130deg, #fff8d688, transparent 38% 60%, #54230188),
+    repeating-conic-gradient(var(--metal) 0deg 9deg, #653410 9deg 12deg);
+  box-shadow: 0 2px #8a5119, 0 3px #3b210b, 0 4px #c79247, 0 5px #3c2009;
+}
+.fx-flight:nth-child(even) .fx-coin { --metal: #c97832; }
+.fx-coin::before {
+  content: '£';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid #8d591c;
+  color: #623b12;
+  text-align: center;
+  font: 700 13px/14px Georgia, serif;
+  text-shadow: 0 1px #fff6c6;
+  background: linear-gradient(140deg, #fff3bf, var(--metal) 74%);
+}
+
+/* Strike on contact with the board, then a scattering of glints at the turn of the tile. */
+.fx-ring {
+  position: absolute;
+  width: var(--fx-size, 38px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #ffe3a0;
+  box-shadow: inset 0 0 8px var(--fx-rim, #ffcb64), 0 0 9px #ffbe4b;
+  animation: fx-impact 530ms 160ms ease-out both;
+}
+.fx-ring::after {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  border: 2px dotted #ffd47b;
+}
+@keyframes fx-impact {
+  0% { transform: scale(0.48); opacity: 0; }
+  18% { opacity: 0.94; }
+  100% { transform: scale(1.86); opacity: 0; }
+}
+.fx-ray {
+  position: absolute;
+  width: 0;
+  height: 0;
+  filter: drop-shadow(0 0 3px #ffad28);
+}
+.fx-ray i {
+  position: absolute;
+  inset: -7px -4px;
+  background: linear-gradient(#ffce56, #fff9db 50%, #f7b63d);
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: fx-spark 600ms cubic-bezier(0.15, 0.7, 0.25, 1) both;
+}
+.fx-ray:nth-child(even) i { --reach: -1.4; }
+@keyframes fx-spark {
+  0% { transform: translateY(-4px) scale(0); opacity: 0; }
+  33% { transform: translateY(calc(var(--fx-size) * -0.65)) scale(1.15); opacity: 1; }
+  100% { transform: translateY(calc(var(--fx-size) * var(--reach, -1.05))) scale(0.25); opacity: 0; }
+}
+
+.fx-amount {
+  position: absolute;
+  width: max-content;
+  translate: var(--fx-text-x) var(--fx-text-y);
+  padding: 2px 9px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: #ffe698;
+  text-shadow: 0 1px 2px black;
+  border: 1px solid #d8b06c;
+  border-radius: 3px;
+  background: linear-gradient(#34281c, #100e0c 72%);
+  box-shadow: 0 0 0 1px #201509, 0 2px 5px #0009, inset 0 1px #ffe5a338;
+  animation: fx-rise 840ms var(--fx-delay) ease-out both;
+}
+.fx-amount[data-tone='money-loss'] { color: #ffb398; }
+.fx-amount[data-tone='money-gain'] { color: #ffdc7c; }
+.fx-amount[data-tone='income'] { color: #c0e7ba; }
+.fx-amount[data-tone='vp'] { color: #c7eaff; }
+.fx-amount[data-tone='info'] { font-size: 13px; }
+@keyframes fx-rise {
+  0% { opacity: 0; transform: translateY(0) scale(0.8); }
+  22% { opacity: 1; transform: translateY(-15px) scale(1.05); }
+  68% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-38px) scale(1); }
+}
+
+/* A ribbed velvet band with bevels, engraved brass rules and mirrored scrollwork. */
+.fx-banner {
+  top: clamp(82px, 15dvh, 160px);
+  display: grid;
+  justify-items: center;
+  overflow: clip;
+  padding: 20px 12px;
+}
+.fx-velvet {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2.4vw, 30px);
+  width: max-content;
+  max-width: min(94vw, 760px);
+  min-width: min(86vw, 420px);
+  padding: 10px clamp(12px, 2vw, 26px);
+  color: #f5d58f;
+  border-radius: 4px;
+  border: 1px solid #e2bd72;
+  background:
+    linear-gradient(90deg, #0c0807a6, transparent 15% 85%, #0c0807a6),
+    linear-gradient(#fff2c91a, transparent 14% 76%, #07010461),
+    repeating-linear-gradient(116deg, #f6cb9805 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at top, #5a2221, #300e12 74%);
+  box-shadow:
+    0 0 0 2px #25130d, 0 0 0 3px #aa7b34, 0 5px 14px #10090499,
+    inset 0 0 0 3px #200d0c, inset 0 0 0 4px #b98542;
+  animation: fx-glide var(--fx-duration) both;
+}
+.fx-velvet::before, .fx-velvet::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  background: linear-gradient(120deg, #fff0b4, #b27e31 74%);
+  border: 1px solid #5e310d;
+  box-shadow: 0 0 0 2px #d4ac68, 0 1px 5px #000a;
+  transform: translateY(-50%) rotate(45deg);
+}
+.fx-velvet::before { left: -5px; }
+.fx-velvet::after { right: -5px; }
+.fx-filigree {
+  flex: none;
+  width: clamp(34px, 6.2vw, 76px);
+  filter: drop-shadow(0 1px 1px #080300);
+}
+.fx-filigree:last-child { transform: scaleX(-1); }
+.fx-engraving {
+  min-width: 0;
+  text-align: center;
+  text-shadow: 0 -1px #1e0c05, 0 2px 3px #0a0403;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(18px, 2.3vw, 32px);
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  color: #fce6b2;
+}
+.fx-engraving span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fx-engraving small {
+  display: block;
+  color: #ebc280;
+  letter-spacing: 0.19em;
+  font-size: 0.5em;
+  font-variant-numeric: lining-nums;
+}
+.fx-banner[data-variant='era'] .fx-engraving { font-size: clamp(22px, 3vw, 40px); }
+.fx-banner[data-variant='era'] .fx-velvet {
+  min-width: min(91vw, 540px);
+  padding-block: 16px;
+}
+.fx-banner[data-variant='era'] .fx-filigree {
+  animation: fx-glint 1850ms 160ms ease-in-out both;
+}
+.fx-banner[data-variant='era']::before,
+.fx-banner[data-variant='era']::after {
+  content: '';
+  position: absolute;
+  align-self: center;
+  width: min(280px, 32vw);
+  height: 110px;
+  background:
+    radial-gradient(ellipse at 36% 65%, #ffedcaa6, transparent 54%),
+    radial-gradient(ellipse at 62% 40%, #ffeedd80, transparent 50%);
+  animation: fx-steam 1900ms 100ms ease-out both;
+}
+.fx-banner[data-variant='era']::after { --drift: -1; }
+@keyframes fx-steam {
+  0% { opacity: 0; transform: translate(calc(var(--drift, 1) * 55%), 30px) scale(0.55); }
+  21% { opacity: 0.55; }
+  100% { opacity: 0; transform: translate(calc(var(--drift, 1) * 145%), -30px) scale(1.25); }
+}
+@keyframes fx-glint {
+  0%, 100% { filter: drop-shadow(0 1px 1px #080300); }
+  45% { filter: drop-shadow(0 0 4px #ffd773); }
+}
+@keyframes fx-glide {
+  0% { opacity: 0; transform: translateX(-58px); animation-timing-function: cubic-bezier(0.18, 0.88, 0.3, 1); }
+  23%, 74% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(38px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-origin, .fx-banner { display: none; }
+}

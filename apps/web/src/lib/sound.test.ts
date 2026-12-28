@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SoundCue } from './sound';
 
-const ui = vi.hoisted(() => ({ soundEnabled: true }));
+const ui = vi.hoisted(() => ({ soundEnabled: true, masterVolume: undefined as number | undefined }));
 vi.mock('../store/uiStore', () => ({ useUiStore: { getState: () => ui } }));
 
 function mockAudio() {
@@ -41,6 +41,7 @@ describe('playCue', () => {
   beforeEach(async () => {
     vi.resetModules();
     ui.soundEnabled = true;
+    ui.masterVolume = undefined;
     audio = mockAudio();
     vi.stubGlobal('window', { AudioContext: audio.AudioContext });
     ({ playCue } = await import('./sound'));
@@ -64,6 +65,7 @@ describe('playCue', () => {
 
   const cues: SoundCue[] = [
     'place', 'turn', 'build', 'network', 'develop', 'sell', 'loan', 'scout', 'flip', 'era', 'card',
+    'drag', 'drop', 'banner',
   ];
   it.each(cues)('schedules a quiet, finite sound for %s', (cue) => {
     expect(() => playCue(cue)).not.toThrow();
@@ -75,6 +77,48 @@ describe('playCue', () => {
     const peaks = audio.gain.linearRampToValueAtTime.mock.calls.map(([value]) => value);
     expect(Math.max(...peaks)).toBeGreaterThan(0);
     expect(Math.max(...peaks)).toBeLessThanOrEqual(0.14);
+  });
+
+  it('brushes the card on lift and adds a pitched wooden snap on drop', () => {
+    playCue('drag');
+    expect(audio.context.createBiquadFilter.mock.results[0]!.value.type).toBe('bandpass');
+    expect(audio.pitch.setValueAtTime).not.toHaveBeenCalled();
+    playCue('drop');
+    expect(audio.context.createBufferSource).toHaveBeenCalledTimes(2);
+    expect(audio.pitch.exponentialRampToValueAtTime).toHaveBeenCalled();
+  });
+
+  it('keeps the banner quieter than the era bell', () => {
+    const peak = () => Math.max(...audio.gain.linearRampToValueAtTime.mock.calls.map(([value]) => value));
+    playCue('banner');
+    const banner = peak();
+    audio.gain.linearRampToValueAtTime.mockClear();
+    playCue('era');
+    expect(banner).toBeLessThan(peak());
+  });
+
+  it.each([[undefined, 0.75], [NaN, 0.75], [0.4, 0.4], [2, 1]] as const)(
+    'scales attack and decay of every voice with volume %s', (setting, scale) => {
+      ui.masterVolume = setting;
+      playCue('build');
+      const peaks = audio.gain.linearRampToValueAtTime.mock.calls.filter(([value]) => value > 0);
+      [0.098, 0.042].forEach((gain, i) => {
+        expect(peaks[i]![0]).toBeCloseTo(gain * scale, 7);
+        expect(audio.gain.exponentialRampToValueAtTime.mock.calls[i]![0]).toBeCloseTo(gain * scale * 0.01, 7);
+      });
+    },
+  );
+
+  it('never schedules a zero exponential ramp, even when muted during resume', async () => {
+    ui.masterVolume = -1;
+    playCue('drag');
+    expect(audio.AudioContext).not.toHaveBeenCalled();
+    ui.masterVolume = 1;
+    audio.context.state = 'suspended';
+    playCue('banner');
+    ui.masterVolume = 0;
+    await Promise.resolve();
+    expect(audio.start).not.toHaveBeenCalled();
   });
 
   it('reuses the context and noise samples but starts a new source per impact', () => {

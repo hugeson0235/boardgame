@@ -84,7 +84,7 @@ export function RoomLobbyPage({ room, you }: { room: RoomView; you: You }) {
             ].filter(Boolean).join(' · ');
             return (
               <li key={i} className="flex flex-wrap items-center gap-3 border-t border-line py-3 first:border-0" data-testid={`seat-${i}`}>
-                <Medallion color={seat.color} name={seat.displayName} size={34} />
+                <Medallion color={seat.color} name={seat.displayName} characterId={seat.characterId} size={46} />
                 <div className="min-w-32 flex-1">
                   <div className="font-medium">{seat.displayName} <span className="text-[13px] font-normal text-muted">{notes}</span></div>
                   {seat !== mine && <div className="text-[13px] text-muted">{characterName(seat.characterId, locale) ?? t('setup.anyCharacter')}</div>}

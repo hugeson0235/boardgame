@@ -27,7 +27,7 @@ export function ActionLog({ table }: { table: Table }) {
           const content = (
             <>
               <span className="w-7 shrink-0 text-right text-[13px] text-muted">{entry.seq}</span>
-              <Medallion color={player?.color ?? ''} name={player?.displayName ?? '?'} size={18} />
+              <Medallion color={player?.color ?? ''} name={player?.displayName ?? '?'} characterId={player?.characterId} size={22} />
               <span className="min-w-0 text-left"><span className="font-semibold">{player?.displayName}</span> {logText(entry.event, locale)}</span>
             </>
           );

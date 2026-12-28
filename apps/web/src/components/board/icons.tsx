@@ -49,21 +49,30 @@ export function IndustryIcon({ industry, size = 24, x, y, className }: IconProps
   );
 }
 
+/** Oak staves, brass hoops and a lit left side. */
 export function Barrel({ x = 0, y = 0, size = 16 }: { x?: number; y?: number; size?: number }) {
   return (
     <svg viewBox="0 0 16 20" x={x} y={y} width={size} height={size * 1.25} aria-hidden>
-      <path d="M3 1h10q3 9 0 18H3Q0 10 3 1z" fill="var(--barrel)" stroke="#2b1a08" strokeWidth="1.2" />
-      <path d="M1.9 6.5h12.2M1.9 13.5h12.2" stroke="#2b1a08" strokeWidth="1.4" />
+      <path d="M3 2h10q3 8 0 16.6H3Q0 10 3 2z" fill="var(--barrel)" stroke="#2b1a08" strokeWidth="1.2" />
+      <path d="M3.6 2.6h2.6q-1.7 7.4 0 15.4H3.6q-2.4-7.7 0-15.4z" fill="#fff" opacity="0.2" />
+      <path d="M12.4 2.6h-2q1.5 7.4 0 15.4h2q2.4-7.7 0-15.4z" fill="#000" opacity="0.22" />
+      <path d="M6.2 2.4q-1.6 8 0 16M9.8 2.4q1.6 8 0 16" fill="none" stroke="#2b1a08" strokeWidth="0.7" opacity="0.75" />
+      <path d="M2 6.6q6 1.5 12 0M2 13.8q6 1.5 12 0" fill="none" stroke="#2b1a08" strokeWidth="2.7" />
+      <path d="M2 6.5q6 1.5 12 0M2 13.7q6 1.5 12 0" fill="none" stroke="#e3bd68" strokeWidth="1.5" />
+      <ellipse cx="8" cy="2.4" rx="5" ry="1.5" fill="#d8a765" stroke="#2b1a08" strokeWidth="0.9" />
     </svg>
   );
 }
+/** A cube seen from its front corner: lit top, plain left face, shaded right face. */
 export function Cube({ kind, x = 0, y = 0, size = 10 }: { kind: 'coal' | 'iron'; x?: number; y?: number; size?: number }) {
+  const coal = kind === 'coal';
   return (
     <svg viewBox="0 0 10 10" x={x} y={y} width={size} height={size} aria-hidden>
-      <rect x="0.7" y="0.7" width="8.6" height="8.6" rx="1.2"
-        fill={kind === 'coal' ? 'var(--cube-coal)' : 'var(--cube-iron)'}
-        stroke={kind === 'coal' ? 'var(--cube-coal-edge)' : '#5a240c'} strokeWidth="1.2" />
-      <path d="M2.1 4.2V2.1h3.6" fill="none" stroke={kind === 'coal' ? '#ffffff55' : '#ffffff66'} strokeWidth="1" strokeLinecap="round" />
+      <path d="M5 .5 9.3 2.7v4.7L5 9.6.7 7.4V2.7z" fill={coal ? 'var(--cube-coal)' : 'var(--cube-iron)'} />
+      <path d="M5 .5 9.3 2.7 5 4.9.7 2.7z" fill="#fff" opacity={coal ? 0.3 : 0.36} />
+      <path d="M9.3 2.7v4.7L5 9.6V4.9z" fill="#000" opacity="0.3" />
+      <path d="M.7 2.7 5 4.9l4.3-2.2M5 4.9v4.7" fill="none" stroke="#fff" strokeOpacity="0.3" strokeWidth="0.45" />
+      <path d="M5 .5 9.3 2.7v4.7L5 9.6.7 7.4V2.7z" fill="none" stroke={coal ? 'var(--cube-coal-edge)' : '#5a240c'} strokeWidth="0.8" strokeLinejoin="round" />
     </svg>
   );
 }

@@ -36,15 +36,15 @@ const vpSpace = (p: BrassPlayer) => Math.max(0, p.vp) % 100;
 
 function Compact({ players }: { players: BrassPlayer[] }) {
   return (
-    <svg viewBox={`-10 0 ${CELL * 100 + 20} 40`} className="block h-10 w-full" preserveAspectRatio="none" role="img" aria-label="0–99">
+    <svg viewBox={`-10 0 ${CELL * 100 + 20} 30`} className="block h-[30px] w-full" preserveAspectRatio="none" role="img" aria-label="0–99">
       {INCOME_TRACK.map((level, i) => (
-        <rect key={i} x={i * CELL} y="12" width={CELL} height="12" fill={level % 2 ? 'var(--raised)' : 'var(--slot)'} stroke="var(--line)" strokeWidth="0.5" />
+        <rect key={i} x={i * CELL} y="9" width={CELL} height="12" fill={level % 2 ? 'var(--raised)' : 'var(--line)'} stroke="var(--line)" strokeWidth="0.5" />
       ))}
       {INCOME_TRACK.map((_, i) => (i % 10 === 0 || i === 99 ? (
-        <text key={i} x={i * CELL + CELL / 2} y="21.5" fontSize="8.5" textAnchor="middle" fill="var(--ink)">{i}</text>
+        <text key={i} x={i * CELL + CELL / 2} y="18.2" fontSize="8.5" textAnchor="middle" fill="var(--ink)">{i}</text>
       ) : null))}
-      {spread(players, vpSpace).map(({ player, space, offset }) => <Hexagon key={player.id} player={player} x={(space + 0.5) * CELL + offset * 7} y={6.5} r={5.5} />)}
-      {spread(players, (p) => p.incomeSpace).map(({ player, space, offset }) => <Disc key={player.id} player={player} x={(space + 0.5) * CELL + offset * 7} y={31} r={5} />)}
+      {spread(players, vpSpace).map(({ player, space, offset }) => <Hexagon key={player.id} player={player} x={(space + 0.5) * CELL + offset * 7} y={6} r={5.5} />)}
+      {spread(players, (p) => p.incomeSpace).map(({ player, space, offset }) => <Disc key={player.id} player={player} x={(space + 0.5) * CELL + offset * 7} y={24.4} r={5} />)}
     </svg>
   );
 }
@@ -59,7 +59,7 @@ function Expanded({ players }: { players: BrassPlayer[] }) {
         const starts = i === 0 || INCOME_TRACK[i - 1] !== level;
         return (
           <g key={i} transform={`translate(${x} ${y})`}>
-            <rect width="48" height="46" fill={level % 2 ? 'var(--raised)' : 'var(--slot)'} stroke="var(--line)" />
+            <rect width="48" height="46" fill={level % 2 ? 'var(--raised)' : 'var(--line)'} stroke="var(--line)" />
             <text x="4" y="12" fontSize="10.5" fill="var(--muted)">{i}</text>
             {starts && <text x="44" y="12" fontSize="11" fontWeight="700" textAnchor="end" fill="var(--accent-text)">{level > 0 ? `+${level}` : level}</text>}
           </g>
@@ -76,8 +76,8 @@ export function ProgressTrack({ state }: { state: BrassState }) {
   const [open, setOpen] = useState(false);
   const label = `${t('table.progress')}: ${t(open ? 'table.collapse' : 'table.expand')}`;
   return (
-    <section className="flex shrink-0 items-start gap-2 border-b border-line bg-surface px-2 py-1" data-testid="progress-track" data-expanded={open}>
-      <div className="hidden shrink-0 pt-px text-[11px] leading-[1.25rem] text-muted sm:block">
+    <section className="rail z-[5] flex shrink-0 items-start gap-2 border-b px-2 py-0.5" data-testid="progress-track" data-expanded={open}>
+      <div className="hidden shrink-0 text-[11px] leading-[0.95rem] text-muted sm:block">
         <div>{t('table.vp')} ⬢</div><div>{t('table.income')} ●</div>
       </div>
       <div className="min-w-0 flex-1">{open ? <Expanded players={state.players} /> : <Compact players={state.players} />}</div>

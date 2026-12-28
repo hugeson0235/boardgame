@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   BUILD_LOCATIONS,
   LINKS,
@@ -9,6 +10,7 @@ import {
   type LinkId,
 } from '@boardgame/game-brass-birmingham';
 import { resolveDraft, type ActionKind, type Resolution, type SaleTarget } from '../../lib/draft';
+import { playTabletopCue } from '../../lib/tabletopAudio';
 import { useDraftStore } from '../../store/draftStore';
 import { useGameStore, type Table } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
@@ -53,7 +55,8 @@ interface Props {
 /** Joins the card-first and board-first ways of composing an action into one draft. */
 export function ActionFlowProvider({ table, editing, children }: Props) {
   const { state, hints, currentId, canAct, positionKey } = table;
-  const draft = useDraftStore();
+  // Hovering changes no draft, and must not make the whole table resolve it again.
+  const draft = useDraftStore(useShallow(({ hoveredCardId: _, ...rest }) => rest));
   const submit = useGameStore((s) => s.submit);
   const hintsEnabled = useUiStore((s) => s.hintsEnabled);
   const [error, setError] = useState<string | null>(null);
@@ -177,6 +180,7 @@ export function ActionFlowProvider({ table, editing, children }: Props) {
 
   const chooseCard = (card: Card) => {
     setError(null);
+    playTabletopCue('card');
     // Any other card that can pay for the same building just replaces the current one.
     if (kind === 'build' && build && card.id !== cardId &&
       buildsHere.some((b) => b.cardId === card.id && b.industry === build.industry)) draft.setCard(card.id);

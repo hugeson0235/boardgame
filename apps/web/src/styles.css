@@ -29,6 +29,9 @@
   --route-rail-bed: #343a42;
   --slot: #2a313c;
   --slot-ink: #d8d0bd;
+  --slot-edge: #55606f;
+  --socket: #11151b;
+  --route-edge: #0c1015;
   --plate: #20262f;
   --glow: #ffc35c;
   --cube-coal: #475261;
@@ -36,6 +39,12 @@
   --cube-iron: #d2703a;
   --barrel: #b9803d;
   --shadow: rgb(0 0 0 / 0.5);
+  --brass-hi: #f0d595;
+  --brass-lo: #6f5023;
+  --scrim: rgb(13 17 23 / 0.08);
+  --table-top: #35261a;
+  --table-deep: #120c08;
+  --wood-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .11' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .04 0 0 0 0 .025 0 0 0 0 .01 0 0 0 -2.2 1.35'/%3E%3C/filter%3E%3Crect width='900' height='420' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 :root[data-theme='day'] {
   color-scheme: light;
@@ -48,7 +57,7 @@
   --accent: #8a6121;
   --accent-strong: #75500f;
   --accent-ink: #fdf9f0;
-  --accent-text: #75500f;
+  --accent-text: #684509;
   --brass: #8a6121;
   --rust: #a94432;
   --danger-text: #96341f;
@@ -65,6 +74,9 @@
   --route-rail-bed: #cdc2ab;
   --slot: #dccfb3;
   --slot-ink: #3a3529;
+  --slot-edge: #a3906a;
+  --socket: #b9a67f;
+  --route-edge: #8b8069;
   --plate: #f6f0e2;
   --glow: #c2410c;
   --cube-coal: #23272d;
@@ -72,6 +84,12 @@
   --cube-iron: #c25a28;
   --barrel: #9a6426;
   --shadow: rgb(74 56 24 / 0.25);
+  --brass-hi: #d9b36a;
+  --brass-lo: #5e4012;
+  --scrim: rgb(246 238 220 / 0.12);
+  --table-top: #c9a470;
+  --table-deep: #94703f;
+  --wood-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .11' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .23 0 0 0 0 .09 0 0 0 -2.2 1.35'/%3E%3C/filter%3E%3Crect width='900' height='420' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 
 @theme inline {
@@ -197,7 +215,70 @@ dialog::backdrop {
   background: rgb(8 9 12 / 0.66);
 }
 
-/* Only opacity and transform move. */
+/* The table: everything on it is walnut and leather by night, oak and parchment by day. */
+.tabletop {
+  background:
+    radial-gradient(ellipse at 45% 40%, transparent 35%, rgb(0 0 0 / 0.42) 100%),
+    var(--wood-grain),
+    linear-gradient(170deg, var(--table-top), var(--table-deep));
+}
+:root[data-theme='day'] .tabletop {
+  background:
+    radial-gradient(ellipse at 45% 40%, transparent 45%, rgb(70 42 10 / 0.28) 100%),
+    var(--wood-grain),
+    linear-gradient(170deg, var(--table-top), var(--table-deep));
+}
+:root[data-theme='night'] :is(.tabletop, .table-tones) {
+  --surface: #1e1813;
+  --raised: #2d241b;
+  --line: #54442f;
+  --muted: #bdb19a;
+}
+:root[data-theme='day'] :is(.tabletop, .table-tones) {
+  --surface: #f3e9d3;
+  --raised: #fbf5e6;
+  --line: #bda679;
+}
+
+/* Brass-edged rails and trays that sit on the table. */
+.rail {
+  position: relative;
+  background: linear-gradient(180deg, var(--raised), var(--surface));
+  border-color: var(--brass-lo);
+  box-shadow: inset 0 1px 0 rgb(255 226 160 / 0.14), 0 2px 6px var(--shadow);
+}
+.leather {
+  background:
+    radial-gradient(circle at 50% 0, rgb(255 214 140 / 0.08), transparent 60%),
+    var(--surface);
+  border-color: var(--brass-lo);
+  box-shadow: inset 1px 0 0 rgb(255 226 160 / 0.16), -4px 0 14px var(--shadow);
+}
+.plaque {
+  @apply rounded-md border;
+  background: linear-gradient(165deg, var(--raised), var(--surface));
+  border-color: var(--brass-lo);
+  box-shadow: inset 0 0 0 1px rgb(255 226 160 / 0.1), 0 2px 4px var(--shadow);
+}
+.plaque[aria-current='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 16px color-mix(in srgb, var(--glow) 42%, transparent);
+}
+
+/* The game's banner in the hub: its own map, darkened or bleached under the title. */
+.showcase {
+  background:
+    linear-gradient(90deg, rgb(12 14 18 / 0.88) 20%, rgb(12 14 18 / 0.35) 70%),
+    url('/assets/board-night.webp') 50% 42% / 135% auto;
+  box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 4px var(--brass);
+}
+:root[data-theme='day'] .showcase {
+  background:
+    linear-gradient(90deg, rgb(250 243 226 / 0.92) 20%, rgb(250 243 226 / 0.25) 70%),
+    url('/assets/board-day.webp') 50% 42% / 135% auto;
+}
+
+/* Entrances and highlights move only opacity and transform. */
 .enter {
   animation: enter 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -207,16 +288,25 @@ dialog::backdrop {
     transform: translateY(6px);
   }
 }
-.board-glow {
-  animation: glow 1600ms ease-in-out infinite alternate;
+.gaslight,
+.lantern {
+  animation: gaslightPulse 1700ms ease-in-out infinite alternate;
 }
-@keyframes glow {
+@keyframes gaslightPulse {
   from {
     opacity: 0.55;
   }
   to {
     opacity: 1;
   }
+}
+/* While a card is held over the board, every other highlight steps back. */
+.board-svg:has(.card-preview) .gaslight {
+  animation: none;
+  opacity: 0.2;
+}
+.board-svg:has(.card-preview) [data-mark='link'] .focus-ring {
+  opacity: 0.35;
 }
 .board-svg [role='button'] {
   cursor: pointer;
@@ -229,10 +319,14 @@ dialog::backdrop {
   stroke-width: 4;
   opacity: 1;
 }
-.token {
-  animation: token 220ms cubic-bezier(0.22, 1, 0.36, 1);
+.token,
+.tile-land,
+.tile-flip {
   transform-box: fill-box;
   transform-origin: center;
+}
+.token {
+  animation: token 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes token {
   from {
@@ -240,12 +334,89 @@ dialog::backdrop {
     transform: scale(1.25);
   }
 }
-.card-lift {
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+.tile-land {
+  animation: tileLand 380ms cubic-bezier(0.3, 0.9, 0.35, 1);
 }
-.card-lift:hover:not(:disabled),
-.card-lift[aria-pressed='true'] {
-  transform: translateY(-6px);
+@keyframes tileLand {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(1.34);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(1px) scale(0.965);
+  }
+  100% {
+    transform: none;
+  }
+}
+.tile-flip {
+  animation: tileFlip 520ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+@keyframes tileFlip {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(0.04, 1.12);
+  }
+  75% {
+    transform: scale(1.08, 1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+.tile-shimmer {
+  opacity: 0;
+  animation: tileShimmer 900ms ease-out 260ms;
+}
+@keyframes tileShimmer {
+  from {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Each card keeps a fixed footprint, so a lifted card never slides out from under the pointer. */
+.fan-slot {
+  position: relative;
+  flex: 0 1 6.2rem;
+  min-width: 0;
+  height: var(--card-h);
+}
+.fan-slot:last-child {
+  flex: 0 0 var(--card-w);
+}
+.fan-slot:hover,
+.fan-slot:focus-within,
+.fan-slot:has([aria-pressed='true']) {
+  z-index: 20;
+}
+.fan-card {
+  display: block;
+  width: var(--card-w);
+  height: var(--card-h);
+  border-radius: 7px;
+  transform: translateY(var(--fan-y)) rotate(var(--fan-angle));
+  transform-origin: 50% 100%;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.45);
+  transition:
+    transform 260ms cubic-bezier(0.3, 1.45, 0.5, 1),
+    opacity 160ms ease,
+    box-shadow 200ms ease;
+}
+.fan-slot:hover .fan-card,
+.fan-card:focus-visible,
+.fan-card[aria-pressed='true'] {
+  transform: translateY(-16px) rotate(0deg) scale(1.07);
+  box-shadow: 0 14px 22px rgb(0 0 0 / 0.5);
+}
+.fan-card[aria-pressed='true'] {
+  outline: 3px solid var(--glow);
+  outline-offset: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {

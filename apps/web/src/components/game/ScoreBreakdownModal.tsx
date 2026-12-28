@@ -46,7 +46,7 @@ export function ScoreBreakdownModal({ table }: { table: Table }) {
             <tr>
               <th>{t('score.category')}</th>
               {players.map((p) => (
-                <th key={p.id} className="!text-right"><span className="inline-flex items-center gap-1.5 text-ink"><Medallion color={p.color} name={p.displayName} size={20} />{p.displayName}</span></th>
+                <th key={p.id} className="!text-right"><span className="inline-flex items-center gap-1.5 text-ink"><Medallion color={p.color} name={p.displayName} characterId={p.characterId} size={30} />{p.displayName}</span></th>
               ))}
             </tr>
           </thead>

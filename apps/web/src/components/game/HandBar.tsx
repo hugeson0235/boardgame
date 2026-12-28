@@ -1,39 +1,12 @@
-import { CITIES, cardName, type Card } from '@boardgame/game-brass-birmingham';
-import { bilingual, useLocale, useT, type StringKey } from '../../i18n';
+import type { CSSProperties, ReactNode } from 'react';
+import { Layers, MapPin, Factory } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
+import { useT, type StringKey } from '../../i18n';
 import { ACTION_KINDS, type ActionKind } from '../../lib/draft';
 import { useDraftStore } from '../../store/draftStore';
 import { useGameStore } from '../../store/gameStore';
-import { REGION_COLORS } from '../board/BoardSvg';
-import { IndustryIcon } from '../board/icons';
 import { useFlow } from './ActionFlow';
-
-export function CardFace({ card }: { card: Card }) {
-  const t = useT();
-  const locale = useLocale();
-  const { primary, secondary } = bilingual(cardName(card), locale);
-  const longest = Math.max(...primary.split(/[\s-]/).map((word) => word.length));
-  const color = card.type === 'location' ? REGION_COLORS[CITIES.find((c) => c.id === card.locationId)!.region]
-    : card.type === 'industry' ? '#3a4350' : '#7d5a1c';
-  const kind: StringKey = card.type === 'location' ? 'hand.location' : card.type === 'industry' ? 'hand.industry' : 'hand.wild';
-  return (
-    <span className="flex h-full w-full flex-col overflow-hidden rounded-[5px] bg-[#f3ead6] text-left text-[#1e2329]">
-      <span className="px-1.5 py-1 text-[11px] font-medium text-[#fbf6ea]" style={{ background: color }}>{t(kind)}</span>
-      <span className="flex flex-1 items-center justify-center gap-1" style={{ color }}>
-        {card.type === 'industry' ? (
-          card.industries.map((i) => <IndustryIcon key={i} industry={i} size={card.industries.length > 1 ? 30 : 38} />)
-        ) : card.type === 'location' ? (
-          <svg viewBox="0 0 40 30" width="46" aria-hidden fill="currentColor"><path d="M2 28V14l8 5v-5l8 5V6h4v13l5-3V9h3v7h8v12z" /></svg>
-        ) : (
-          <svg viewBox="0 0 40 40" width="38" aria-hidden fill="currentColor"><path d="m20 2 4 13 14 5-14 5-4 13-4-13L2 20l14-5z" /></svg>
-        )}
-      </span>
-      <span className="px-1.5 pb-1.5 leading-tight">
-        <span className="display block" style={{ fontSize: Math.min(12.5, 68 / (longest * (locale === 'ko' ? 1 : 0.78))) }}>{primary}</span>
-        {secondary && <span className="block leading-[1.1] text-[#595243]" style={{ fontSize: Math.min(10, 68 / (Math.max(...secondary.split(' / ').map((name) => name.length)) * 0.58)) }}>{secondary}</span>}
-      </span>
-    </span>
-  );
-}
+import { CardFace } from './CardFace';
 
 const WHY: Partial<Record<ActionKind, StringKey>> = {
   build: 'why.build', network: 'why.network', develop: 'why.develop', sell: 'why.sell', loan: 'why.loan', scout: 'why.scout',
@@ -44,12 +17,12 @@ function ActionButtons() {
   const { table, startAction } = useFlow();
   const active = useDraftStore((s) => s.kind);
   return (
-    <div className="grid grid-cols-4 content-center gap-1.5 md:grid-cols-2" role="group" aria-label={t('tab.action')}>
+    <div className="contents" role="group" aria-label={t('tab.action')}>
       {ACTION_KINDS.map((kind) => {
         const legal = table.canAct && table.hints.actions.includes(kind);
         const why = legal ? undefined : t(!table.canAct ? 'why.notTurn' : WHY[kind] ?? 'action.unavailable');
         return (
-          <span key={kind} title={why} className={kind === 'pass' ? 'md:col-span-2' : ''}>
+          <span key={kind} title={why}>
             <button
               type="button"
               className="btn btn-sm w-full whitespace-nowrap"
@@ -67,50 +40,104 @@ function ActionButtons() {
   );
 }
 
-export function HandBar() {
+/** A small stack whose thickness follows how many cards are left in it. */
+function Pile({ label, title, count, testId, children }: { label: string; title: string; count: number; testId: string; children: ReactNode }) {
+  const layers = Math.min(4, Math.ceil(count / 8));
+  return (
+    <div className="flex items-center gap-2" title={title}>
+      <dt className="order-2 min-w-0 text-[11px] leading-[1.15] text-muted [overflow-wrap:normal]">{label}</dt>
+      <dd className="relative mb-1 h-[42px] w-[31px] shrink-0">
+        <span
+          aria-hidden
+          className={`block size-full overflow-hidden rounded-[3px] border ${count ? 'border-[#17120b]' : 'border-dashed border-line'}`}
+          style={{ boxShadow: Array.from({ length: layers }, (_, i) => `${i + 1}px ${i + 1}px 0 ${i % 2 ? '#cdbb92' : '#3a2c1b'}`).join(', ') || undefined }}
+        >
+          {count > 0 && children}
+        </span>
+        <span className="absolute -right-1.5 -bottom-1.5 min-w-[21px] rounded-full border border-[#d8b46a] bg-[#17120b] px-1 text-center text-xs font-bold leading-[1.15rem] text-[#fbf0d4]" data-testid={testId}>{count}</span>
+      </dd>
+    </div>
+  );
+}
+const Parchment = ({ children }: { children?: ReactNode }) => (
+  <span className="flex size-full items-center justify-center bg-[#eddcb2] text-[#5e4012] shadow-[inset_0_0_0_2px_#f7edd2,inset_0_0_0_3px_#8a6121]">{children}</span>
+);
+
+function Piles() {
+  const t = useT();
+  const { state } = useFlow().table;
+  return (
+    <dl className="grid grid-cols-4 gap-x-2 gap-y-1.5 md:grid-cols-[auto_auto] md:justify-between">
+      <Pile label={t('hand.deck')} title={t('hand.deck')} count={state.drawDeck.length} testId="deck-count">
+        <img src="/assets/card-back.webp" alt="" className="size-full object-cover" />
+      </Pile>
+      <Pile label={t('hand.discard')} title={t('hand.discard')} count={state.players.reduce((sum, p) => sum + p.discardPile.length, 0)} testId="discard-count">
+        <Parchment><Layers size={15} /></Parchment>
+      </Pile>
+      <Pile label={t('hand.wildLocationShort')} title={t('hand.wildLocation')} count={state.wildLocationDeck.length} testId="wild-location-count">
+        <Parchment><MapPin size={16} /></Parchment>
+      </Pile>
+      <Pile label={t('hand.wildIndustryShort')} title={t('hand.wildIndustry')} count={state.wildIndustryDeck.length} testId="wild-industry-count">
+        <Parchment><Factory size={16} /></Parchment>
+      </Pile>
+    </dl>
+  );
+}
+
+/** Position in the fan, from -1 at the left end to 1 at the right. */
+function fanStyle(index: number, count: number): CSSProperties {
+  const at = count > 1 ? (index / (count - 1)) * 2 - 1 : 0;
+  const reach = Math.min(1, count / 8);
+  return { '--fan-angle': `${(at * 5 * reach).toFixed(2)}deg`, '--fan-y': `${(at * at * 8 * reach).toFixed(1)}px` } as CSSProperties;
+}
+
+export function HandBar({ onOpenMat }: { onOpenMat(): void }) {
   const t = useT();
   const { table, chooseCard } = useFlow();
-  const { cardId, scoutIds, kind } = useDraftStore();
+  const { cardId, scoutIds, kind, setHoveredCard } = useDraftStore(
+    useShallow(({ cardId, scoutIds, kind, setHoveredCard }) => ({ cardId, scoutIds, kind, setHoveredCard })),
+  );
   const setViewer = useGameStore((s) => s.setViewer);
   const { state, handOwnerId, handVisible, canAct, mode } = table;
   const owner = state.players.find((p) => p.id === handOwnerId);
-  const counts: [string, number, string][] = [
-    [t('hand.deck'), state.drawDeck.length, 'deck-count'],
-    [t('hand.discard'), state.players.reduce((sum, p) => sum + p.discardPile.length, 0), 'discard-count'],
-    [t('hand.wildLocation'), state.wildLocationDeck.length, 'wild-location-count'],
-    [t('hand.wildIndustry'), state.wildIndustryDeck.length, 'wild-industry-count'],
-  ];
+  const unhover = () => setHoveredCard(null);
   return (
-    <section className="grid shrink-0 gap-3 border-t border-line bg-surface p-3 md:grid-cols-[minmax(0,1fr)_11rem]" data-testid="hand-bar" aria-label={owner && t('hand.title', { name: owner.displayName })}>
-      {/* On compact laptops the counts share the header so all eight cards fit at full size. */}
-      <div className="grid min-w-0 gap-x-3 gap-y-1 md:grid-cols-[8.5rem_minmax(0,1fr)] xl:max-[90rem]:grid-cols-[minmax(0,1fr)_auto]">
-        <dl className="flex flex-wrap content-center gap-x-4 gap-y-1 text-[13px] md:row-span-2 md:block md:self-center xl:max-[90rem]:col-start-2 xl:max-[90rem]:row-start-1 xl:max-[90rem]:row-span-1 xl:max-[90rem]:flex">
-          {counts.map(([label, count, id]) => (
-            <div key={id} className="flex justify-between gap-2 md:py-0.5">
-              <dt className="text-muted">{label}</dt><dd className="font-semibold" data-testid={id}>{count}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="flex h-6 min-w-0 items-center gap-2 text-[13px] text-muted">
+    <section
+      className="rail z-10 grid shrink-0 items-center gap-x-3 gap-y-2 border-t px-3 py-2 [--card-h:7.7rem] [--card-w:5.6rem] md:grid-cols-[9.6rem_minmax(0,1fr)_10.5rem] md:max-[86rem]:gap-x-2 md:max-[86rem]:px-2 md:max-[86rem]:[--card-w:5.2rem]"
+      data-testid="hand-bar"
+      aria-label={owner && t('hand.title', { name: owner.displayName })}
+    >
+      <div className="min-w-0 space-y-1.5">
+        <div className="flex h-6 min-w-0 items-center text-[13px] text-muted">
           {mode === 'sandbox' || mode === 'replay' ? (
-            <label className="flex items-center gap-2">
-              {t('replay.viewing')}
-              <select className="field !min-h-6 !w-auto !py-0 text-[13px]" value={handOwnerId ?? ''} data-testid="hand-viewer" onChange={(e) => setViewer(e.target.value)}>
+            <label className="flex min-w-0 items-center gap-1.5">
+              <span className="shrink-0">{t('replay.viewing')}</span>
+              <select className="field !min-h-6 !w-auto min-w-0 !px-1 !py-0 text-[13px]" value={handOwnerId ?? ''} data-testid="hand-viewer" onChange={(e) => setViewer(e.target.value)}>
                 {state.players.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
               </select>
             </label>
-          ) : owner && t('hand.title', { name: owner.displayName })}
+          ) : owner && <span className="truncate">{t('hand.title', { name: owner.displayName })}</span>}
         </div>
-        <div className="flex h-[8.25rem] items-end gap-1.5 overflow-x-auto pt-2 xl:max-[90rem]:col-span-2 xl:max-[90rem]:gap-1">
-          {!owner || !handVisible ? (
-            <p className="self-center text-muted">{t('hand.hidden')}</p>
-          ) : owner.hand.length === 0 ? (
-            <p className="self-center text-muted">{t('hand.empty')}</p>
-          ) : owner.hand.map((card) => (
+        <Piles />
+      </div>
+      <div className="flex h-[calc(var(--card-h)+0.9rem)] min-w-0 items-start justify-center px-3 md:max-[86rem]:px-2">
+        {!owner || !handVisible ? (
+          <p className="self-center text-muted">{t('hand.hidden')}</p>
+        ) : owner.hand.length === 0 ? (
+          <p className="self-center text-muted">{t('hand.empty')}</p>
+        ) : owner.hand.map((card, index) => (
+          <span
+            key={card.id}
+            className="fan-slot"
+            style={fanStyle(index, owner.hand.length)}
+            onPointerEnter={() => setHoveredCard(card.id)}
+            onPointerLeave={unhover}
+            onFocus={() => setHoveredCard(card.id)}
+            onBlur={unhover}
+          >
             <button
-              key={card.id}
               type="button"
-              className="card-lift h-[7.4rem] w-[5.4rem] shrink-0 rounded-md border-2 border-[#0b0d10] aria-pressed:border-accent aria-pressed:ring-2 aria-pressed:ring-accent"
+              className="fan-card"
               aria-pressed={kind === 'scout' ? scoutIds.includes(card.id) : cardId === card.id}
               disabled={!canAct || state.pendingDecision !== null}
               data-testid={`card-${card.id}`}
@@ -119,10 +146,15 @@ export function HandBar() {
             >
               <CardFace card={card} />
             </button>
-          ))}
-        </div>
+          </span>
+        ))}
       </div>
-      {mode !== 'replay' && <ActionButtons />}
+      <div className="grid grid-cols-4 content-center gap-1.5 md:grid-cols-2">
+        {mode !== 'replay' && <ActionButtons />}
+        <button type="button" className={`btn btn-sm w-full whitespace-nowrap !border-brass text-accent-text ${mode === 'replay' ? 'col-span-full' : ''}`} title={t('hand.openMat')} data-testid="btn-open-mat" onClick={onOpenMat}>
+          {t('hand.openMat')}
+        </button>
+      </div>
     </section>
   );
 }

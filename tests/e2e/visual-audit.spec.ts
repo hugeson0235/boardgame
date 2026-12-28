@@ -104,6 +104,9 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
   await page.getByTestId('btn-drawer-toggle').click();
   await expect(page.getByTestId('drawer')).toHaveAttribute('data-open', 'false');
   await page.getByTestId('btn-open-mat').click();
+  await expect(page.getByTestId('physical-mat-modal')).toBeVisible();
+  await page.getByTestId('btn-close-mat-modal').click();
+  await expect(page.getByTestId('physical-mat-modal')).toBeHidden();
   await expect(page.getByTestId('drawer')).toHaveAttribute('data-open', 'true');
   // Verify card hover illuminates legal build targets on the SVG board
   await cards(page).first().hover();

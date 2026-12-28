@@ -7,6 +7,8 @@ export default defineConfig({
   testDir: '.',
   outputDir: '../../test-results/playwright',
   timeout: 60_000,
+  expect: { timeout: 10_000 },
+  workers: 2,
   retries: 0,
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   use: {

@@ -14,6 +14,7 @@ import { ActionWizard } from '../components/game/ActionWizard';
 import { GloucesterDevelopModal } from '../components/game/GloucesterDevelopModal';
 import { HandBar } from '../components/game/HandBar';
 import { HotseatCurtain } from '../components/game/HotseatCurtain';
+import { PhysicalMatModal } from '../components/game/PhysicalMatModal';
 import { PlayerMatPanel } from '../components/game/PlayerMatPanel';
 import { ReplayScrubber } from '../components/game/ReplayScrubber';
 import { ResourcePickerPopover } from '../components/game/ResourcePickerPopover';
@@ -102,6 +103,7 @@ function TableBar({ table }: { table: Table }) {
         {mode !== 'replay' && mode !== 'spectator' && (
           <IconButton label={t(hintsEnabled ? 'table.hintsOff' : 'table.hintsOn')} testId="btn-toggle-hints" onClick={toggleHints}>{hintsEnabled ? <Lightbulb size={17} /> : <LightbulbOff size={17} />}</IconButton>
         )}
+        <IconButton label={`${t('hand.openMat')} (M)`} testId="btn-open-mat-modal" onClick={() => useUiStore.getState().setMatModalOpen(true)}><LayoutGrid size={17} /></IconButton>
         {mode === 'hotseat' && (
           <IconButton label={t(hotseatCurtainEnabled ? 'table.curtainOff' : 'table.curtainOn')} testId="btn-toggle-curtain" onClick={() => setCurtain(!hotseatCurtainEnabled)}>{hotseatCurtainEnabled ? <EyeOff size={17} /> : <Eye size={17} />}</IconButton>
         )}
@@ -153,6 +155,7 @@ export function PlayPage({ table }: { table: Table }) {
   useEffect(() => {
     if (kind) setOpen(true);
   }, [kind]);
+  const matModalOpen = useUiStore((s) => s.matModalOpen);
   const setMatModalOpen = useUiStore((s) => s.setMatModalOpen);
   const curtained = useGameStore((s) => s.awaitingRevealForPlayerId !== null);
   useEffect(() => {
@@ -233,6 +236,11 @@ export function PlayPage({ table }: { table: Table }) {
           </aside>
         </div>
       </main>
+      <PhysicalMatModal
+        open={matModalOpen}
+        onClose={() => setMatModalOpen(false)}
+        initialPlayerId={table.handOwnerId ?? table.currentId ?? state.turnOrder[0]!}
+      />
       <ScoreBreakdownModal table={table} />
       <HotseatCurtain table={table} />
     </ActionFlowProvider>

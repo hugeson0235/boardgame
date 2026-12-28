@@ -31,7 +31,7 @@ export function ReplayScrubber() {
   const seek = (to: number) => { setPlaying(false); goToStep(to); };
   const playLabel = t(running ? 'replay.pause' : 'replay.play');
   return (
-    <section className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t px-3 py-1.5 rail z-[9]" data-testid="replay-scrubber">
+    <section className="hud-glass pointer-events-auto mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-brass/70 px-3 py-1.5 text-[13px] shadow-2xl backdrop-blur-md" data-testid="replay-scrubber">
       <div className="flex">
         <button type="button" className="btn btn-quiet btn-icon" aria-label={t('replay.first')} title={t('replay.first')} disabled={step === 0} data-testid="replay-first" onClick={() => seek(0)}><ChevronFirst size={18} /></button>
         <button type="button" className="btn btn-quiet btn-icon" aria-label={t('ui.previous')} title={t('ui.previous')} disabled={step === 0} data-testid="replay-prev" onClick={() => seek(step - 1)}><ChevronLeft size={18} /></button>
@@ -47,14 +47,14 @@ export function ReplayScrubber() {
         max={total}
         value={step}
         aria-label={t('replay.position')}
-        className="min-w-40 flex-1 accent-[var(--accent)]"
+        className="min-w-20 flex-1 accent-[var(--accent)]"
         data-testid="replay-range"
         onChange={(e) => seek(Number(e.target.value))}
       />
       <span className="whitespace-nowrap font-semibold" data-testid="replay-step">{t('replay.step', { n: step, m: total })}</span>
-      <span className="min-w-48 flex-1 truncate text-muted" aria-live="polite">{entry ? `${actor}: ${logText(entry.event, locale)}` : t('replay.setup')}</span>
-      <button type="button" className="btn" data-testid="btn-branch-sandbox" onClick={() => { branchToSandbox(); navigate({ view: 'play' }); }}><GitBranch size={15} />{t('replay.branch')}</button>
-      <button type="button" className="btn" data-testid="btn-export-json" onClick={() => exportReplay().catch(toastError)}><Download size={15} />{t('table.exportJson')}</button>
+      <span className="order-last min-w-0 basis-full truncate text-muted" aria-live="polite">{entry ? `${actor}: ${logText(entry.event, locale)}` : t('replay.setup')}</span>
+      <button type="button" className="btn btn-sm" data-testid="btn-branch-sandbox" onClick={() => { branchToSandbox(); navigate({ view: 'play' }); }}><GitBranch size={15} />{t('replay.branch')}</button>
+      <button type="button" className="btn btn-sm" data-testid="btn-export-json" onClick={() => exportReplay().catch(toastError)}><Download size={15} />{t('table.exportJson')}</button>
     </section>
   );
 }

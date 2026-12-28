@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
-  ArrowLeft, Download, Eye, EyeOff, FlaskConical, Hammer, LayoutGrid, Lightbulb, LightbulbOff, MessageSquare, PanelRightClose,
-  PanelRightOpen, Pause, Play, Redo2, ScrollText, SlidersHorizontal, Trophy, Undo2, type LucideIcon,
+  ArrowLeft, Download, Eye, EyeOff, FlaskConical, LayoutGrid, Lightbulb, LightbulbOff, Menu, MessageSquare,
+  PanelRightClose, PanelRightOpen, Pause, Play, Redo2, ScrollText, Ship, SlidersHorizontal, TrainFront,
+  Trophy, Undo2, X, type LucideIcon,
 } from 'lucide-react';
-import { ROUNDS_PER_ERA, type PlayerCount } from '@boardgame/game-brass-birmingham';
+import { ROUNDS_PER_ERA, type BrassState, type PlayerCount } from '@boardgame/game-brass-birmingham';
 import { BoardSvg } from '../components/board/BoardSvg';
 import { CardPreview } from '../components/board/CardPreview';
 import { ProgressTrack } from '../components/board/ProgressTrack';
@@ -23,94 +24,145 @@ import { ScoreBreakdownModal } from '../components/game/ScoreBreakdownModal';
 import { ShortfallModal } from '../components/game/ShortfallModal';
 import { UndoVoteBanner } from '../components/game/UndoVoteBanner';
 import { ChatPanel } from '../components/ui/ChatPanel';
-import { useT, type StringKey } from '../i18n';
+import { Modal } from '../components/ui/Modal';
+import { useLocale, useT, type StringKey } from '../i18n';
 import { toastError } from '../store/authStore';
 import { useDraftStore } from '../store/draftStore';
-import { useGameStore, type Table } from '../store/gameStore';
+import { useGameStore, type Table, type TableMode } from '../store/gameStore';
 import { useUiStore } from '../store/uiStore';
 
-type Tab = 'action' | 'mat' | 'log' | 'sandbox' | 'chat';
+export interface PlayPageSlots {
+  renderAmbient?: (ctx: { state: BrassState; svgRef: RefObject<SVGSVGElement | null> }) => ReactNode;
+  renderEffects?: (ctx: {
+    state: BrassState; positionKey: string; mode: TableMode; svgRef: RefObject<SVGSVGElement | null>; suppress: boolean;
+  }) => ReactNode;
+  renderBanner?: (ctx: { state: BrassState; positionKey: string; curtained: boolean; mode: TableMode }) => ReactNode;
+  renderGameMenu?: (ctx: { open: boolean; onClose: () => void; table: Table }) => ReactNode;
+}
+
+type Tab = 'mat' | 'log' | 'sandbox' | 'chat';
 const TABS: Record<Tab, { label: StringKey; Icon: LucideIcon }> = {
-  action: { label: 'tab.action', Icon: Hammer },
   mat: { label: 'tab.mat', Icon: LayoutGrid },
   log: { label: 'tab.log', Icon: ScrollText },
   sandbox: { label: 'tab.sandbox', Icon: SlidersHorizontal },
   chat: { label: 'tab.chat', Icon: MessageSquare },
 };
 
-function IconButton({ label, testId, onClick, disabled, children }: {
-  label: string; testId: string; onClick(): void; disabled?: boolean; children: React.ReactNode;
+function IconButton({ label, testId, onClick, disabled, children, expanded, shortcut }: {
+  label: string; testId: string; onClick(): void; disabled?: boolean; children: ReactNode;
+  expanded?: boolean; shortcut?: string;
 }) {
   return (
-    <button type="button" className="btn btn-quiet btn-icon !min-h-8 !w-8" aria-label={label} title={label} data-testid={testId} disabled={disabled} onClick={onClick}>
+    <button type="button" className="brass-tool" aria-label={label} title={label} data-testid={testId}
+      aria-expanded={expanded} aria-keyshortcuts={shortcut} disabled={disabled} onClick={onClick}>
       {children}
     </button>
   );
 }
 
-function TableBar({ table }: { table: Table }) {
+function TableCrest({ table }: { table: Table }) {
   const t = useT();
-  const store = useGameStore();
-  const { hintsEnabled, toggleHints, hotseatCurtainEnabled, setCurtain, navigate, toast } = useUiStore();
-  const { local, online } = store;
-  const { state, mode, currentId } = table;
-  const isLocalPlay = mode === 'hotseat' || mode === 'sandbox';
+  const online = useGameStore((s) => s.online);
   const room = online?.room;
-  const isPlayer = online?.you?.role === 'player';
-  const casual = room?.mode === 'casual';
+  const { state, mode, currentId } = table;
   const current = state.players.find((p) => p.id === currentId);
   const mine = mode === 'online' && current?.id === online?.you?.id;
   const left = state.actionsRemaining;
+  const Era = state.era === 'canal' ? Ship : TrainFront;
+  return (
+    <header className="hud-glass table-crest pointer-events-auto z-20 min-w-0 rounded-xl">
+      <div className="flex items-center gap-2">
+        <span className="barrel-seal hidden size-8 shrink-0 items-center justify-center rounded-full sm:flex"><Era size={19} aria-hidden /></span>
+        <div className="min-w-0">
+          <div className="text-[11px] font-medium text-muted" data-testid="table-mode">
+            {t(`mode.${mode}`)}{room && ` · ${t(room.mode === 'ranked' ? 'setup.ranked' : 'setup.casual')} · ${room.code}`}
+          </div>
+          <div className="display text-[13px]" data-testid="table-round">
+            {t(`era.${state.era}`)} · {t('table.round', { n: state.round, m: ROUNDS_PER_ERA[state.players.length as PlayerCount] })}
+          </div>
+        </div>
+      </div>
+      <div className="mt-1 border-t border-brass/35 pt-1 text-xs font-semibold text-accent-text" data-testid="table-turn" aria-live="polite">
+        {state.gameOver ? t('table.gameOver') : current && (
+          <>{mine ? t('table.yourTurn') : t('table.turnOf', { name: current.displayName })} · {left === 1 ? t('table.actionLeft') : t('table.actionsLeft', { n: left })}</>
+        )}
+      </div>
+      {room && room.spectatorCount > 0 && <span className="text-xs text-muted">{t('room.spectators', { n: room.spectatorCount })}</span>}
+    </header>
+  );
+}
+
+function TableTools({ table, drawerOpen, onToggleDrawer, onMenu, onMat, newMessages }: {
+  table: Table; drawerOpen: boolean; onToggleDrawer(): void; onMenu(): void; onMat(): void; newMessages: number;
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const store = useGameStore();
+  const { hintsEnabled, toggleHints, toast } = useUiStore();
+  const { local, online } = store;
+  const { state, mode } = table;
+  const room = online?.room;
+  const menuLabel = locale === 'ko' ? '게임 메뉴 (Esc)' : 'Game menu (Esc)';
+  const drawerLabel = t(drawerOpen ? 'tab.collapse' : 'tab.expand');
 
   async function send(request: ReturnType<typeof store.send>) {
     const outcome = await request;
     if (!outcome.ok) toast(outcome.error, 'error');
   }
-  function leave() {
-    store.disconnect();
-    navigate({ view: 'hub' });
-  }
-  const canExport = local || state.gameOver || (casual && isPlayer);
+
   return (
-    <div className="rail z-[6] flex min-h-9 shrink-0 flex-wrap items-center gap-x-3 border-b px-2">
-      <IconButton label={t('nav.leaveTable')} testId="btn-leave-table" onClick={leave}><ArrowLeft size={18} /></IconButton>
-      <span className="text-muted" data-testid="table-mode">
-        {t(`mode.${mode}`)}{room && ` · ${t(room.mode === 'ranked' ? 'setup.ranked' : 'setup.casual')} · ${room.code}`}
-      </span>
-      <span className="font-medium" data-testid="table-round">{t(`era.${state.era}`)} · {t('table.round', { n: state.round, m: ROUNDS_PER_ERA[state.players.length as PlayerCount] })}</span>
-      <span className="flex-1 font-semibold text-accent-text" data-testid="table-turn" aria-live="polite">
-        {state.gameOver ? t('table.gameOver') : current && (
-          <>{mine ? t('table.yourTurn') : t('table.turnOf', { name: current.displayName })} · {left === 1 ? t('table.actionLeft') : t('table.actionsLeft', { n: left })}</>
-        )}
-      </span>
-      {room && room.spectatorCount > 0 && <span className="text-[13px] text-muted">{t('room.spectators', { n: room.spectatorCount })}</span>}
-      <div className="flex items-center">
-        {state.gameOver && <IconButton label={t('score.show')} testId="btn-show-score" onClick={() => store.showScoreboard('final')}><Trophy size={17} /></IconButton>}
-        {isLocalPlay && local && (
-          <>
-            <IconButton label={t('table.undo')} testId="btn-undo" disabled={local.step === 0 && local.past.length === 0} onClick={store.undo}><Undo2 size={18} /></IconButton>
-            <IconButton label={t('table.redo')} testId="btn-redo" disabled={local.step >= local.doc.actions.length && local.future.length === 0} onClick={store.redo}><Redo2 size={18} /></IconButton>
-          </>
-        )}
-        {casual && isPlayer && !state.gameOver && (
-          <>
-            <button type="button" className="btn btn-quiet btn-sm" disabled={room.undo !== null || online!.game?.seq === 0 || room.status !== 'playing'} data-testid="btn-request-undo" onClick={() => void send(store.send('undo:request'))}><Undo2 size={16} />{t('table.requestUndo')}</button>
-            {room.status === 'paused'
-              ? <IconButton label={t('table.resume')} testId="btn-resume" onClick={() => void send(store.send('game:resume'))}><Play size={17} /></IconButton>
-              : <IconButton label={t('table.pause')} testId="btn-pause" onClick={() => void send(store.send('game:pause'))}><Pause size={17} /></IconButton>}
-          </>
-        )}
-        {mode !== 'replay' && mode !== 'spectator' && (
-          <IconButton label={t(hintsEnabled ? 'table.hintsOff' : 'table.hintsOn')} testId="btn-toggle-hints" onClick={toggleHints}>{hintsEnabled ? <Lightbulb size={17} /> : <LightbulbOff size={17} />}</IconButton>
-        )}
-        <IconButton label={`${t('hand.openMat')} (M)`} testId="btn-open-mat-modal" onClick={() => useUiStore.getState().setMatModalOpen(true)}><LayoutGrid size={17} /></IconButton>
-        {mode === 'hotseat' && (
-          <IconButton label={t(hotseatCurtainEnabled ? 'table.curtainOff' : 'table.curtainOn')} testId="btn-toggle-curtain" onClick={() => setCurtain(!hotseatCurtainEnabled)}>{hotseatCurtainEnabled ? <EyeOff size={17} /> : <Eye size={17} />}</IconButton>
-        )}
-        {mode === 'hotseat' && <IconButton label={t('table.openSandbox')} testId="btn-open-in-sandbox" onClick={store.branchToSandbox}><FlaskConical size={17} /></IconButton>}
-        {canExport && mode !== 'replay' && <IconButton label={t('table.exportJson')} testId="btn-export-table" onClick={() => store.exportReplay().catch(toastError)}><Download size={17} /></IconButton>}
-      </div>
+    <div className="hud-glass table-tools pointer-events-auto z-20 flex flex-wrap justify-end self-start rounded-xl p-1">
+      {state.gameOver && <IconButton label={t('score.show')} testId="btn-show-score" onClick={() => store.showScoreboard('final')}><Trophy size={17} /></IconButton>}
+      {local && mode !== 'replay' && (
+        <>
+          <IconButton label={t('table.undo')} testId="btn-undo" disabled={local.step === 0 && local.past.length === 0} onClick={store.undo}><Undo2 size={18} /></IconButton>
+          <IconButton label={t('table.redo')} testId="btn-redo" disabled={local.step >= local.doc.actions.length && local.future.length === 0} onClick={store.redo}><Redo2 size={18} /></IconButton>
+        </>
+      )}
+      {room?.mode === 'casual' && online?.you?.role === 'player' && !state.gameOver && (
+        <>
+          <IconButton label={t('table.requestUndo')} testId="btn-request-undo" disabled={room.undo !== null || online.game?.seq === 0 || room.status !== 'playing'} onClick={() => void send(store.send('undo:request'))}><Undo2 size={18} /></IconButton>
+          {room.status === 'paused'
+            ? <IconButton label={t('table.resume')} testId="btn-resume" onClick={() => void send(store.send('game:resume'))}><Play size={17} /></IconButton>
+            : <IconButton label={t('table.pause')} testId="btn-pause" onClick={() => void send(store.send('game:pause'))}><Pause size={17} /></IconButton>}
+        </>
+      )}
+      {mode !== 'replay' && mode !== 'spectator' && (
+        <IconButton label={t(hintsEnabled ? 'table.hintsOff' : 'table.hintsOn')} testId="btn-toggle-hints" onClick={toggleHints}>{hintsEnabled ? <Lightbulb size={17} /> : <LightbulbOff size={17} />}</IconButton>
+      )}
+      <IconButton label={`${t('hand.openMat')} (M)`} testId="btn-open-mat-modal" shortcut="M" onClick={onMat}><LayoutGrid size={17} /></IconButton>
+      <IconButton label={drawerLabel} testId="btn-drawer-toggle" expanded={drawerOpen} onClick={onToggleDrawer}>
+        {drawerOpen ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
+        {newMessages > 0 && <span className="barrel-seal absolute -top-1 -right-1 rounded-full px-1 text-xs">{newMessages}</span>}
+      </IconButton>
+      <IconButton label={menuLabel} testId="btn-game-menu" shortcut="Escape" onClick={onMenu}><Menu size={19} /></IconButton>
     </div>
+  );
+}
+
+/** Keep table navigation available when the embedding shell supplies no game menu. */
+function TableMenu({ table, onClose }: { table: Table; onClose(): void }) {
+  const t = useT();
+  const locale = useLocale();
+  const store = useGameStore();
+  const { hotseatCurtainEnabled, setCurtain, navigate } = useUiStore();
+  const canExport = store.local || table.state.gameOver || (store.online?.room?.mode === 'casual' && store.online.you?.role === 'player');
+  return (
+    <Modal title={locale === 'ko' ? '게임 메뉴' : 'Game menu'} onClose={onClose} testId="game-menu" width="22rem">
+      <div className="grid gap-2">
+        <button type="button" className="btn btn-primary" onClick={onClose}><Play size={16} />{locale === 'ko' ? '게임으로 돌아가기' : 'Return to game'}</button>
+        {table.mode === 'hotseat' && (
+          <>
+            <button type="button" className="btn" data-testid="btn-toggle-curtain" onClick={() => setCurtain(!hotseatCurtainEnabled)}>
+              {hotseatCurtainEnabled ? <EyeOff size={17} /> : <Eye size={17} />}{t(hotseatCurtainEnabled ? 'table.curtainOff' : 'table.curtainOn')}
+            </button>
+            <button type="button" className="btn" data-testid="btn-open-in-sandbox" onClick={store.branchToSandbox}><FlaskConical size={17} />{t('table.openSandbox')}</button>
+          </>
+        )}
+        {canExport && table.mode !== 'replay' && <button type="button" className="btn" data-testid="btn-export-table" onClick={() => store.exportReplay().catch(toastError)}><Download size={17} />{t('table.exportJson')}</button>}
+        <button type="button" className="btn" data-testid="btn-leave-table" onClick={() => { store.disconnect(); navigate({ view: 'hub' }); }}><ArrowLeft size={18} />{t('nav.leaveTable')}</button>
+      </div>
+    </Modal>
   );
 }
 
@@ -119,128 +171,156 @@ function ConnectionNotice() {
   const online = useGameStore((s) => s.online);
   if (!online) return null;
   const text = online.status !== 'open' ? t('room.reconnecting') : online.room?.status === 'paused' ? t('table.paused') : null;
-  return text && <p role="status" className="border-b border-rust bg-raised px-4 py-1.5 text-danger-text" data-testid="connection-notice">{text}</p>;
+  return text && <p role="status" className="hud-glass rounded-lg px-4 py-1.5 text-center text-danger-text" data-testid="connection-notice">{text}</p>;
 }
 
-function BoardArea() {
+function BoardArea({ svgRef }: { svgRef: RefObject<SVGSVGElement | null> }) {
   const { table, marks, onSlot, onLink, onMerchant } = useFlow();
   return (
-    <div className="relative aspect-[4/3] min-h-0 min-w-0 lg:aspect-auto lg:flex-1 lg:py-1.5">
-      <BoardSvg state={table.state} marks={marks} onSlot={onSlot} onLink={onLink} onMerchant={onMerchant} overlay={<CardPreview table={table} />} />
-      <ResourcePickerPopover />
-      <GloucesterDevelopModal />
-      <ShortfallModal />
+    <div className="board-stage relative z-0 min-h-0 min-w-0 lg:absolute lg:inset-0">
+      <BoardSvg fullBleed svgRef={svgRef} state={table.state} marks={marks} onSlot={onSlot} onLink={onLink}
+        onMerchant={onMerchant} overlay={<CardPreview table={table} />} />
     </div>
   );
 }
 
-export function PlayPage({ table }: { table: Table }) {
+export function PlayPage({ table, renderGameMenu, renderAmbient, renderEffects, renderBanner }: { table: Table } & PlayPageSlots) {
   const t = useT();
-  const { mode, state } = table;
-  const [selected, setSelected] = useState<Tab>(mode === 'replay' ? 'log' : 'action');
+  const { mode, state, positionKey } = table;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [open, setOpen] = useState(mode === 'sandbox' || mode === 'replay');
+  const [tab, setTab] = useState<Tab>(mode === 'replay' ? 'log' : 'mat');
+  const editing = open && tab === 'sandbox';
   const unread = useGameStore((s) => s.online?.chat.length ?? 0);
   const [seen, setSeen] = useState(unread);
-  const tabs: Tab[] = [
-    ...(mode === 'spectator' || mode === 'replay' ? [] : ['action' as const]),
-    'mat', 'log',
-    ...(mode === 'sandbox' ? ['sandbox' as const] : []),
-    ...(mode === 'online' || mode === 'spectator' ? ['chat' as const] : []),
-  ];
-  const tab = tabs.includes(selected) ? selected : tabs[0]!;
-  const hasNews = tab !== 'chat' && unread > seen;
-  // Editing and reviewing need the drawer at once. A game starts with the whole table in view.
-  const [open, setOpen] = useState(mode === 'sandbox' || mode === 'replay');
-  const kind = useDraftStore((s) => s.kind);
-  // A draft is confirmed in the drawer, so starting one always brings the drawer back.
-  useEffect(() => {
-    if (kind) setOpen(true);
-  }, [kind]);
+  const newMessages = open && tab === 'chat' ? 0 : Math.max(0, unread - seen);
+  const tabs: Tab[] = ['mat', 'log'];
+  if (mode === 'sandbox') tabs.push('sandbox');
+  if (mode === 'online' || mode === 'spectator') tabs.push('chat');
+
+  const [inspected, setInspected] = useState<string>();
   const matModalOpen = useUiStore((s) => s.matModalOpen);
   const setMatModalOpen = useUiStore((s) => s.setMatModalOpen);
   const curtained = useGameStore((s) => s.awaitingRevealForPlayerId !== null);
+  const drafting = useDraftStore((s) => !!(s.kind || s.cardId || s.draggingCardId));
+  const defaultPlayer = table.handOwnerId ?? table.currentId ?? state.turnOrder[0]!;
+  const inspect = (id?: string) => {
+    setInspected(id);
+    setMatModalOpen(true);
+  };
+
+  useEffect(() => {
+    if (open && tab === 'chat') setSeen(unread);
+  }, [open, tab, unread]);
+  useEffect(() => {
+    if (editing && drafting) setOpen(false);
+  }, [editing, drafting]);
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      // The physical key, so it also works while a Korean keyboard layout is active.
-      if (event.code !== 'KeyM' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || curtained) return;
+      if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      const draft = useDraftStore.getState();
+      const dialog = document.querySelector('dialog[open]');
+      if (event.key === 'Escape') {
+        if (draft.draggingCardId !== null) {
+          event.preventDefault();
+          draft.setDraggingCard(null);
+          return;
+        }
+        // Native dialogs, including the mat and menu, own their cancel events.
+        if (matModalOpen || dialog || curtained) return;
+        event.preventDefault();
+        if (draft.kind) draft.reset();
+        else setMenuOpen((value) => !value);
+        return;
+      }
+      if (event.code !== 'KeyM' || curtained || menuOpen || draft.draggingCardId !== null) return;
       if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (dialog && !matModalOpen) return;
       event.preventDefault();
-      useUiStore.getState().toggleMatModal();
+      setInspected(undefined);
+      setMatModalOpen(!matModalOpen);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [curtained]);
-  // The mat never outlives its table, nor stays up while the device changes hands.
+  }, [curtained, menuOpen, matModalOpen, setMatModalOpen]);
   useEffect(() => {
-    if (curtained) setMatModalOpen(false);
+    if (curtained) {
+      setMenuOpen(false);
+      setMatModalOpen(false);
+    }
     return () => setMatModalOpen(false);
   }, [curtained, setMatModalOpen]);
-  function show(id: Tab) {
-    setSelected(id);
-    setSeen(unread);
+
+  function show(next: Tab) {
+    if (next === 'sandbox') useDraftStore.getState().reset();
+    setTab(next);
     setOpen(true);
   }
-  const drawerLabel = t(open ? 'tab.collapse' : 'tab.expand');
+  const closeMenu = () => setMenuOpen(false);
 
   return (
-    <ActionFlowProvider table={table} editing={tab === 'sandbox'}>
-      <main className="tabletop flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden" data-testid="page-play" data-mode={mode}>
-        <TableBar table={table} />
-        <ConnectionNotice />
-        <UndoVoteBanner />
-        <ProgressTrack state={state} />
-        <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
-          <div className="flex min-w-0 flex-1 flex-col lg:min-h-0">
-            <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-              <TurnOrderTrack state={state} currentId={table.currentId} />
-              <BoardArea />
-            </div>
-            {mode === 'replay' && <ReplayScrubber />}
-            {mode !== 'spectator' && <HandBar onOpenMat={() => { show('mat'); setMatModalOpen(true); }} />}
-          </div>
-          <aside className={`leather z-[11] flex shrink-0 flex-col max-lg:border-t lg:min-h-0 lg:border-l-2 ${open ? 'lg:w-[23rem]' : 'lg:w-12'}`} data-testid="drawer" data-open={open}>
-            <div className={`flex shrink-0 border-b border-brass/50 ${open ? '' : 'lg:flex-col-reverse lg:border-b-0'}`}>
-              <div role="tablist" className={`flex min-w-0 flex-1 ${open ? '' : 'lg:flex-col'}`}>
-                {tabs.map((id) => {
-                  const { label, Icon } = TABS[id];
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      role="tab"
-                      aria-selected={open && tab === id}
-                      title={open ? undefined : t(label)}
-                      data-testid={`tab-${id}`}
-                      className={`flex-1 whitespace-nowrap border-b-2 border-transparent px-1 py-2 text-sm text-muted hover:text-ink aria-selected:border-accent aria-selected:font-semibold aria-selected:text-ink ${open ? '' : 'lg:flex lg:h-12 lg:flex-none lg:items-center lg:justify-center'}`}
-                      onClick={() => show(id)}
-                    >
-                      {!open && <Icon size={19} aria-hidden className="hidden lg:block" />}
-                      <span className={open ? '' : 'lg:sr-only'}>{t(label)}</span>
-                      {id === 'chat' && hasNews && <span className="ml-1 text-accent-text">({unread - seen})</span>}
-                    </button>
-                  );
-                })}
+    <ActionFlowProvider table={table} editing={editing}>
+      <main className="tabletop relative h-dvh w-screen overflow-hidden select-none" data-testid="page-play" data-mode={mode} inert={curtained}>
+        <BoardArea svgRef={svgRef} />
+        {renderAmbient?.({ state, svgRef })}
+        <div className="table-players pointer-events-none z-20 lg:absolute lg:top-3 lg:left-3">
+          <TableCrest table={table} />
+          <TurnOrderTrack state={state} currentId={table.currentId} onInspectPlayer={inspect} />
+        </div>
+        <TableTools table={table} drawerOpen={open} onToggleDrawer={() => open ? setOpen(false) : show(tab)}
+          onMenu={() => setMenuOpen(true)} onMat={() => inspect()} newMessages={newMessages} />
+        <div className="table-progress pointer-events-none z-20 lg:absolute lg:top-3 lg:left-1/2 lg:-translate-x-1/2">
+          <ProgressTrack state={state} />
+          <ConnectionNotice />
+          <UndoVoteBanner />
+        </div>
+        <div className="table-decisions pointer-events-none absolute z-20">
+          <ResourcePickerPopover />
+          <GloucesterDevelopModal />
+          <ShortfallModal />
+        </div>
+        <aside className="leather reference-drawer z-30 flex flex-col rounded-lg border border-brass lg:absolute lg:top-14 lg:right-3 lg:w-[23.5rem]"
+          data-testid="drawer" data-open={open} inert={!open} aria-hidden={!open}>
+          {open && (
+            <>
+              <div className="flex shrink-0 border-b border-brass/50 px-1">
+                <div role="tablist" className="flex min-w-0 flex-1">
+                  {tabs.map((id) => {
+                    const { label, Icon } = TABS[id];
+                    return (
+                      <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`tab-${id}`}
+                        className="flex flex-1 items-center justify-center gap-1 border-b-2 border-transparent px-1 py-2 text-[13px] text-muted hover:text-ink aria-selected:border-accent aria-selected:font-semibold aria-selected:text-ink"
+                        onClick={() => show(id)}>
+                        <Icon size={15} aria-hidden />{t(label)}
+                        {id === 'chat' && newMessages > 0 && <span className="text-accent-text">({newMessages})</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                <IconButton label={t('tab.collapse')} testId="tab-action" onClick={() => setOpen(false)}><X size={17} /></IconButton>
               </div>
-              <button type="button" className={`btn btn-quiet btn-icon shrink-0 text-accent-text ${open ? '' : 'lg:h-11 lg:!w-full'}`} aria-label={drawerLabel} title={drawerLabel} aria-expanded={open} data-testid="btn-drawer-toggle" onClick={() => setOpen(!open)}>
-                {open ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
-              </button>
-            </div>
-            {open && (
               <div className="min-h-0 flex-1 overflow-y-auto" role="tabpanel">
-                {tab === 'action' && <ActionWizard />}
-                {tab === 'mat' && <PlayerMatPanel key={table.handOwnerId} initialPlayerId={table.handOwnerId ?? table.currentId ?? state.turnOrder[0]!} />}
+                {tab === 'mat' && <PlayerMatPanel key={table.handOwnerId} initialPlayerId={defaultPlayer} />}
                 {tab === 'log' && <ActionLog table={table} />}
                 {tab === 'sandbox' && <SandboxEditorPanel table={table} />}
-                {tab === 'chat' && <div className="h-96 lg:h-full"><ChatPanel /></div>}
+                {tab === 'chat' && <div className="h-full"><ChatPanel /></div>}
               </div>
-            )}
-          </aside>
+            </>
+          )}
+        </aside>
+        <div className="table-commands pointer-events-none z-20 lg:absolute">
+          {mode === 'replay' && <ReplayScrubber />}
+          <ActionWizard />
         </div>
+        {mode !== 'spectator' && <HandBar onOpenMat={() => inspect()} />}
+        {renderEffects?.({ state, positionKey, mode, svgRef, suppress: editing || curtained })}
+        {renderBanner?.({ state, positionKey, curtained, mode })}
       </main>
-      <PhysicalMatModal
-        open={matModalOpen}
-        onClose={() => setMatModalOpen(false)}
-        initialPlayerId={table.handOwnerId ?? table.currentId ?? state.turnOrder[0]!}
-      />
+      {renderGameMenu
+        ? renderGameMenu({ open: menuOpen, onClose: closeMenu, table })
+        : menuOpen && <TableMenu table={table} onClose={closeMenu} />}
+      <PhysicalMatModal open={matModalOpen} onClose={() => setMatModalOpen(false)} initialPlayerId={inspected ?? defaultPlayer} />
       <ScoreBreakdownModal table={table} />
       <HotseatCurtain table={table} />
     </ActionFlowProvider>

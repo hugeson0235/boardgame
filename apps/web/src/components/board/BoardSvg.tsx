@@ -1,4 +1,4 @@
-import { memo, type KeyboardEvent, type ReactNode } from 'react';
+import { memo, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import {
   BUILD_LOCATIONS,
   LINKS,
@@ -41,6 +41,10 @@ export interface BoardProps {
   onSlot(slotId: string): void;
   onLink(linkId: LinkId): void;
   onMerchant(merchantId: string): void;
+  fullBleed?: boolean;
+  svgRef?: RefObject<SVGSVGElement | null>;
+  overlay?: ReactNode;
+  extraOverlay?: ReactNode;
 }
 
 export const REGION_COLORS: Record<Region, string> = {
@@ -518,27 +522,59 @@ const BoardContent = memo(function BoardContent({ state, marks, onSlot, onLink, 
   );
 });
 
-/** `overlay` is drawn above the map in board coordinates. */
-export function BoardSvg({ overlay, ...props }: BoardProps & { overlay?: ReactNode }) {
+const BOARD = { x: 0, y: 0, width: BOARD_WIDTH, height: BOARD_HEIGHT };
+
+/** Fit the printed board inside the HUD margins while keeping the entire viewport pannable. */
+function useBoardFrame(fullBleed: boolean, svg: RefObject<SVGSVGElement | null>) {
+  const home = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState(BOARD);
+  useLayoutEffect(() => {
+    const area = home.current;
+    const board = svg.current;
+    if (!fullBleed || !area || !board) return;
+    const measure = () => {
+      const scale = Math.min(area.clientWidth / BOARD_WIDTH, area.clientHeight / BOARD_HEIGHT);
+      if (!scale) return;
+      setFrame({
+        x: BOARD_WIDTH / 2 - (area.offsetLeft + area.clientWidth / 2) / scale,
+        y: BOARD_HEIGHT / 2 - (area.offsetTop + area.clientHeight / 2) / scale,
+        width: board.clientWidth / scale,
+        height: board.clientHeight / scale,
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(board);
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [fullBleed, svg]);
+  return { home, frame: fullBleed ? frame : BOARD };
+}
+
+/** Both overlays and the exposed SVG screen matrix use the map's original coordinates. */
+export function BoardSvg({ fullBleed = false, svgRef, overlay, extraOverlay, ...props }: BoardProps) {
   const t = useT();
   const { svg, view, handlers, zoomIn, zoomOut, reset } = usePanZoom();
+  useImperativeHandle(svgRef, () => svg.current!, [svg]);
+  const { home, frame } = useBoardFrame(fullBleed, svg);
   return (
     <div className="relative h-full min-h-0 w-full overflow-hidden">
+      {fullBleed && <div ref={home} aria-hidden className="board-home pointer-events-none absolute" />}
       <svg
         ref={svg}
-        viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`}
+        viewBox={`${(frame.x - view.x) / view.k} ${(frame.y - view.y) / view.k} ${frame.width / view.k} ${frame.height / view.k}`}
         className="board-svg block h-full w-full touch-none select-none"
         role="group"
+        tabIndex={0}
         aria-label={t('board.label')}
         data-testid="svg-board"
         {...handlers}
       >
-        <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
-          <BoardContent {...props} />
-          {overlay}
-        </g>
+        <BoardContent {...props} />
+        {overlay}
+        {extraOverlay}
       </svg>
-      <div className="absolute right-3 bottom-3 flex gap-1">
+      <div className={`hud-glass board-zoom absolute right-2 bottom-2 flex rounded-full p-0.5 ${fullBleed ? 'lg:right-3 lg:bottom-[8.75rem]' : ''}`}>
         <button type="button" className="btn btn-icon" aria-label={t('board.zoomIn')} title={t('board.zoomIn')} data-testid="board-zoom-in" onClick={zoomIn}><Plus size={17} /></button>
         <button type="button" className="btn btn-icon" aria-label={t('board.zoomOut')} title={t('board.zoomOut')} data-testid="board-zoom-out" onClick={zoomOut}><Minus size={17} /></button>
         <button type="button" className="btn btn-icon" aria-label={t('board.reset')} title={t('board.reset')} data-testid="board-zoom-reset" onClick={reset}><Maximize size={16} /></button>

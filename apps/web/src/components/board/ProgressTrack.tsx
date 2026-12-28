@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useT } from '../../i18n';
 import { inkOn, playerColor } from '../../lib/colors';
 
-const CELL = 12;
+const CELL = 6;
 
 function Hexagon({ player, x, y, r }: { player: BrassPlayer; x: number; y: number; r: number }) {
   const h = r * 0.87;
@@ -36,15 +36,15 @@ const vpSpace = (p: BrassPlayer) => Math.max(0, p.vp) % 100;
 
 function Compact({ players }: { players: BrassPlayer[] }) {
   return (
-    <svg viewBox={`-10 0 ${CELL * 100 + 20} 30`} className="block h-[30px] w-full" preserveAspectRatio="none" role="img" aria-label="0–99">
+    <svg viewBox={`-14 0 ${CELL * 100 + 28} 32`} className="block h-8 w-full" preserveAspectRatio="none" role="img" aria-label="0–99">
       {INCOME_TRACK.map((level, i) => (
-        <rect key={i} x={i * CELL} y="9" width={CELL} height="12" fill={level % 2 ? 'var(--raised)' : 'var(--line)'} stroke="var(--line)" strokeWidth="0.5" />
+        <rect key={i} x={i * CELL} y="10" width={CELL - 1} height="12" fill={level % 2 ? 'var(--raised)' : 'var(--line)'} />
       ))}
       {INCOME_TRACK.map((_, i) => (i % 10 === 0 || i === 99 ? (
-        <text key={i} x={i * CELL + CELL / 2} y="18.2" fontSize="8.5" textAnchor="middle" fill="var(--ink)">{i}</text>
+        <text key={i} x={i * CELL + CELL / 2} y="19.8" fontSize="11" textAnchor="middle" fill="var(--ink)">{i}</text>
       ) : null))}
       {spread(players, vpSpace).map(({ player, space, offset }) => <Hexagon key={player.id} player={player} x={(space + 0.5) * CELL + offset * 7} y={6} r={5.5} />)}
-      {spread(players, (p) => p.incomeSpace).map(({ player, space, offset }) => <Disc key={player.id} player={player} x={(space + 0.5) * CELL + offset * 7} y={24.4} r={5} />)}
+      {spread(players, (p) => p.incomeSpace).map(({ player, space, offset }) => <Disc key={player.id} player={player} x={(space + 0.5) * CELL + offset * 7} y={26} r={5} />)}
     </svg>
   );
 }
@@ -76,14 +76,19 @@ export function ProgressTrack({ state }: { state: BrassState }) {
   const [open, setOpen] = useState(false);
   const label = `${t('table.progress')}: ${t(open ? 'table.collapse' : 'table.expand')}`;
   return (
-    <section className="rail z-[5] flex shrink-0 items-start gap-2 border-b px-2 py-0.5" data-testid="progress-track" data-expanded={open}>
-      <div className="hidden shrink-0 text-[11px] leading-[0.95rem] text-muted sm:block">
+    <section className="hud-glass pointer-events-auto relative flex items-center gap-1 rounded-full py-0.5 pr-1 pl-4" data-testid="progress-track" data-expanded={open}>
+      <div className="shrink-0 text-right text-[11px] leading-[0.95rem] text-muted">
         <div>{t('table.vp')} ⬢</div><div>{t('table.income')} ●</div>
       </div>
-      <div className="min-w-0 flex-1">{open ? <Expanded players={state.players} /> : <Compact players={state.players} />}</div>
+      <div className="min-w-0 flex-1"><Compact players={state.players} /></div>
       <button type="button" className="btn btn-quiet btn-sm btn-icon" aria-label={label} title={label} aria-expanded={open} data-testid="progress-toggle" onClick={() => setOpen(!open)}>
         {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
       </button>
+      {open && (
+        <div className="hud-glass progress-panel absolute top-full left-1/2 z-30 mt-2 -translate-x-1/2 overflow-x-auto rounded-lg p-2 shadow-2xl">
+          <div className="min-w-[54rem]"><Expanded players={state.players} /></div>
+        </div>
+      )}
     </section>
   );
 }

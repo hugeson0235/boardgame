@@ -8,9 +8,10 @@ import { BOXES, SLOT, slotOffset } from './geometry';
  * the hand never redraws the map beneath it.
  */
 export function CardPreview({ table }: { table: Table }) {
-  const hoveredCardId = useDraftStore((s) => s.hoveredCardId);
+  const activeCardId = useDraftStore((s) => s.draggingCardId ?? s.hoveredCardId);
+  const dragging = useDraftStore((s) => s.draggingCardId !== null);
   const owner = table.state.players.find((p) => p.id === table.handOwnerId);
-  const card = table.handVisible ? owner?.hand.find((c) => c.id === hoveredCardId) : undefined;
+  const card = table.handVisible ? owner?.hand.find((c) => c.id === activeCardId) : undefined;
   if (!card) return null;
   const slots = new Map(table.hints.builds
     .filter((b) => b.cardId === card.id)
@@ -27,9 +28,10 @@ export function CardPreview({ table }: { table: Table }) {
         const count = BUILD_LOCATIONS.find((l) => l.id === locationId)!.slots.length;
         const at = slotOffset(locationId, slotIndex, count);
         return (
-          <g key={`${locationId}:${slotIndex}`} transform={`translate(${box.x + at.x} ${box.y + at.y})`} className="lantern">
+          <g key={`${locationId}:${slotIndex}`} transform={`translate(${box.x + at.x} ${box.y + at.y})`} className={dragging ? undefined : 'lantern'}>
             <rect x="-9" y="-9" width={SLOT + 18} height={SLOT + 18} rx="12" fill="none" stroke="var(--glow)" strokeWidth="9" opacity="0.45" />
             <rect x="-3" y="-3" width={SLOT + 6} height={SLOT + 6} rx="6" fill="url(#lantern)" fillOpacity="0.6" stroke="var(--glow)" strokeWidth="4" />
+            {dragging && <rect className="drop-ring" x="-6" y="-6" width={SLOT + 12} height={SLOT + 12} rx="9" fill="none" stroke="#ffde89" strokeWidth="3" />}
           </g>
         );
       })}

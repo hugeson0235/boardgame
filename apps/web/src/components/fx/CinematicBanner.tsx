@@ -36,7 +36,8 @@ export function CinematicBanner(props: CinematicBannerProps) {
   // Keep the full display interval and chime for the player on the other side of the curtain.
   useEffect(() => {
     if (!banner || curtained) return;
-    if (banner.variant === 'round' || banner.variant === 'turn') playCue('banner');
+    // Round banners chime cleanly; turn and era already have dedicated move cues.
+    if (banner.variant === 'round') playCue('banner');
     const timer = window.setTimeout(() => setBanner(null), DURATION[banner.variant]);
     return () => window.clearTimeout(timer);
   }, [banner, curtained]);

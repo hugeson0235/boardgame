@@ -1,15 +1,20 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api/client';
+import { AmbientCanvas } from './components/fx/AmbientCanvas';
+import { CinematicBanner } from './components/fx/CinematicBanner';
+import { TableEffectsLayer } from './components/fx/TableEffectsLayer';
+import { GameMenuModal } from './components/game/GameMenuModal';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { Toasts } from './components/ui/Toasts';
 import { TopNav } from './components/ui/TopNav';
 import { errorText } from './i18n/errors';
 import { useLocale, useT } from './i18n';
+import { stopAmbientAudio, syncAmbientAudio } from './lib/ambientAudio';
 import { AuthModal } from './pages/AuthModal';
 import { HistoryPage } from './pages/HistoryPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { LobbyPage } from './pages/LobbyPage';
-import { PlayPage } from './pages/PlayPage';
+import { PlayPage, type PlayPageSlots } from './pages/PlayPage';
 import { RoomLobbyPage } from './pages/RoomLobbyPage';
 import { describeError, useAuthStore } from './store/authStore';
 import { useGameStore, useTable } from './store/gameStore';
@@ -28,6 +33,19 @@ function Notice({ text, isError = false }: { text: string; isError?: boolean }) 
   );
 }
 
+function useTableSlots(): PlayPageSlots {
+  const theme = useUiStore((s) => s.theme);
+  const ambientFxEnabled = useUiStore((s) => s.ambientFxEnabled);
+  return useMemo(() => ({
+    renderAmbient: ({ state, svgRef }) => (
+      <AmbientCanvas mode="board" theme={theme} state={state} svgRef={svgRef} enabled={ambientFxEnabled} />
+    ),
+    renderEffects: (props) => <TableEffectsLayer {...props} />,
+    renderBanner: (props) => <CinematicBanner {...props} />,
+    renderGameMenu: (props) => <GameMenuModal {...props} />,
+  }), [theme, ambientFxEnabled]);
+}
+
 /** One address for a room's whole life: lobby first, then the table. */
 function RoomPage({ roomId, spectate }: { roomId: string; spectate: boolean }) {
   const t = useT();
@@ -37,6 +55,7 @@ function RoomPage({ roomId, spectate }: { roomId: string; spectate: boolean }) {
   const { loaded, user, guest } = useAuthStore();
   const identityId = (user ?? guest)?.id;
   const table = useTable();
+  const slots = useTableSlots();
 
   useEffect(() => {
     if (!loaded) return;
@@ -52,13 +71,14 @@ function RoomPage({ roomId, spectate }: { roomId: string; spectate: boolean }) {
 
   if (online?.fatal) return <Notice isError text={errorText(locale, online.fatal.code, online.fatal.message)} />;
   if (!online?.room || !online.you) return <Notice text={t(online?.status === 'reconnecting' ? 'room.reconnecting' : 'room.connecting')} />;
-  if (online.room.status === 'lobby') return <RoomLobbyPage room={online.room} you={online.you} />;
-  return table ? <PlayPage key={online.mode} table={table} /> : <Notice text={t('ui.loading')} />;
+  if (online.room.status === 'lobby') return <Scroll><RoomLobbyPage room={online.room} you={online.you} /></Scroll>;
+  return table ? <PlayPage key={online.mode} table={table} {...slots} /> : <Notice text={t('ui.loading')} />;
 }
 
 function LocalPage({ matchId, isReplay }: { matchId?: string; isReplay: boolean }) {
   const t = useT();
   const table = useTable();
+  const slots = useTableSlots();
   const navigate = useUiStore((s) => s.navigate);
   const [error, setError] = useState<string | null>(null);
 
@@ -80,7 +100,7 @@ function LocalPage({ matchId, isReplay }: { matchId?: string; isReplay: boolean 
 
   if (error) return <Notice isError text={error} />;
   const ready = table && (table.mode === 'replay') === isReplay;
-  return ready ? <PlayPage key={table.mode} table={table} /> : <Notice text={t('ui.loading')} />;
+  return ready ? <PlayPage key={table.mode} table={table} {...slots} /> : <Notice text={t('ui.loading')} />;
 }
 
 /** The title screen and every table fill the window; only the screens between them carry a header. */
@@ -105,7 +125,7 @@ function ToastLayer() {
 }
 
 export function App() {
-  const { route, theme, locale } = useUiStore();
+  const { route, theme, locale, ambientEnabled, ambientFxEnabled, masterVolume } = useUiStore();
   const immersive = useImmersive();
   const init = useAuthStore((s) => s.init);
   useEffect(() => void init(), [init]);
@@ -113,15 +133,19 @@ export function App() {
     document.documentElement.dataset.theme = theme;
     document.documentElement.lang = locale;
   }, [theme, locale]);
+  useEffect(() => {
+    syncAmbientAudio(ambientEnabled, masterVolume);
+  }, [ambientEnabled, masterVolume]);
+  useEffect(() => () => stopAmbientAudio(), []);
 
   return (
     <div className="flex h-full flex-col">
       {!immersive && <TopNav />}
       <ErrorBoundary>
-        {route.view === 'hub' && <LobbyPage />}
+        {route.view === 'hub' && <LobbyPage ambientSlot={<AmbientCanvas mode="title" theme={theme} enabled={ambientFxEnabled} />} />}
         {route.view === 'history' && <Scroll><HistoryPage /></Scroll>}
         {route.view === 'leaderboard' && <Scroll><LeaderboardPage /></Scroll>}
-        {route.view === 'room-lobby' && <Scroll><RoomPage key={route.roomId} roomId={route.roomId} spectate={route.spectate} /></Scroll>}
+        {route.view === 'room-lobby' && <RoomPage key={route.roomId} roomId={route.roomId} spectate={route.spectate} />}
         {route.view === 'play' && <LocalPage key="play" isReplay={false} />}
         {route.view === 'replay' && <LocalPage key={`replay-${route.matchId}`} isReplay {...(route.matchId ? { matchId: route.matchId } : {})} />}
       </ErrorBoundary>

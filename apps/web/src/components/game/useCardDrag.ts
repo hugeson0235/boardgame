@@ -105,7 +105,7 @@ export function useCardDrag() {
       suppressClick.current = held.card.id;
       draft.setHoveredCard(null);
       draft.setDraggingCard(held.card.id);
-      playTabletopCue('card');
+      playTabletopCue('drag');
     } else if (draft.draggingCardId !== held.card.id) return;
     const vx = (x - held.x) * 16 / Math.max(8, timeStamp - held.time);
     const tilt = Math.max(-12, Math.min(12, vx * 0.6));
@@ -138,7 +138,7 @@ export function useCardDrag() {
       if (target.kind !== 'scout') draft.setCard(card.id);
       else if (!useDraftStore.getState().scoutIds.includes(card.id)) draft.selectCard(card);
     }
-    playTabletopCue('place');
+    playTabletopCue('drop');
   }
 
   function onPointerCancel(event: CardPointer) {

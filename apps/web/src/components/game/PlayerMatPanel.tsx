@@ -148,8 +148,8 @@ function LevelRow({ def, left, isNext, era }: { def: TileDefinition; left: numbe
 }
 
 const VIEWS: { view: MatView; label: StringKey }[] = [
-  { view: 'physical', label: 'mat.viewPhysical' },
   { view: 'table', label: 'mat.viewTable' },
+  { view: 'physical', label: 'mat.viewPhysical' },
 ];
 
 /** The drawer and the full mat describe the same physical counters. */

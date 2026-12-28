@@ -95,12 +95,13 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
   await page.getByTestId('action-reset').click();
   await page.getByTestId('tab-mat').click();
   await expect(page.getByTestId('player-mat-panel')).toBeVisible();
-  await expect(page.getByTestId('mat-view-physical')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('mat-view-table')).toHaveAttribute('aria-checked', 'true');
   await capture('05-player-mat-night', 'sandbox');
-  // Verify Physical Mat <-> Table toggle and panoramic drawer collapse/expand
+  // Verify Table <-> Physical Mat toggle and panoramic drawer collapse/expand
+  await page.getByTestId('mat-view-physical').click();
+  await expect(page.getByTestId('mat-view-physical')).toHaveAttribute('aria-checked', 'true');
   await page.getByTestId('mat-view-table').click();
   await expect(page.getByTestId('mat-view-table')).toHaveAttribute('aria-checked', 'true');
-  await page.getByTestId('mat-view-physical').click();
   await page.getByTestId('btn-drawer-toggle').click();
   await expect(page.getByTestId('drawer')).toHaveAttribute('data-open', 'false');
   await page.getByTestId('btn-open-mat').click();

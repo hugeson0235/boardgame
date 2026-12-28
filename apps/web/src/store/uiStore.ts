@@ -55,17 +55,26 @@ interface UiState {
   dismissToast(id: number): void;
 }
 
+type PersistedUiState = Pick<
+  UiState,
+  'locale' | 'theme' | 'soundEnabled' | 'hintsEnabled' | 'hotseatCurtainEnabled' | 'matView'
+>;
+
+const DEFAULT_PERSISTED_UI: PersistedUiState = {
+  locale: 'ko',
+  theme: 'night',
+  soundEnabled: false,
+  hintsEnabled: true,
+  hotseatCurtainEnabled: true,
+  matView: 'table',
+};
+
 let nextToast = 1;
 
 export const useUiStore = create<UiState>()(
   persist(
     (set, get) => ({
-      locale: 'ko',
-      theme: 'night',
-      soundEnabled: false,
-      hintsEnabled: true,
-      hotseatCurtainEnabled: true,
-      matView: 'physical',
+      ...DEFAULT_PERSISTED_UI,
       matModalOpen: false,
       route: parseHash(window.location.hash),
       toasts: [],
@@ -91,6 +100,15 @@ export const useUiStore = create<UiState>()(
     }),
     {
       name: 'boardgame-ui',
+      version: 1,
+      migrate: (persisted, version): PersistedUiState => {
+        const prev = persisted && typeof persisted === 'object' ? (persisted as Partial<PersistedUiState>) : {};
+        return {
+          ...DEFAULT_PERSISTED_UI,
+          ...prev,
+          matView: version < 1 ? 'table' : (prev.matView ?? 'table'),
+        };
+      },
       partialize: ({ locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled, matView }) =>
         ({ locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled, matView }),
     },

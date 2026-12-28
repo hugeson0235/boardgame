@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Industry, MerchantType } from '@boardgame/game-brass-birmingham';
+import type { Industry } from '@boardgame/game-brass-birmingham';
 
 /** One 24×24 pictogram per industry, drawn in `currentColor`. */
 const GLYPHS: Record<Industry, ReactNode> = {
@@ -74,18 +74,5 @@ export function Cube({ kind, x = 0, y = 0, size = 10 }: { kind: 'coal' | 'iron';
       <path d="M.7 2.7 5 4.9l4.3-2.2M5 4.9v4.7" fill="none" stroke="#fff" strokeOpacity="0.3" strokeWidth="0.45" />
       <path d="M5 .5 9.3 2.7v4.7L5 9.6.7 7.4V2.7z" fill="none" stroke={coal ? 'var(--cube-coal-edge)' : '#5a240c'} strokeWidth="0.8" strokeLinejoin="round" />
     </svg>
-  );
-}
-
-const GOODS = ['cotton', 'manufacturer', 'pottery'] as const;
-export function MerchantGlyph({ type, size }: { type: MerchantType; size: number }) {
-  if (type === 'blank') return <path d={`M${size * 0.3} ${size / 2}h${size * 0.4}`} stroke="currentColor" strokeWidth="2.5" opacity="0.6" />;
-  if (type !== 'any') return <IndustryIcon industry={type} size={size * 0.68} x={size * 0.16} y={size * 0.1} />;
-  return (
-    <>
-      <IndustryIcon industry={GOODS[0]} size={size * 0.42} x={size * 0.05} y={size * 0.05} />
-      <IndustryIcon industry={GOODS[1]} size={size * 0.42} x={size * 0.53} y={size * 0.05} />
-      <IndustryIcon industry={GOODS[2]} size={size * 0.42} x={size * 0.12} y={size * 0.52} />
-    </>
   );
 }

@@ -146,12 +146,31 @@ export function PlayPage({ table }: { table: Table }) {
   ];
   const tab = tabs.includes(selected) ? selected : tabs[0]!;
   const hasNews = tab !== 'chat' && unread > seen;
-  const [open, setOpen] = useState(true);
+  // Editing and reviewing need the drawer at once. A game starts with the whole table in view.
+  const [open, setOpen] = useState(mode === 'sandbox' || mode === 'replay');
   const kind = useDraftStore((s) => s.kind);
   // A draft is confirmed in the drawer, so starting one always brings the drawer back.
   useEffect(() => {
     if (kind) setOpen(true);
   }, [kind]);
+  const setMatModalOpen = useUiStore((s) => s.setMatModalOpen);
+  const curtained = useGameStore((s) => s.awaitingRevealForPlayerId !== null);
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      // The physical key, so it also works while a Korean keyboard layout is active.
+      if (event.code !== 'KeyM' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || curtained) return;
+      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) return;
+      event.preventDefault();
+      useUiStore.getState().toggleMatModal();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [curtained]);
+  // The mat never outlives its table, nor stays up while the device changes hands.
+  useEffect(() => {
+    if (curtained) setMatModalOpen(false);
+    return () => setMatModalOpen(false);
+  }, [curtained, setMatModalOpen]);
   function show(id: Tab) {
     setSelected(id);
     setSeen(unread);
@@ -173,7 +192,7 @@ export function PlayPage({ table }: { table: Table }) {
               <BoardArea />
             </div>
             {mode === 'replay' && <ReplayScrubber />}
-            {mode !== 'spectator' && <HandBar onOpenMat={() => show('mat')} />}
+            {mode !== 'spectator' && <HandBar onOpenMat={() => { show('mat'); setMatModalOpen(true); }} />}
           </div>
           <aside className={`leather z-[11] flex shrink-0 flex-col max-lg:border-t lg:min-h-0 lg:border-l-2 ${open ? 'lg:w-[23rem]' : 'lg:w-12'}`} data-testid="drawer" data-open={open}>
             <div className={`flex shrink-0 border-b border-brass/50 ${open ? '' : 'lg:flex-col-reverse lg:border-b-0'}`}>

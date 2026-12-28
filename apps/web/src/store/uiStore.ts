@@ -38,6 +38,8 @@ interface UiState {
   hintsEnabled: boolean;
   hotseatCurtainEnabled: boolean;
   matView: MatView;
+  /** The full-size player mat laid over the table. Never saved. */
+  matModalOpen: boolean;
   route: Route;
   toasts: Toast[];
   setLocale(locale: 'ko' | 'en'): void;
@@ -46,6 +48,8 @@ interface UiState {
   toggleHints(): void;
   setCurtain(enabled: boolean): void;
   setMatView(view: MatView): void;
+  setMatModalOpen(open: boolean): void;
+  toggleMatModal(): void;
   navigate(route: Route): void;
   toast(text: string, tone?: Toast['tone']): void;
   dismissToast(id: number): void;
@@ -62,6 +66,7 @@ export const useUiStore = create<UiState>()(
       hintsEnabled: true,
       hotseatCurtainEnabled: true,
       matView: 'physical',
+      matModalOpen: false,
       route: parseHash(window.location.hash),
       toasts: [],
       setLocale: (locale) => set({ locale }),
@@ -70,6 +75,8 @@ export const useUiStore = create<UiState>()(
       toggleHints: () => set((s) => ({ hintsEnabled: !s.hintsEnabled })),
       setCurtain: (hotseatCurtainEnabled) => set({ hotseatCurtainEnabled }),
       setMatView: (matView) => set({ matView }),
+      setMatModalOpen: (matModalOpen) => set({ matModalOpen }),
+      toggleMatModal: () => set((s) => ({ matModalOpen: !s.matModalOpen })),
       navigate: (route) => {
         set({ route });
         const hash = toHash(route);

@@ -1,12 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Layers, MapPin, Factory } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useT, type StringKey } from '../../i18n';
 import { ACTION_KINDS, type ActionKind } from '../../lib/draft';
 import { useDraftStore } from '../../store/draftStore';
 import { useGameStore } from '../../store/gameStore';
 import { useFlow } from './ActionFlow';
-import { CardFace } from './CardFace';
+import { CardFace, WildScene } from './CardFace';
 
 const WHY: Partial<Record<ActionKind, StringKey>> = {
   build: 'why.build', network: 'why.network', develop: 'why.develop', sell: 'why.sell', loan: 'why.loan', scout: 'why.scout',
@@ -59,8 +59,8 @@ function Pile({ label, title, count, testId, children }: { label: string; title:
     </div>
   );
 }
-const Parchment = ({ children }: { children?: ReactNode }) => (
-  <span className="flex size-full items-center justify-center bg-[#eddcb2] text-[#5e4012] shadow-[inset_0_0_0_2px_#f7edd2,inset_0_0_0_3px_#8a6121]">{children}</span>
+const WildFace = ({ type }: { type: 'wild-location' | 'wild-industry' }) => (
+  <span className="card-frame block size-full p-[3px]" data-wild><span className="card-arch block size-full overflow-hidden p-px"><WildScene type={type} /></span></span>
 );
 
 function Piles() {
@@ -72,13 +72,13 @@ function Piles() {
         <img src="/assets/card-back.webp" alt="" className="size-full object-cover" />
       </Pile>
       <Pile label={t('hand.discard')} title={t('hand.discard')} count={state.players.reduce((sum, p) => sum + p.discardPile.length, 0)} testId="discard-count">
-        <Parchment><Layers size={15} /></Parchment>
+        <span className="card-frame flex size-full items-center justify-center text-[#e3bd68]"><Layers size={15} /></span>
       </Pile>
       <Pile label={t('hand.wildLocationShort')} title={t('hand.wildLocation')} count={state.wildLocationDeck.length} testId="wild-location-count">
-        <Parchment><MapPin size={16} /></Parchment>
+        <WildFace type="wild-location" />
       </Pile>
       <Pile label={t('hand.wildIndustryShort')} title={t('hand.wildIndustry')} count={state.wildIndustryDeck.length} testId="wild-industry-count">
-        <Parchment><Factory size={16} /></Parchment>
+        <WildFace type="wild-industry" />
       </Pile>
     </dl>
   );
@@ -151,7 +151,7 @@ export function HandBar({ onOpenMat }: { onOpenMat(): void }) {
       </div>
       <div className="grid grid-cols-4 content-center gap-1.5 md:grid-cols-2">
         {mode !== 'replay' && <ActionButtons />}
-        <button type="button" className={`btn btn-sm w-full whitespace-nowrap !border-brass text-accent-text ${mode === 'replay' ? 'col-span-full' : ''}`} title={t('hand.openMat')} data-testid="btn-open-mat" onClick={onOpenMat}>
+        <button type="button" className={`btn btn-sm w-full whitespace-nowrap !border-brass text-accent-text ${mode === 'replay' ? 'col-span-full' : ''}`} title={`${t('hand.openMat')} (M)`} aria-keyshortcuts="M" data-testid="btn-open-mat" onClick={onOpenMat}>
           {t('hand.openMat')}
         </button>
       </div>

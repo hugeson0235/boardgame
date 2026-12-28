@@ -4,21 +4,24 @@ import {
 
 export const BOARD_WIDTH = 1280;
 export const BOARD_HEIGHT = 960;
-export const SLOT = 50;
-const GAP = 6;
-export const BANNER = 30;
+export const SLOT = 58;
+/** Neighboring sockets share one iron rim. */
+const GAP = 2;
+export const RIBBON = 30;
+/** How far a ribbon's folded tails reach past its band. */
+export const TAIL = 13;
 
-/** Box centers, following the relative positions on the printed board. */
+/** Centers of each city's sockets and ribbon together, following the relative positions on the printed board. */
 const CENTERS: Record<LocationId, [number, number]> = {
-  warrington: [200, 72], leek: [586, 66], belper: [800, 66],
+  warrington: [186, 74], leek: [586, 66], belper: [800, 66],
   'stoke-on-trent': [392, 160], nottingham: [994, 112],
   derby: [812, 250], uttoxeter: [614, 226], stone: [240, 270],
   stafford: [414, 368], 'burton-on-trent': [732, 384],
   shrewsbury: [84, 452], 'farm-north': [322, 484], cannock: [558, 486], tamworth: [888, 500],
-  coalbrookdale: [176, 596], wolverhampton: [396, 602], walsall: [610, 616], nuneaton: [986, 624],
-  dudley: [458, 722], birmingham: [780, 702], coventry: [976, 764],
+  coalbrookdale: [176, 596], wolverhampton: [396, 594], walsall: [610, 616], nuneaton: [986, 624],
+  dudley: [462, 716], birmingham: [780, 702], coventry: [972, 764],
   kidderminster: [268, 738], 'farm-south': [96, 818], worcester: [268, 884],
-  redditch: [640, 846], gloucester: [452, 896], oxford: [860, 892],
+  redditch: [656, 846], gloucester: [482, 890], oxford: [860, 886],
 };
 
 export interface Box {
@@ -34,24 +37,22 @@ export interface Point {
   y: number;
 }
 
-const WIDE_NAMES: Partial<Record<LocationId, number>> = { 'burton-on-trent': 142, wolverhampton: 142, kidderminster: 142 };
+/** Width of the ribbon band where the sockets alone would be too narrow for the name. */
+const BANDS: Partial<Record<LocationId, number>> = { 'burton-on-trent': 132, wolverhampton: 128, kidderminster: 126 };
+export const MERCHANT_WIDTH = 136;
 
+const grid = (count: number) => (count === 4 ? { columns: 2, rows: 2 } : { columns: count, rows: 1 });
+
+/** The sockets with their ribbon below them. Merchants have their nameplate on top instead. */
 function boxFor(id: LocationId): Box {
   const [cx, cy] = CENTERS[id];
-  const merchant = MERCHANT_LOCATIONS.find((m) => m.id === id);
   const slots = [...CITIES, ...FARMS].find((l) => l.id === id)?.slots.length ?? 0;
-  let width: number;
-  let height = BANNER + SLOT + 12;
-  if (merchant) {
-    width = 132;
-    height = 104;
-  } else if (slots === 4) {
-    width = 132;
-    height = BANNER + SLOT * 2 + GAP + 12;
-  } else if (slots === 1) {
-    width = 104;
-  } else {
-    width = WIDE_NAMES[id] ?? Math.max(132, slots * SLOT + (slots - 1) * GAP + 14);
+  let width = MERCHANT_WIDTH;
+  let height = 108;
+  if (slots) {
+    const { columns, rows } = grid(slots);
+    width = Math.max(columns * SLOT + (columns - 1) * GAP, BANDS[id] ?? (slots === 1 ? 88 : 112));
+    height = rows * SLOT + (rows - 1) * GAP + RIBBON;
   }
   return { x: cx - width / 2, y: cy - height / 2, width, height, cx, cy };
 }
@@ -61,19 +62,18 @@ export const BOXES = Object.fromEntries(
 
 /** Top-left corner of a slot, relative to its city box. */
 export function slotOffset(id: LocationId, index: number, count: number): Point {
-  const box = BOXES[id];
-  const columns = count === 4 ? 2 : count;
+  const { columns } = grid(count);
   const rowWidth = columns * SLOT + (columns - 1) * GAP;
   return {
-    x: (box.width - rowWidth) / 2 + (index % columns) * (SLOT + GAP),
-    y: BANNER + 6 + Math.floor(index / columns) * (SLOT + GAP),
+    x: (BOXES[id].width - rowWidth) / 2 + (index % columns) * (SLOT + GAP),
+    y: Math.floor(index / columns) * (SLOT + GAP),
   };
 }
 
 /** Sideways bend in pixels, where a straight line would graze another city. */
 const BENDS: Partial<Record<LinkId, number>> = {
   'burton-on-trent-stone': -34,
-  'birmingham-worcester': -5,
+  'birmingham-worcester': -13,
   'belper-derby': 10,
   'cannock-walsall': -10,
   'coalbrookdale-shrewsbury': -12,
@@ -95,7 +95,7 @@ const inside = (p: Point, box: Box, pad = 0) =>
 
 export interface LinkShape {
   id: LinkId;
-  /** The visible stretch between the two boxes. */
+  /** Runs under the sockets to each city's center, but stops at a merchant's shields. */
   path: string;
   /** Extra arm of a three-way link. */
   branch: string | null;
@@ -118,14 +118,17 @@ function shapeOf(link: typeof LINKS[number]): LinkShape {
   const length = Math.hypot(dx, dy);
   const bend = (BENDS[link.id] ?? 0) * 2;
   const control = { x: (a.cx + b.cx) / 2 + (dy / length) * bend, y: (a.cy + b.cy) / 2 - (dx / length) * bend };
-  const points = Array.from({ length: SAMPLES + 1 }, (_, i) => {
+  const route = Array.from({ length: SAMPLES + 1 }, (_, i) => {
     const t = i / SAMPLES;
     const u = 1 - t;
     return {
       x: u * u * a.cx + 2 * u * t * control.x + t * t * b.cx,
       y: u * u * a.cy + 2 * u * t * control.y + t * t * b.cy,
     };
-  }).filter((p) => !inside(p, a, -2) && !inside(p, b, -2));
+  });
+  const points = route.filter((p) => !inside(p, a, -2) && !inside(p, b, -2));
+  const solid = [a, b].filter((_, i) => MERCHANT_LOCATIONS.some((m) => m.id === link.endpoints[i]));
+  const visible = route.filter((p) => !solid.some((box) => inside(p, box, -22)));
   const middle = Math.floor(points.length / 2);
   const mid = points[middle]!;
   const before = points[Math.max(0, middle - 4)]!;
@@ -136,8 +139,8 @@ function shapeOf(link: typeof LINKS[number]): LinkShape {
   let branch: string | null = null;
   if (third) {
     const end = BOXES[third];
-    branch = `M${mid.x} ${mid.y}L${end.x + end.width - 2} ${end.cy}`;
+    branch = `M${mid.x} ${mid.y}L${end.cx} ${end.cy}`;
   }
-  return { id: link.id, path: toPath(points), branch, points, mid, angle };
+  return { id: link.id, path: toPath(visible), branch, points, mid, angle };
 }
 export const LINK_SHAPES: LinkShape[] = LINKS.map(shapeOf);

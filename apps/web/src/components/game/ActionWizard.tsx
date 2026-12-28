@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import {
   INDUSTRIES, cardName, incomeLevel, type Card, type Industry, type ResourceChoice,
 } from '@boardgame/game-brass-birmingham';
-import { X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { industryName, linkName, locationName, tileName, useLocale, useT } from '../../i18n';
 import { useDraftStore } from '../../store/draftStore';
 import { IndustryIcon } from '../board/icons';
@@ -14,8 +14,8 @@ const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
 function Section({ title, tip, children }: { title: string; tip?: ReactNode; children: ReactNode }) {
   return (
-    <section className="border-t border-line pt-3">
-      <h3 className="mb-2 flex items-center gap-2 text-[13px] font-medium text-muted">{title}{tip}</h3>
+    <section className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <h3 className="flex items-center gap-2 font-medium text-muted">{title}{tip}</h3>
       {children}
     </section>
   );
@@ -39,12 +39,12 @@ function BuildStep() {
   const options = [...new Map(buildsHere.map((b) => [b.industry, b])).values()];
   return (
     <Section title={`${locationName(build.locationId, locale)} · ${t('wiz.industry')}`} tip={<RulebookTooltip rule="rule.minerals" />}>
-      <div className="space-y-1.5">
+      <div className="flex flex-wrap gap-1.5">
         {options.map((option) => (
           <button
             key={option.industry}
             type="button"
-            className="btn w-full !justify-start"
+            className="btn btn-sm"
             aria-pressed={option.industry === build.industry}
             data-testid={`build-industry-${option.industry}`}
             onClick={() => {
@@ -53,7 +53,7 @@ function BuildStep() {
             }}
           >
             <IndustryIcon industry={option.industry} size={20} />
-            <span className="flex-1 text-left">{tileName(option.industry, option.level, locale)}</span>
+            <span>{tileName(option.industry, option.level, locale)}</span>
             <span className={`text-[13px] font-normal ${option.overbuild ? 'text-danger-text' : 'text-muted'}`}>
               {t(option.overbuild ? 'wiz.overbuild' : 'wiz.newBuild')}
             </span>
@@ -76,15 +76,15 @@ function NetworkStep() {
   }
   return (
     <Section title={t('wiz.links')} tip={table.state.era === 'rail' && <RulebookTooltip rule="rule.double" />}>
-      <ol className="space-y-1">
+      <ol className="flex flex-wrap gap-1">
         {linkIds.map((id, i) => (
-          <li key={id} className="flex items-center justify-between gap-2">
+          <li key={id} className="flex items-center gap-1 rounded border border-line pl-2">
             <span>{linkName(id, locale)}</span>
             <button type="button" className="btn btn-quiet btn-sm btn-icon" aria-label={`${t('ui.remove')}: ${linkName(id, locale)}`} onClick={() => setLinks(linkIds.filter((_, x) => x !== i))}><X size={15} /></button>
           </li>
         ))}
       </ol>
-      {canDouble && <p className="mt-2 text-[13px] text-muted">{t('wiz.networkSecond')}</p>}
+      {canDouble && <p className="text-xs text-muted">{t('wiz.networkSecond')}</p>}
     </Section>
   );
 }
@@ -108,7 +108,7 @@ function DevelopStep() {
   return (
     <>
       <p className="flex items-start gap-2">{t('wiz.developPick')}<RulebookTooltip rule="rule.lightbulb" /></p>
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         {INDUSTRIES.map((industry) => {
           const count = industries.filter((i) => i === industry).length;
           const level = player.mat[industry][0];
@@ -117,7 +117,7 @@ function DevelopStep() {
             <span key={industry} title={locked ? t('mat.locked') : undefined}>
               <button
                 type="button"
-                className="btn w-full !justify-start"
+                className="btn btn-sm"
                 aria-pressed={count > 0}
                 disabled={!count && !canAdd(industry)}
                 data-testid={`develop-${industry}`}
@@ -151,9 +151,9 @@ function SellStep() {
     <>
       <p>{t('wiz.sellPick')}</p>
       {sales.length > 0 && (
-        <ol className="space-y-1" data-testid="sale-chain">
+        <ol className="flex flex-wrap gap-1" data-testid="sale-chain">
           {sales.map((sale, i) => (
-            <li key={sale.tileId} className="flex items-center justify-between gap-2">
+            <li key={sale.tileId} className="flex items-center gap-1 rounded border border-line pl-2">
               <span>{i + 1}. {t('wiz.sellTo', { tile: nameTile(sale.tileId), merchant: nameMerchant(sale.merchantId) })}</span>
               <button type="button" className="btn btn-quiet btn-sm btn-icon" aria-label={`${t('ui.remove')}: ${nameTile(sale.tileId)}`} onClick={() => removeSale(sale.tileId)}><X size={15} /></button>
             </li>
@@ -162,11 +162,11 @@ function SellStep() {
       )}
       {shown.length > 0 && (
         <Section title={t(sales.length ? 'wiz.sellMore' : 'action.sell')}>
-          <div className="space-y-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {shown.map((option) => {
               const merchant = state.merchants.find((m) => m.id === option.merchantId)!;
               return (
-                <button key={`${option.tileId}|${option.merchantId}`} type="button" className="btn w-full !justify-between text-left" data-testid={`sell-${option.tileId}-${option.merchantId}`} onClick={() => addSale({ tileId: option.tileId, merchantId: option.merchantId })}>
+                <button key={`${option.tileId}|${option.merchantId}`} type="button" className="btn btn-sm flex-wrap text-left" data-testid={`sell-${option.tileId}-${option.merchantId}`} onClick={() => addSale({ tileId: option.tileId, merchantId: option.merchantId })}>
                   <span>{t('wiz.sellTo', { tile: nameTile(option.tileId), merchant: nameMerchant(option.merchantId) })}</span>
                   <span className="shrink-0 text-[13px] font-normal text-muted">
                     {merchant.type === 'any' ? t('board.anyGoods') : industryName(merchant.type as Industry, locale)} · {t('board.beer', { n: option.beerToFlip })}
@@ -211,23 +211,25 @@ function Preview() {
     [t('wiz.cost'), `£${preview.cost}`, 'preview-cost'],
     [t('wiz.cash'), `£${player.money} → £${player.money + preview.moneyDelta}`, 'preview-cash'],
     [t('table.incomeLevel'), `${incomeLevel(player.incomeSpace)} → ${preview.incomeLevelAfter} (${signed(preview.incomeSpaceDelta)})`, 'preview-income'],
-    ...(preview.vpDelta ? [[t('table.vp'), signed(preview.vpDelta), 'preview-vp'] as [string, string, string]] : []),
+    [t('table.vp'), signed(preview.vpDelta), 'preview-vp'],
   ];
   return (
-    <Section title={t('wiz.preview')}>
-      <dl data-testid="action-preview">
+    <div className="min-w-0">
+      <dl className="flex flex-wrap gap-1.5 tabular-nums" aria-label={t('wiz.preview')} data-testid="action-preview">
         {rows.map(([label, value, id]) => (
-          <div key={id} className="flex justify-between py-0.5"><dt className="text-muted">{label}</dt><dd className="font-semibold" data-testid={id}>{value}</dd></div>
+          <div key={id} className="delta-pill flex gap-1.5 whitespace-nowrap">
+            <dt className="text-muted">{label}</dt><dd className="font-semibold" data-testid={id}>{value}</dd>
+          </div>
         ))}
       </dl>
       {sources.length > 0 && (
-        <ul className="mt-2 space-y-0.5 text-[13px]" aria-label={t('wiz.sources')}>
+        <ul className="mt-1 flex flex-wrap gap-x-3 text-xs" aria-label={t('wiz.sources')}>
           {sources.map(([key, { label, count, cost }]) => (
-            <li key={key} className="flex justify-between gap-2"><span>{label}{count > 1 && ` ×${count}`}</span><span className="text-muted">{cost ? `£${cost}` : t('res.free')}</span></li>
+            <li key={key}>{label}{count > 1 && ` ×${count}`} <span className="text-accent-text">{cost ? `£${cost}` : t('res.free')}</span></li>
           ))}
         </ul>
       )}
-    </Section>
+    </div>
   );
 }
 
@@ -236,64 +238,63 @@ export function ActionWizard() {
   const locale = useLocale();
   const { table, resolution, error, busy, perform } = useFlow();
   const draft = useDraftStore();
-  const { state, canAct, currentId, mode } = table;
+  const { state, canAct, currentId } = table;
   const current = state.players.find((p) => p.id === currentId);
   const card: Card | undefined = current?.hand.find((c) => c.id === draft.cardId);
   const { kind } = draft;
+  if (state.gameOver || !canAct || !current || state.pendingDecision || (!kind && !card)) return null;
 
-  if (state.gameOver) return <p className="p-4">{t('table.gameOver')}</p>;
-  if (!canAct || !current) {
-    return (
-      <p className="p-4 text-muted" data-testid="wizard-waiting">
-        {mode === 'replay' ? t('wiz.readOnly') : t('wiz.waiting', { name: current?.displayName ?? '' })}
-      </p>
-    );
-  }
-  if (state.pendingDecision) {
-    return <p className="p-4">{t(state.pendingDecision.type === 'shortfall' ? 'short.title' : 'glo.title')}</p>;
-  }
+  const { action, hasTarget, preview } = resolution;
+  const reset = (
+    <button type="button" className="btn btn-quiet btn-sm shrink-0" data-testid="action-reset" onClick={draft.reset}>
+      <X size={15} aria-hidden />{t('wiz.reset')}
+    </button>
+  );
+  const chosen = card && <span className="chosen-card" data-testid="wizard-card">{cardName(card)[locale]}</span>;
   if (!kind) {
     return (
-      <div className="space-y-3 p-4" data-testid="action-wizard">
-        <p>{t(card ? 'wiz.cardPicked' : 'wiz.start')}</p>
-        {card && <p className="font-semibold">{cardName(card)[locale]}</p>}
+      <div className="hud-glass command-bar enter mx-auto flex w-fit items-center gap-2 rounded-2xl" data-testid="action-wizard">
+        {chosen}
+        <p>{locale === 'ko' ? '보드에서 건설할 칸을 고르거나 아래 행동을 선택하세요.' : 'Choose a build slot on the board or an action below.'}</p>
+        {reset}
       </div>
     );
   }
-  const { action, hasTarget, preview } = resolution;
+
+  const confirm = (
+    <button type="button" className="brass-seal brass-gold command-confirm" disabled={!action || busy}
+      data-testid="action-confirm" onClick={() => { if (action) void perform(action); }}>
+      <Check size={17} aria-hidden />{t('wiz.confirm', { action: t(`action.${kind}`) })}
+    </button>
+  );
+  const showPreview = preview && kind !== 'pass' && kind !== 'scout';
   return (
-    <div className="space-y-3 p-4" data-testid="action-wizard" data-kind={kind}>
-      <header className="flex items-center justify-between">
-        <h2 className="display text-lg">{t(`action.${kind}`)}</h2>
-        <button type="button" className="btn btn-quiet btn-sm" data-testid="action-reset" onClick={draft.reset}>{t('wiz.reset')}</button>
-      </header>
-      {kind === 'build' && <BuildStep />}
-      {kind === 'network' && <NetworkStep />}
-      {kind === 'develop' && <DevelopStep />}
-      {kind === 'sell' && <SellStep />}
-      {(kind === 'loan' || kind === 'pass') && <p>{t(`wiz.${kind}`)}</p>}
-      {kind === 'scout' ? (
-        <>
-          <p>{t('wiz.scout')}</p>
-          <p className="font-semibold">{t('wiz.scoutCount', { n: draft.scoutIds.length })}</p>
-        </>
-      ) : (kind !== 'build' || draft.build) && (
-        <Section title={t('wiz.card')}>
-          {card ? <p className="font-semibold" data-testid="wizard-card">{cardName(card)[locale]}</p> : <p className="text-accent-text">{t('wiz.needCard')}</p>}
-        </Section>
-      )}
+    <div className="hud-glass command-bar enter mx-auto w-full max-w-3xl rounded-xl" data-testid="action-wizard" data-kind={kind}>
+      <div className="command-row">
+        <h2 className="display text-base text-accent-text">{t(`action.${kind}`)}</h2>
+        {kind === 'scout'
+          ? <span className="chosen-card">{t('wiz.scoutCount', { n: draft.scoutIds.length })}</span>
+          : chosen ?? (kind !== 'build' && <span className="text-muted">{t('wiz.needCard')}</span>)}
+        <div className="command-step">
+          {kind === 'build' && <BuildStep />}
+          {kind === 'network' && <NetworkStep />}
+          {kind === 'develop' && <DevelopStep />}
+          {kind === 'sell' && <SellStep />}
+          {(kind === 'loan' || kind === 'pass' || kind === 'scout') && <p>{t(`wiz.${kind}`)}</p>}
+        </div>
+        <div className="ml-auto flex items-center gap-1">
+          {reset}
+          {!showPreview && confirm}
+        </div>
+      </div>
       {hasTarget && !preview && <p className="text-danger-text">{t('wiz.illegal')}</p>}
-      {kind !== 'pass' && kind !== 'scout' && <Preview />}
       {error && <p role="alert" className="text-danger-text" data-testid="action-error">{error}</p>}
-      <button
-        type="button"
-        className="btn btn-primary w-full"
-        disabled={!action || busy}
-        data-testid="action-confirm"
-        onClick={() => { if (action) void perform(action); }}
-      >
-        {t('wiz.confirm', { action: t(`action.${kind}`) })}
-      </button>
+      {showPreview && (
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-brass/40 pt-1.5">
+          <Preview />
+          {confirm}
+        </div>
+      )}
     </div>
   );
 }

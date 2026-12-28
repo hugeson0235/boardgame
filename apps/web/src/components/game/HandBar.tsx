@@ -1,5 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
-import { Layers } from 'lucide-react';
+import { memo, type CSSProperties, type ReactNode } from 'react';
+import { Layers, LayoutGrid } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useT, type StringKey } from '../../i18n';
 import { ACTION_KINDS, type ActionKind } from '../../lib/draft';
@@ -7,6 +7,11 @@ import { useDraftStore } from '../../store/draftStore';
 import { useGameStore } from '../../store/gameStore';
 import { useFlow } from './ActionFlow';
 import { CardFace, WildScene } from './CardFace';
+import { ACTION_ICONS, DragCardOverlay } from './DragCardOverlay';
+import { useCardDrag } from './useCardDrag';
+
+// The moving ghost should not require repainting the eight illustrations in the fan.
+const FanFace = memo(CardFace);
 
 const WHY: Partial<Record<ActionKind, StringKey>> = {
   build: 'why.build', network: 'why.network', develop: 'why.develop', sell: 'why.sell', loan: 'why.loan', scout: 'why.scout',
@@ -19,19 +24,20 @@ function ActionButtons() {
   return (
     <div className="contents" role="group" aria-label={t('tab.action')}>
       {ACTION_KINDS.map((kind) => {
+        const Icon = ACTION_ICONS[kind];
         const legal = table.canAct && table.hints.actions.includes(kind);
         const why = legal ? undefined : t(!table.canAct ? 'why.notTurn' : WHY[kind] ?? 'action.unavailable');
         return (
           <span key={kind} title={why}>
             <button
               type="button"
-              className="btn btn-sm w-full whitespace-nowrap"
+              className="brass-seal size-full"
               aria-pressed={active === kind}
               disabled={!legal}
               data-testid={`action-${kind}`}
               onClick={() => startAction(kind)}
             >
-              {t(`action.${kind}`)}
+              <Icon size={18} aria-hidden />{t(`action.${kind}`)}
             </button>
           </span>
         );
@@ -44,9 +50,10 @@ function ActionButtons() {
 function Pile({ label, title, count, testId, children }: { label: string; title: string; count: number; testId: string; children: ReactNode }) {
   const layers = Math.min(4, Math.ceil(count / 8));
   return (
-    <div className="flex items-center gap-2" title={title}>
-      <dt className="order-2 min-w-0 text-[11px] leading-[1.15] text-muted [overflow-wrap:normal]">{label}</dt>
-      <dd className="relative mb-1 h-[42px] w-[31px] shrink-0">
+    <div className="flex flex-col items-center gap-2" title={title}>
+      <dt className="order-2 text-center text-[11px] leading-tight">{label}</dt>
+      <dd className="relative h-11 w-8 shrink-0" data-testid={testId}
+        data-fx-anchor={testId === 'deck-count' ? 'deck' : testId === 'discard-count' ? 'discard' : undefined}>
         <span
           aria-hidden
           className={`block size-full overflow-hidden rounded-[3px] border ${count ? 'border-[#17120b]' : 'border-dashed border-line'}`}
@@ -54,7 +61,7 @@ function Pile({ label, title, count, testId, children }: { label: string; title:
         >
           {count > 0 && children}
         </span>
-        <span className="absolute -right-1.5 -bottom-1.5 min-w-[21px] rounded-full border border-[#d8b46a] bg-[#17120b] px-1 text-center text-xs font-bold leading-[1.15rem] text-[#fbf0d4]" data-testid={testId}>{count}</span>
+        <span className="absolute -right-1.5 -bottom-1.5 min-w-[21px] rounded-full border border-[#d8b46a] bg-[#17120b] px-1 text-center text-xs font-bold leading-[1.15rem] text-[#fbf0d4]">{count}</span>
       </dd>
     </div>
   );
@@ -67,7 +74,7 @@ function Piles() {
   const t = useT();
   const { state } = useFlow().table;
   return (
-    <dl className="grid grid-cols-4 gap-x-2 gap-y-1.5 md:grid-cols-[auto_auto] md:justify-between">
+    <dl className="grid grid-cols-4">
       <Pile label={t('hand.deck')} title={t('hand.deck')} count={state.drawDeck.length} testId="deck-count">
         <img src="/assets/card-back.webp" alt="" className="size-full object-cover" />
       </Pile>
@@ -88,27 +95,29 @@ function Piles() {
 function fanStyle(index: number, count: number): CSSProperties {
   const at = count > 1 ? (index / (count - 1)) * 2 - 1 : 0;
   const reach = Math.min(1, count / 8);
-  return { '--fan-angle': `${(at * 5 * reach).toFixed(2)}deg`, '--fan-y': `${(at * at * 8 * reach).toFixed(1)}px` } as CSSProperties;
+  return { '--fan-angle': `${(at * 8 * reach).toFixed(2)}deg`, '--fan-y': `${(at * at * 13 * reach).toFixed(1)}px` } as CSSProperties;
 }
 
 export function HandBar({ onOpenMat }: { onOpenMat(): void }) {
   const t = useT();
-  const { table, chooseCard } = useFlow();
+  const { table } = useFlow();
+  const { enabled, drag, handlers, onCardPointerDown, onCardClick } = useCardDrag();
   const { cardId, scoutIds, kind, setHoveredCard } = useDraftStore(
     useShallow(({ cardId, scoutIds, kind, setHoveredCard }) => ({ cardId, scoutIds, kind, setHoveredCard })),
   );
   const setViewer = useGameStore((s) => s.setViewer);
-  const { state, handOwnerId, handVisible, canAct, mode } = table;
+  const { state, handOwnerId, handVisible, mode } = table;
   const owner = state.players.find((p) => p.id === handOwnerId);
   const unhover = () => setHoveredCard(null);
   return (
     <section
-      className="rail z-10 grid shrink-0 items-center gap-x-3 gap-y-2 border-t px-3 py-2 [--card-h:7.7rem] [--card-w:5.6rem] md:grid-cols-[9.6rem_minmax(0,1fr)_10.5rem] md:max-[86rem]:gap-x-2 md:max-[86rem]:px-2 md:max-[86rem]:[--card-w:5.2rem]"
+      className="hand-dock pointer-events-none relative grid shrink-0 items-center"
       data-testid="hand-bar"
+      data-dragging={!!drag}
       aria-label={owner && t('hand.title', { name: owner.displayName })}
     >
-      <div className="min-w-0 space-y-1.5">
-        <div className="flex h-6 min-w-0 items-center text-[13px] text-muted">
+      <div className="pile-bank pointer-events-auto z-20 min-w-0">
+        <div className="mb-2 flex min-w-0 items-center justify-center text-xs">
           {mode === 'sandbox' || mode === 'replay' ? (
             <label className="flex min-w-0 items-center gap-1.5">
               <span className="shrink-0">{t('replay.viewing')}</span>
@@ -120,15 +129,15 @@ export function HandBar({ onOpenMat }: { onOpenMat(): void }) {
         </div>
         <Piles />
       </div>
-      <div className="flex h-[calc(var(--card-h)+0.9rem)] min-w-0 items-start justify-center px-3 md:max-[86rem]:px-2">
+      <div className="hand-fan relative z-20 flex min-w-0 items-start justify-center" data-fx-anchor="hand">
         {!owner || !handVisible ? (
-          <p className="self-center text-muted">{t('hand.hidden')}</p>
+          <p className="hud-glass self-center rounded-full px-4 py-2">{t('hand.hidden')}</p>
         ) : owner.hand.length === 0 ? (
-          <p className="self-center text-muted">{t('hand.empty')}</p>
+          <p className="hud-glass self-center rounded-full px-4 py-2">{t('hand.empty')}</p>
         ) : owner.hand.map((card, index) => (
           <span
             key={card.id}
-            className="fan-slot"
+            className="fan-slot pointer-events-auto"
             style={fanStyle(index, owner.hand.length)}
             onPointerEnter={() => setHoveredCard(card.id)}
             onPointerLeave={unhover}
@@ -137,24 +146,28 @@ export function HandBar({ onOpenMat }: { onOpenMat(): void }) {
           >
             <button
               type="button"
-              className="fan-card"
+              className="fan-card touch-none"
               aria-pressed={kind === 'scout' ? scoutIds.includes(card.id) : cardId === card.id}
-              disabled={!canAct || state.pendingDecision !== null}
+              disabled={!enabled}
+              data-held={drag?.card.id === card.id}
               data-testid={`card-${card.id}`}
               data-card-type={card.type}
-              onClick={() => chooseCard(card)}
+              {...handlers}
+              onPointerDown={(event) => onCardPointerDown(card, event)}
+              onClick={(event) => onCardClick(card, event)}
             >
-              <CardFace card={card} />
+              <FanFace card={card} />
             </button>
           </span>
         ))}
       </div>
-      <div className="grid grid-cols-4 content-center gap-1.5 md:grid-cols-2">
+      <div className="seal-grid pointer-events-auto z-20 grid grid-cols-4 gap-1">
         {mode !== 'replay' && <ActionButtons />}
-        <button type="button" className={`btn btn-sm w-full whitespace-nowrap !border-brass text-accent-text ${mode === 'replay' ? 'col-span-full' : ''}`} title={`${t('hand.openMat')} (M)`} aria-keyshortcuts="M" data-testid="btn-open-mat" onClick={onOpenMat}>
-          {t('hand.openMat')}
+        <button type="button" className={`brass-seal brass-gold ${mode === 'replay' ? 'col-span-full' : ''}`} title={`${t('hand.openMat')} (M)`} aria-keyshortcuts="M" data-testid="btn-open-mat" onClick={onOpenMat}>
+          <LayoutGrid size={18} aria-hidden />{t('hand.openMat')}
         </button>
       </div>
+      {drag && <DragCardOverlay drag={drag} />}
     </section>
   );
 }

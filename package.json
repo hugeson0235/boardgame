@@ -11,7 +11,7 @@
     "dev": "concurrently -k -n server,web -c cyan,yellow \"npm run dev -w @boardgame/server\" \"npm run dev -w @boardgame/web\"",
     "build": "npm run build -w @boardgame/platform-core && npm run build -w @boardgame/game-brass-birmingham && npm run build -w @boardgame/server && npm run build -w @boardgame/web",
     "typecheck": "npm run typecheck -w @boardgame/platform-core && npm run typecheck -w @boardgame/game-brass-birmingham && npm run typecheck -w @boardgame/server && npm run typecheck -w @boardgame/web",
-    "test": "npm run test -w @boardgame/platform-core && npm run test -w @boardgame/game-brass-birmingham && npm run test -w @boardgame/server",
+    "test": "npm run test -w @boardgame/platform-core && npm run test -w @boardgame/game-brass-birmingham && npm run test -w @boardgame/server && npm run test -w @boardgame/web",
     "test:e2e": "playwright test --config=tests/e2e/playwright.config.ts"
   },
   "devDependencies": {

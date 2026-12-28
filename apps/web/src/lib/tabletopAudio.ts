@@ -1,12 +1,10 @@
 import type { BrassState } from '@boardgame/game-brass-birmingham';
-import { playCue } from './sound';
+import { playCue, type SoundCue } from './sound';
 
-export type TabletopCue =
-  | 'place' | 'turn' | 'build' | 'network' | 'develop' | 'sell' | 'loan' | 'scout' | 'flip' | 'era' | 'card';
+export type TabletopCue = SoundCue;
 
-/** The cast lets the full cue set through until every cue is part of `playCue`'s own type. */
 export function playTabletopCue(cue: TabletopCue): void {
-  (playCue as (c: string) => void)(cue);
+  playCue(cue);
 }
 
 /** Covers both engine action types and the event kinds inferred from online views. */

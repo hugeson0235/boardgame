@@ -38,6 +38,12 @@ interface UiState {
   hintsEnabled: boolean;
   hotseatCurtainEnabled: boolean;
   matView: MatView;
+  /** The procedural Victorian soundscape, separate from the move cues. */
+  ambientEnabled: boolean;
+  /** Smoke, embers and dust drifting over the board and the title screen. */
+  ambientFxEnabled: boolean;
+  /** 0..1, applied to the cues and the soundscape alike. */
+  masterVolume: number;
   /** The full-size player mat laid over the table. Never saved. */
   matModalOpen: boolean;
   route: Route;
@@ -50,6 +56,9 @@ interface UiState {
   setMatView(view: MatView): void;
   setMatModalOpen(open: boolean): void;
   toggleMatModal(): void;
+  toggleAmbient(): void;
+  toggleAmbientFx(): void;
+  setMasterVolume(volume: number): void;
   navigate(route: Route): void;
   toast(text: string, tone?: Toast['tone']): void;
   dismissToast(id: number): void;
@@ -57,7 +66,8 @@ interface UiState {
 
 type PersistedUiState = Pick<
   UiState,
-  'locale' | 'theme' | 'soundEnabled' | 'hintsEnabled' | 'hotseatCurtainEnabled' | 'matView'
+  | 'locale' | 'theme' | 'soundEnabled' | 'hintsEnabled' | 'hotseatCurtainEnabled' | 'matView'
+  | 'ambientEnabled' | 'ambientFxEnabled' | 'masterVolume'
 >;
 
 const DEFAULT_PERSISTED_UI: PersistedUiState = {
@@ -67,6 +77,9 @@ const DEFAULT_PERSISTED_UI: PersistedUiState = {
   hintsEnabled: true,
   hotseatCurtainEnabled: true,
   matView: 'table',
+  ambientEnabled: false,
+  ambientFxEnabled: true,
+  masterVolume: 0.75,
 };
 
 let nextToast = 1;
@@ -86,6 +99,9 @@ export const useUiStore = create<UiState>()(
       setMatView: (matView) => set({ matView }),
       setMatModalOpen: (matModalOpen) => set({ matModalOpen }),
       toggleMatModal: () => set((s) => ({ matModalOpen: !s.matModalOpen })),
+      toggleAmbient: () => set((s) => ({ ambientEnabled: !s.ambientEnabled })),
+      toggleAmbientFx: () => set((s) => ({ ambientFxEnabled: !s.ambientFxEnabled })),
+      setMasterVolume: (volume) => set({ masterVolume: Math.min(1, Math.max(0, volume)) }),
       navigate: (route) => {
         set({ route });
         const hash = toHash(route);
@@ -100,17 +116,23 @@ export const useUiStore = create<UiState>()(
     }),
     {
       name: 'boardgame-ui',
-      version: 1,
+      version: 2,
       migrate: (persisted, version): PersistedUiState => {
         const prev = persisted && typeof persisted === 'object' ? (persisted as Partial<PersistedUiState>) : {};
         return {
+          // Version 2 added the ambience and volume settings; the defaults fill them in.
           ...DEFAULT_PERSISTED_UI,
           ...prev,
           matView: version < 1 ? 'table' : (prev.matView ?? 'table'),
         };
       },
-      partialize: ({ locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled, matView }) =>
-        ({ locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled, matView }),
+      partialize: ({
+        locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled, matView,
+        ambientEnabled, ambientFxEnabled, masterVolume,
+      }): PersistedUiState => ({
+        locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled, matView,
+        ambientEnabled, ambientFxEnabled, masterVolume,
+      }),
     },
   ),
 );

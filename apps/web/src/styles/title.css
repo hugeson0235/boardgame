@@ -1,0 +1,563 @@
+/*
+ * The title screen, its windows, the in-game menu and the header of the screens in between.
+ * This file loads before styles.css, so rules that refine a class from there need the higher specificity.
+ */
+
+/* ---------- Title screen ---------- */
+
+.title-screen {
+  --rule: #c59b52;
+  --title-ink: #f0eadc;
+  --title-muted: #cbc1aa;
+  --name-top: #fbebc0;
+  --name-mid: #dcb465;
+  --name-low: #a87b2f;
+  --name-shadow: rgb(0 0 0 / 0.85);
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: #0d0f13;
+  color: var(--title-ink);
+}
+:root[data-theme='day'] .title-screen {
+  --rule: #7d5719;
+  --title-ink: #1e2329;
+  --title-muted: #4d4636;
+  --name-top: #7d5719;
+  --name-mid: #5e4012;
+  --name-low: #3d2908;
+  --name-shadow: rgb(255 250 235 / 0.9);
+  background: #ece0c5;
+}
+
+.title-stage,
+.title-scrim,
+.title-ambient,
+.title-lights {
+  position: absolute;
+  inset: 0;
+}
+.title-stage {
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Oversized, so neither the drift nor the frame printed on the map ever reaches the edge. */
+.title-map {
+  position: absolute;
+  inset: -7%;
+  background: url('/assets/board-night.webp') 50% 45% / cover;
+  filter: brightness(1.75) saturate(1.25);
+  animation: title-drift 70s ease-in-out infinite alternate;
+  will-change: transform;
+}
+:root[data-theme='day'] .title-map {
+  background-image: url('/assets/board-day.webp');
+  filter: none;
+}
+@keyframes title-drift {
+  from {
+    transform: scale(1) translate(0, 0);
+  }
+  to {
+    transform: scale(1.09) translate(-2%, 1.5%);
+  }
+}
+/* Towns along the rivers, lit from their furnaces. They are painted on the map, so they drift with it. */
+.title-lights {
+  background:
+    radial-gradient(circle at 62.5% 35%, rgb(255 190 96 / 0.75), rgb(240 130 40 / 0.2) 0.7%, transparent 5%),
+    radial-gradient(circle at 79% 25%, rgb(255 190 96 / 0.7), rgb(240 130 40 / 0.2) 0.6%, transparent 4.5%),
+    radial-gradient(circle at 64% 43.5%, rgb(255 180 86 / 0.6), rgb(240 130 40 / 0.16) 0.5%, transparent 3.5%),
+    radial-gradient(circle at 84.5% 38%, rgb(255 180 86 / 0.6), rgb(240 130 40 / 0.16) 0.5%, transparent 3.5%),
+    radial-gradient(circle at 68% 27%, rgb(255 180 86 / 0.55), rgb(240 130 40 / 0.14) 0.4%, transparent 3%),
+    radial-gradient(circle at 92% 53%, rgb(255 190 96 / 0.6), rgb(240 130 40 / 0.16) 0.5%, transparent 4%),
+    radial-gradient(circle at 57.5% 52%, rgb(255 180 86 / 0.5), rgb(240 130 40 / 0.14) 0.4%, transparent 3%);
+  animation: title-lights 5s ease-in-out infinite alternate;
+}
+:root[data-theme='day'] .title-lights {
+  display: none;
+}
+@keyframes title-lights {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.title-scrim {
+  background:
+    linear-gradient(90deg, rgb(9 9 11 / 0.95), rgb(9 9 11 / 0.86) 30%, rgb(9 9 11 / 0.4) 58%, transparent 82%),
+    radial-gradient(ellipse at 60% 45%, transparent 45%, rgb(6 6 8 / 0.7) 100%);
+}
+:root[data-theme='day'] .title-scrim {
+  background:
+    linear-gradient(90deg, rgb(243 232 208 / 0.97), rgb(243 232 208 / 0.88) 30%, rgb(243 232 208 / 0.4) 58%, transparent 82%),
+    radial-gradient(ellipse at 60% 45%, transparent 50%, rgb(120 82 30 / 0.38) 100%);
+}
+
+.title-frame {
+  position: absolute;
+  inset: 0.75rem;
+  border: 2px solid var(--rule);
+  color: var(--rule);
+  pointer-events: none;
+}
+.title-frame::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--rule);
+  opacity: 0.6;
+}
+.title-corner {
+  position: absolute;
+  width: 4.5rem;
+  height: 4.5rem;
+}
+.title-corner-tl { top: -2px; left: -2px; }
+.title-corner-tr { top: -2px; right: -2px; transform: scaleX(-1); }
+.title-corner-bl { bottom: -2px; left: -2px; transform: scaleY(-1); }
+.title-corner-br { right: -2px; bottom: -2px; transform: scale(-1); }
+
+.title-scroll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  padding: 2rem 2.5rem 2.25rem clamp(2.75rem, 6vw, 7rem);
+}
+.title-utilities {
+  display: flex;
+  grid-area: 1 / 2;
+  align-items: center;
+  justify-self: end;
+  padding: 0.25rem 0.375rem;
+  border: 1px solid color-mix(in srgb, var(--rule) 65%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--ink);
+}
+.title-column {
+  grid-area: 1 / 1 / 3 / 2;
+  align-self: center;
+  justify-self: start;
+  width: min(clamp(27rem, 27vw, 33rem), 100%);
+}
+.title-crest {
+  width: clamp(3.5rem, 9vh, 5.5rem);
+  aspect-ratio: 1;
+  margin-bottom: clamp(0.25rem, 1.4vh, 0.9rem);
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.5));
+}
+/* Cut brass: a lit upper edge, a dark lower one, and the halo that keeps it off the map. */
+.title-name {
+  width: max-content;
+  max-width: calc(100vw - 5.5rem);
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, min(5.6vw, 10vh), 5.5rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: transparent;
+  background: linear-gradient(180deg, var(--name-top) 15%, var(--name-mid) 55%, var(--name-low) 95%);
+  background-clip: text;
+  filter: drop-shadow(0 1px 0 var(--name-shadow)) drop-shadow(0 2px 10px var(--name-shadow));
+}
+.title-name:lang(en) {
+  font-size: clamp(2.1rem, min(4.1vw, 8vh), 4.25rem);
+  text-transform: uppercase;
+}
+.title-filigree {
+  width: min(22.5rem, 100%);
+  margin: clamp(0.25rem, 1vh, 0.75rem) 0;
+  color: var(--rule);
+}
+.title-subtitle {
+  width: max-content;
+  max-width: min(100vw - 5.5rem, 44rem);
+  color: var(--title-ink);
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 1.3vw, 1.15rem);
+  font-weight: 600;
+}
+
+.title-menu {
+  display: grid;
+  gap: clamp(0.3rem, 0.9vh, 0.55rem);
+  margin-top: clamp(0.8rem, 3vh, 2rem);
+}
+/* Wrought iron with a brass edge. Like the cards, it looks the same by day and by night. */
+.title-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: clamp(3.4rem, 8vh, 4.25rem);
+  padding: 0.35rem 1rem 0.35rem 1.35rem;
+  overflow: hidden;
+  border: 1px solid #6f5023;
+  border-radius: 3px;
+  background: linear-gradient(100deg, rgb(38 34 30 / 0.97), rgb(18 18 21 / 0.95) 60%, rgb(18 18 21 / 0.86));
+  box-shadow: inset 0 1px 0 rgb(255 226 160 / 0.16), 0 3px 8px rgb(0 0 0 / 0.4);
+  color: #f4ecd8;
+  text-align: left;
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+}
+.title-item::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 10px;
+  background: linear-gradient(180deg, #f0d595, #c59b52 45%, #6f5023);
+  transform: scaleX(0.4);
+  transform-origin: 0 50%;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.title-item:is(:hover, :focus-visible) {
+  transform: translateX(8px);
+  border-color: #e3bd68;
+  box-shadow: inset 0 1px 0 rgb(255 226 160 / 0.3), 0 4px 22px rgb(236 160 60 / 0.38);
+}
+.title-item:is(:hover, :focus-visible)::before {
+  transform: none;
+}
+.title-item:active {
+  transform: translateX(5px) scale(0.995);
+}
+.title-screen .title-item:focus-visible {
+  outline: 2px solid var(--title-ink);
+  outline-offset: 2px;
+}
+.title-item-icon {
+  flex: 0 0 1.5rem;
+  color: #e3bd68;
+}
+.title-item-label,
+.title-item-detail {
+  display: block;
+}
+.title-item-label {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 1.3vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.title-item-detail {
+  color: #c9bea6;
+  font-size: 0.8125rem;
+}
+.title-item-badge {
+  flex-shrink: 0;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid #a87b2f;
+  border-radius: 3px;
+  color: #f0d595;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.title-item[data-variant='minor'] {
+  min-height: clamp(2.6rem, 5.6vh, 3rem);
+}
+.title-item[data-variant='minor'] .title-item-label {
+  font-size: 1rem;
+}
+.title-item[data-variant='primary'] {
+  border-color: #f0d595;
+  background: linear-gradient(100deg, #e9c477, #c59b52 55%, #b08238);
+  color: #1c1406;
+}
+.title-item[data-variant='primary']::before {
+  background: #1c1406;
+}
+.title-item[data-variant='primary'] :is(.title-item-icon, .title-item-detail) {
+  color: #2e2008;
+}
+
+.title-showcase {
+  grid-area: 2 / 2;
+  align-self: end;
+  justify-self: end;
+  width: clamp(17rem, 27vw, 27rem);
+  padding: 0.9rem 1rem 0.6rem;
+  border: 1px solid var(--rule);
+  outline: 1px solid color-mix(in srgb, var(--rule) 55%, transparent);
+  outline-offset: -5px;
+  background: rgb(20 17 13 / 0.62);
+  box-shadow: 0 8px 26px rgb(0 0 0 / 0.4);
+  color: #ece2cb;
+}
+:root[data-theme='day'] .title-showcase {
+  --rule: #a87b2f;
+  background: linear-gradient(165deg, #2a241d, #16130f);
+}
+.title-showcase svg {
+  aspect-ratio: 290 / 168;
+  height: auto;
+}
+.title-showcase figcaption {
+  padding: 0.3rem 0;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+/* Too small for one composition: the same pieces in a single scrolling column. */
+@media (max-width: 899px), (max-height: 619px) {
+  /* Scrolls inside the frame rather than underneath it. */
+  .title-scroll {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    height: calc(100% - 2.3rem);
+    margin-block: 1.15rem;
+    overflow-y: auto;
+    padding: 1rem 1.75rem;
+  }
+  .title-utilities {
+    align-self: flex-end;
+  }
+  .title-column {
+    flex-shrink: 0;
+    align-self: center;
+    text-align: center;
+  }
+  .title-crest,
+  .title-filigree,
+  .title-subtitle,
+  .title-name {
+    margin-inline: auto;
+  }
+  .title-subtitle,
+  .title-name {
+    max-width: 100%;
+  }
+  .title-showcase {
+    flex-shrink: 0;
+    align-self: center;
+    width: min(17rem, 100%);
+  }
+  .title-item:is(:hover, :focus-visible) {
+    transform: translateX(4px);
+  }
+  .title-scrim {
+    background: rgb(9 9 11 / 0.72);
+  }
+  :root[data-theme='day'] .title-scrim {
+    background: rgb(243 232 208 / 0.78);
+  }
+}
+
+/* ---------- Windows opened from the title screen, sign-in, and the in-game menu ---------- */
+
+dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) {
+  border: 2px solid var(--brass);
+  border-radius: 4px;
+  outline: 1px solid var(--brass-lo);
+  outline-offset: -7px;
+  background: linear-gradient(170deg, var(--raised), var(--surface) 45%);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
+}
+:root[data-theme='night'] dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) {
+  --surface: #14130f;
+  --raised: #241f19;
+  --line: #54442f;
+  --muted: #bdb19a;
+}
+:root[data-theme='day'] dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) {
+  --surface: #f3e9d3;
+  --raised: #fbf5e6;
+  --line: #bda679;
+}
+dialog:is(:has(.brass-dialog), [data-testid='auth-modal'])::backdrop {
+  background: rgb(8 8 10 / 0.72);
+}
+dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) > div {
+  padding: 1.5rem;
+}
+dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) > div > header {
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--brass);
+}
+dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) > div > header h2 {
+  color: var(--accent-text);
+  font-size: 1.5rem;
+}
+.dialog-heading {
+  margin-bottom: 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.room-list,
+.rooms-note {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.room-list {
+  max-height: 26rem;
+  overflow-y: auto;
+}
+.room-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.rooms-note {
+  padding: 1.5rem 1rem;
+  color: var(--muted);
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+button.menu-row:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.menu-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 1.375rem;
+  border: 1px solid var(--muted);
+  border-radius: 1rem;
+}
+.menu-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 160ms ease;
+}
+[aria-checked='true'] > .menu-switch {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+[aria-checked='true'] > .menu-switch::after {
+  background: var(--accent-ink);
+  transform: translateX(1.125rem);
+}
+.menu-choice {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-size: 0.8125rem;
+}
+.menu-choice > span {
+  min-width: 2.75rem;
+  padding: 0.2rem 0.5rem;
+  color: var(--muted);
+  text-align: center;
+}
+.menu-choice > [data-picked='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+/* On a laptop screen the way out has to stay in view without scrolling. */
+@media (max-height: 820px) {
+  .menu-row {
+    min-height: 2.125rem;
+    padding-block: 0;
+  }
+  dialog[data-testid]:has(.menu-leave) > div {
+    padding-block: 1.1rem;
+  }
+  dialog:has(.menu-leave) .brass-dialog {
+    gap: 0.75rem;
+  }
+  dialog:has(.menu-leave) .dialog-heading {
+    margin-bottom: 0.25rem;
+  }
+}
+.btn.menu-leave {
+  border-color: var(--rust);
+  color: var(--danger-text);
+}
+
+/* ---------- Screens between the title and the table ---------- */
+
+.subheader {
+  z-index: 7;
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-height: 3.25rem;
+  padding: 0.25rem 1rem;
+  border-bottom: 2px solid var(--brass);
+}
+.btn.subheader-back {
+  border-color: var(--brass);
+  color: var(--accent-text);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.subheader-tab {
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.subheader-tab:hover {
+  color: var(--ink);
+}
+.subheader-tab[aria-current='page'] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+.subpage {
+  flex: 1 0 auto;
+}
+.subpage-body {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  margin-inline: auto;
+  padding: 1.5rem 1rem;
+}
+
+/* The popover box itself is nothing; only the messages inside it show. */
+.toast-layer {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-map,
+  .title-lights {
+    animation: none;
+  }
+  .title-item,
+  .title-item:is(:hover, :focus-visible, :active) {
+    transform: none;
+    transition: none;
+  }
+}

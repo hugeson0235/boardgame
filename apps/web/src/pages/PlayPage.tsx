@@ -1,7 +1,11 @@
-import { useState } from 'react';
-import { ArrowLeft, Download, Eye, EyeOff, FlaskConical, Lightbulb, LightbulbOff, Pause, Play, Redo2, Trophy, Undo2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  ArrowLeft, Download, Eye, EyeOff, FlaskConical, Hammer, LayoutGrid, Lightbulb, LightbulbOff, MessageSquare, PanelRightClose,
+  PanelRightOpen, Pause, Play, Redo2, ScrollText, SlidersHorizontal, Trophy, Undo2, type LucideIcon,
+} from 'lucide-react';
 import { ROUNDS_PER_ERA, type PlayerCount } from '@boardgame/game-brass-birmingham';
 import { BoardSvg } from '../components/board/BoardSvg';
+import { CardPreview } from '../components/board/CardPreview';
 import { ProgressTrack } from '../components/board/ProgressTrack';
 import { TurnOrderTrack } from '../components/board/TurnOrderTrack';
 import { ActionFlowProvider, useFlow } from '../components/game/ActionFlow';
@@ -20,16 +24,24 @@ import { UndoVoteBanner } from '../components/game/UndoVoteBanner';
 import { ChatPanel } from '../components/ui/ChatPanel';
 import { useT, type StringKey } from '../i18n';
 import { toastError } from '../store/authStore';
+import { useDraftStore } from '../store/draftStore';
 import { useGameStore, type Table } from '../store/gameStore';
 import { useUiStore } from '../store/uiStore';
 
 type Tab = 'action' | 'mat' | 'log' | 'sandbox' | 'chat';
+const TABS: Record<Tab, { label: StringKey; Icon: LucideIcon }> = {
+  action: { label: 'tab.action', Icon: Hammer },
+  mat: { label: 'tab.mat', Icon: LayoutGrid },
+  log: { label: 'tab.log', Icon: ScrollText },
+  sandbox: { label: 'tab.sandbox', Icon: SlidersHorizontal },
+  chat: { label: 'tab.chat', Icon: MessageSquare },
+};
 
 function IconButton({ label, testId, onClick, disabled, children }: {
   label: string; testId: string; onClick(): void; disabled?: boolean; children: React.ReactNode;
 }) {
   return (
-    <button type="button" className="btn btn-quiet btn-icon" aria-label={label} title={label} data-testid={testId} disabled={disabled} onClick={onClick}>
+    <button type="button" className="btn btn-quiet btn-icon !min-h-8 !w-8" aria-label={label} title={label} data-testid={testId} disabled={disabled} onClick={onClick}>
       {children}
     </button>
   );
@@ -59,7 +71,7 @@ function TableBar({ table }: { table: Table }) {
   }
   const canExport = local || state.gameOver || (casual && isPlayer);
   return (
-    <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 border-b border-line bg-surface px-2">
+    <div className="rail z-[6] flex min-h-9 shrink-0 flex-wrap items-center gap-x-3 border-b px-2">
       <IconButton label={t('nav.leaveTable')} testId="btn-leave-table" onClick={leave}><ArrowLeft size={18} /></IconButton>
       <span className="text-muted" data-testid="table-mode">
         {t(`mode.${mode}`)}{room && ` · ${t(room.mode === 'ranked' ? 'setup.ranked' : 'setup.casual')} · ${room.code}`}
@@ -111,8 +123,8 @@ function ConnectionNotice() {
 function BoardArea() {
   const { table, marks, onSlot, onLink, onMerchant } = useFlow();
   return (
-    <div className="relative aspect-[4/3] min-h-0 min-w-0 lg:aspect-auto lg:flex-1">
-      <BoardSvg state={table.state} marks={marks} onSlot={onSlot} onLink={onLink} onMerchant={onMerchant} />
+    <div className="relative aspect-[4/3] min-h-0 min-w-0 lg:aspect-auto lg:flex-1 lg:py-1.5">
+      <BoardSvg state={table.state} marks={marks} onSlot={onSlot} onLink={onLink} onMerchant={onMerchant} overlay={<CardPreview table={table} />} />
       <ResourcePickerPopover />
       <GloucesterDevelopModal />
       <ShortfallModal />
@@ -134,11 +146,22 @@ export function PlayPage({ table }: { table: Table }) {
   ];
   const tab = tabs.includes(selected) ? selected : tabs[0]!;
   const hasNews = tab !== 'chat' && unread > seen;
-  const labels: Record<Tab, StringKey> = { action: 'tab.action', mat: 'tab.mat', log: 'tab.log', sandbox: 'tab.sandbox', chat: 'tab.chat' };
+  const [open, setOpen] = useState(true);
+  const kind = useDraftStore((s) => s.kind);
+  // A draft is confirmed in the drawer, so starting one always brings the drawer back.
+  useEffect(() => {
+    if (kind) setOpen(true);
+  }, [kind]);
+  function show(id: Tab) {
+    setSelected(id);
+    setSeen(unread);
+    setOpen(true);
+  }
+  const drawerLabel = t(open ? 'tab.collapse' : 'tab.expand');
 
   return (
     <ActionFlowProvider table={table} editing={tab === 'sandbox'}>
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden" data-testid="page-play" data-mode={mode}>
+      <main className="tabletop flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden" data-testid="page-play" data-mode={mode}>
         <TableBar table={table} />
         <ConnectionNotice />
         <UndoVoteBanner />
@@ -150,31 +173,44 @@ export function PlayPage({ table }: { table: Table }) {
               <BoardArea />
             </div>
             {mode === 'replay' && <ReplayScrubber />}
-            {mode !== 'spectator' && <HandBar />}
+            {mode !== 'spectator' && <HandBar onOpenMat={() => show('mat')} />}
           </div>
-          <aside className="flex shrink-0 flex-col border-line bg-surface max-lg:border-t lg:min-h-0 lg:w-[21.5rem] lg:border-l">
-            <div role="tablist" className="flex shrink-0 border-b border-line">
-              {tabs.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  data-testid={`tab-${id}`}
-                  className="flex-1 whitespace-nowrap border-b-2 border-transparent px-1 py-2.5 text-sm text-muted aria-selected:border-accent aria-selected:text-ink"
-                  onClick={() => { setSelected(id); setSeen(unread); }}
-                >
-                  {t(labels[id])}{id === 'chat' && hasNews && <span className="ml-1 text-accent-text">({unread - seen})</span>}
-                </button>
-              ))}
+          <aside className={`leather z-[11] flex shrink-0 flex-col max-lg:border-t lg:min-h-0 lg:border-l-2 ${open ? 'lg:w-[23rem]' : 'lg:w-12'}`} data-testid="drawer" data-open={open}>
+            <div className={`flex shrink-0 border-b border-brass/50 ${open ? '' : 'lg:flex-col-reverse lg:border-b-0'}`}>
+              <div role="tablist" className={`flex min-w-0 flex-1 ${open ? '' : 'lg:flex-col'}`}>
+                {tabs.map((id) => {
+                  const { label, Icon } = TABS[id];
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={open && tab === id}
+                      title={open ? undefined : t(label)}
+                      data-testid={`tab-${id}`}
+                      className={`flex-1 whitespace-nowrap border-b-2 border-transparent px-1 py-2 text-sm text-muted hover:text-ink aria-selected:border-accent aria-selected:font-semibold aria-selected:text-ink ${open ? '' : 'lg:flex lg:h-12 lg:flex-none lg:items-center lg:justify-center'}`}
+                      onClick={() => show(id)}
+                    >
+                      {!open && <Icon size={19} aria-hidden className="hidden lg:block" />}
+                      <span className={open ? '' : 'lg:sr-only'}>{t(label)}</span>
+                      {id === 'chat' && hasNews && <span className="ml-1 text-accent-text">({unread - seen})</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              <button type="button" className={`btn btn-quiet btn-icon shrink-0 text-accent-text ${open ? '' : 'lg:h-11 lg:!w-full'}`} aria-label={drawerLabel} title={drawerLabel} aria-expanded={open} data-testid="btn-drawer-toggle" onClick={() => setOpen(!open)}>
+                {open ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
+              </button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto" role="tabpanel">
-              {tab === 'action' && <ActionWizard />}
-              {tab === 'mat' && <PlayerMatPanel key={table.handOwnerId} initialPlayerId={table.handOwnerId ?? table.currentId ?? state.turnOrder[0]!} />}
-              {tab === 'log' && <ActionLog table={table} />}
-              {tab === 'sandbox' && <SandboxEditorPanel table={table} />}
-              {tab === 'chat' && <div className="h-96 lg:h-full"><ChatPanel /></div>}
-            </div>
+            {open && (
+              <div className="min-h-0 flex-1 overflow-y-auto" role="tabpanel">
+                {tab === 'action' && <ActionWizard />}
+                {tab === 'mat' && <PlayerMatPanel key={table.handOwnerId} initialPlayerId={table.handOwnerId ?? table.currentId ?? state.turnOrder[0]!} />}
+                {tab === 'log' && <ActionLog table={table} />}
+                {tab === 'sandbox' && <SandboxEditorPanel table={table} />}
+                {tab === 'chat' && <div className="h-96 lg:h-full"><ChatPanel /></div>}
+              </div>
+            )}
           </aside>
         </div>
       </main>

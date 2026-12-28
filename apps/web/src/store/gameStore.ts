@@ -18,7 +18,7 @@ import { describeAction, inferEvent, type LogEntry } from '../lib/log';
 import {
   BadFileError, buildSnapshots, downloadReplay, loadSession, parseReplayFile, saveSession, type BrassReplay,
 } from '../lib/session';
-import { playCue } from '../lib/sound';
+import { playMoveCues } from '../lib/tabletopAudio';
 import { hintsFor, hydrateView, NO_HINTS } from '../lib/view';
 import { describeError, useAuthStore } from './authStore';
 import { useUiStore } from './uiStore';
@@ -149,9 +149,10 @@ export const useGameStore = create<GameStore>()((set, get) => {
       log = log.filter((entry) => entry.seq <= view.seq);
     } else if (view.reason === 'action' && before && online.state && view.seq === before.seq + 1) {
       const playerId = before.currentPlayerIds[0] ?? '';
-      log = [...log, { seq: view.seq, playerId, event: inferEvent(online.state, state, playerId) }];
+      const event = inferEvent(online.state, state, playerId);
+      log = [...log, { seq: view.seq, playerId, event }];
       const mine = online.you?.role === 'player' && view.currentPlayerIds.includes(online.you.id);
-      playCue(mine && !before.currentPlayerIds.includes(online.you!.id) ? 'turn' : 'place');
+      playMoveCues(online.state, state, event.kind, mine && !before.currentPlayerIds.includes(online.you!.id));
     }
     patchOnline({ game: view, state, log });
     if (view.isGameOver && !before?.isGameOver) set({ scoreboard: 'final' });
@@ -300,7 +301,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
         step: step + 1,
         future: [],
       }, { scoreboard, viewerId: null });
-      playCue(current(next) === playerId ? 'place' : 'turn');
+      playMoveCues(state, next, action.type, !next.gameOver && current(next) !== playerId);
       return { ok: true };
     },
 

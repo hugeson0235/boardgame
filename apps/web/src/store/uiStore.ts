@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 export type Theme = 'night' | 'day';
+export type MatView = 'physical' | 'table';
 export type Route =
   | { view: 'hub' | 'history' | 'leaderboard' | 'play' }
   | { view: 'room-lobby'; roomId: string; spectate: boolean }
@@ -36,6 +37,7 @@ interface UiState {
   soundEnabled: boolean;
   hintsEnabled: boolean;
   hotseatCurtainEnabled: boolean;
+  matView: MatView;
   route: Route;
   toasts: Toast[];
   setLocale(locale: 'ko' | 'en'): void;
@@ -43,6 +45,7 @@ interface UiState {
   toggleSound(): void;
   toggleHints(): void;
   setCurtain(enabled: boolean): void;
+  setMatView(view: MatView): void;
   navigate(route: Route): void;
   toast(text: string, tone?: Toast['tone']): void;
   dismissToast(id: number): void;
@@ -58,6 +61,7 @@ export const useUiStore = create<UiState>()(
       soundEnabled: false,
       hintsEnabled: true,
       hotseatCurtainEnabled: true,
+      matView: 'physical',
       route: parseHash(window.location.hash),
       toasts: [],
       setLocale: (locale) => set({ locale }),
@@ -65,6 +69,7 @@ export const useUiStore = create<UiState>()(
       toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled })),
       toggleHints: () => set((s) => ({ hintsEnabled: !s.hintsEnabled })),
       setCurtain: (hotseatCurtainEnabled) => set({ hotseatCurtainEnabled }),
+      setMatView: (matView) => set({ matView }),
       navigate: (route) => {
         set({ route });
         const hash = toHash(route);
@@ -79,8 +84,8 @@ export const useUiStore = create<UiState>()(
     }),
     {
       name: 'boardgame-ui',
-      partialize: ({ locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled }) =>
-        ({ locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled }),
+      partialize: ({ locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled, matView }) =>
+        ({ locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled, matView }),
     },
   ),
 );

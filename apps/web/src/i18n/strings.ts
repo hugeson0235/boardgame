@@ -167,6 +167,8 @@ export const STRINGS = {
   'mode.replay': ['리플레이', 'Replay'],
   'era.canal': ['운하 시대', 'Canal Era'],
   'era.rail': ['철도 시대', 'Rail Era'],
+  'era.years.canal': ['1770–1830', '1770–1830'],
+  'era.years.rail': ['1830–1870', '1830–1870'],
   'table.round': ['{n} / {m} 라운드', 'Round {n} of {m}'],
   'table.turnOf': ['{name}의 차례', '{name} to act'],
   'table.yourTurn': ['내 차례', 'Your turn'],
@@ -175,6 +177,7 @@ export const STRINGS = {
   'table.gameOver': ['게임 종료', 'Game over'],
   'table.turnOrder': ['차례 순서', 'Turn order'],
   'table.spent': ['이번 라운드 지출', 'Spent this round'],
+  'table.spentShort': ['지출', 'Spent'],
   'table.money': ['돈', 'Money'],
   'table.vp': ['승점', 'VP'],
   'table.income': ['수입', 'Income'],
@@ -205,6 +208,8 @@ export const STRINGS = {
   'tab.log': ['기록', 'Log'],
   'tab.sandbox': ['편집', 'Editor'],
   'tab.chat': ['채팅', 'Chat'],
+  'tab.expand': ['옆 패널 펼치기', 'Open side panel'],
+  'tab.collapse': ['옆 패널 접기', 'Close side panel'],
 
   // Board
   'board.label': ['웨스트미들랜즈 지도', 'West Midlands map'],
@@ -297,6 +302,9 @@ export const STRINGS = {
   'hand.discard': ['버린 카드', 'Discard'],
   'hand.wildLocation': ['만능 지역', 'Wild Location'],
   'hand.wildIndustry': ['만능 산업', 'Wild Industry'],
+  'hand.wildLocationShort': ['만능 지역', 'Wild loc.'],
+  'hand.wildIndustryShort': ['만능 산업', 'Wild ind.'],
+  'hand.openMat': ['실물 개인판', 'Player mat'],
   'hand.location': ['지역', 'Location'],
   'hand.industry': ['산업', 'Industry'],
   'hand.wild': ['만능', 'Wild'],
@@ -312,6 +320,10 @@ export const STRINGS = {
   'mat.places': ['생산', 'Yield'],
   'mat.lv': ['단계', 'Lv'],
   'mat.count': ['수량', 'Qty'],
+  'mat.view': ['개인 보드 보기 방식', 'Player mat view'],
+  'mat.viewPhysical': ['실물 보기', 'Mat'],
+  'mat.viewTable': ['표로 보기', 'Table'],
+  'mat.nextTile': ['다음에 지을 타일', 'Next tile to build'],
 
   // Decisions
   'glo.title': ['글로스터 보너스: 무료 개발', 'Gloucester bonus: free develop'],

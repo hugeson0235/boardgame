@@ -1,6 +1,7 @@
 import { LogOut, Moon, Sun, User as UserIcon, Volume2, VolumeX } from 'lucide-react';
 import { useT, type StringKey } from '../../i18n';
 import { toastError, useAuthStore } from '../../store/authStore';
+import { useGameStore } from '../../store/gameStore';
 import { useUiStore, type Route } from '../../store/uiStore';
 
 const LINKS: { view: 'hub' | 'history' | 'leaderboard'; label: StringKey }[] = [
@@ -14,10 +15,12 @@ export function TopNav() {
   const { theme, toggleTheme, locale, route, navigate, soundEnabled, toggleSound } = useUiStore();
   const { user, guest, changeLocale, logout, requireIdentity } = useAuthStore();
   const identity = user ?? guest;
+  const onlineTable = useGameStore((s) => s.online?.game != null);
+  const atTable = route.view === 'play' || route.view === 'replay' || onlineTable;
   const themeLabel = t(theme === 'night' ? 'nav.toDay' : 'nav.toNight');
   const soundLabel = t(soundEnabled ? 'nav.soundOff' : 'nav.soundOn');
   return (
-    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line bg-surface px-3 sm:px-4">
+    <header className={`rail z-[7] flex shrink-0 items-center gap-1 border-b px-3 sm:px-4 ${atTable ? 'table-tones h-10' : 'h-12'}`}>
       <button
         type="button"
         data-testid="nav-home"
@@ -27,14 +30,14 @@ export function TopNav() {
       >
         BRASS<span className="hidden text-ink sm:inline">{locale === 'ko' ? ' 버밍엄' : ' Birmingham'}</span>
       </button>
-      <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
+      <nav className="flex h-full min-w-0 flex-1 gap-1 overflow-x-auto">
         {LINKS.map(({ view, label }) => (
           <button
             key={view}
             type="button"
             data-testid={`nav-${view}`}
             aria-current={route.view === view ? 'page' : undefined}
-            className="h-12 whitespace-nowrap border-b-2 border-transparent px-2 text-sm text-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink"
+            className="h-full whitespace-nowrap border-b-2 border-transparent px-2 text-sm text-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink"
             onClick={() => navigate({ view } as Route)}
           >
             {t(label)}

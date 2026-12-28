@@ -31,7 +31,7 @@ export function ReplayScrubber() {
   const seek = (to: number) => { setPlaying(false); goToStep(to); };
   const playLabel = t(running ? 'replay.pause' : 'replay.play');
   return (
-    <section className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-line bg-surface px-3 py-2" data-testid="replay-scrubber">
+    <section className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t px-3 py-1.5 rail z-[9]" data-testid="replay-scrubber">
       <div className="flex">
         <button type="button" className="btn btn-quiet btn-icon" aria-label={t('replay.first')} title={t('replay.first')} disabled={step === 0} data-testid="replay-first" onClick={() => seek(0)}><ChevronFirst size={18} /></button>
         <button type="button" className="btn btn-quiet btn-icon" aria-label={t('ui.previous')} title={t('ui.previous')} disabled={step === 0} data-testid="replay-prev" onClick={() => seek(step - 1)}><ChevronLeft size={18} /></button>

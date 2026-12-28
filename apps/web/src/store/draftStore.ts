@@ -7,6 +7,8 @@ interface DraftStore extends Draft {
   sellTileId: string | null;
   /** In the sandbox: what the last board click selected for the editor. */
   editTarget: { slot: string } | { link: LinkId } | null;
+  /** The hand card under the pointer or focus. The board previews where it can be played. */
+  hoveredCardId: string | null;
   reset(): void;
   start(kind: ActionKind): void;
   selectCard(card: Card): void;
@@ -20,12 +22,14 @@ interface DraftStore extends Draft {
   pick(source: string): void;
   unpick(): void;
   setEditTarget(target: DraftStore['editTarget']): void;
+  setHoveredCard(cardId: string | null): void;
 }
 
 export const useDraftStore = create<DraftStore>()((set) => ({
   ...EMPTY_DRAFT,
   sellTileId: null,
   editTarget: null,
+  hoveredCardId: null,
   reset: () => set({ ...EMPTY_DRAFT, sellTileId: null }),
   start: (kind) =>
     set((s) => ({
@@ -61,4 +65,5 @@ export const useDraftStore = create<DraftStore>()((set) => ({
   pick: (source) => set((s) => ({ picks: [...s.picks, source] })),
   unpick: () => set((s) => ({ picks: s.picks.slice(0, -1) })),
   setEditTarget: (editTarget) => set({ editTarget }),
+  setHoveredCard: (hoveredCardId) => set({ hoveredCardId }),
 }));

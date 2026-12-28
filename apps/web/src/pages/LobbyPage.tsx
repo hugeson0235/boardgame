@@ -3,11 +3,12 @@ import { BRASS_BIRMINGHAM_METADATA } from '@boardgame/game-brass-birmingham';
 import { Eye, Play, RefreshCw, RotateCcw } from 'lucide-react';
 import { api } from '../api/client';
 import type { GameMetadata, RoomMode, RoomView } from '../api/types';
+import { Medallion, portraitUrl } from '../components/ui/PlayerChip';
 import { ImportButton } from '../components/ui/ImportButton';
 import { SeatPicker } from '../components/ui/SeatPicker';
 import { Segmented } from '../components/ui/Segmented';
 import { useLocale, useT } from '../i18n';
-import { COLOR_IDS } from '../lib/colors';
+import { COLOR_IDS, playerColor } from '../lib/colors';
 import { loadSession } from '../lib/session';
 import { useAsync } from '../lib/useAsync';
 import { toastError, useAuthStore } from '../store/authStore';
@@ -30,22 +31,33 @@ function useCountOptions() {
   return COUNTS.map((n) => ({ value: n, label: t('ui.players', { n }) }));
 }
 
-/** Canal-side works under gaslight, in theme colors. */
+const FAN = [
+  { x: 74, angle: -14 }, { x: 214, angle: 14 }, { x: 144, angle: 0 },
+];
+const FACES = [
+  { id: 'arkwright', color: 'red', x: 58, y: 118 }, { id: 'tinsley', color: 'yellow', x: 116, y: 136 },
+  { id: 'watt', color: 'purple', x: 174, y: 136 }, { id: 'coade', color: 'white', x: 232, y: 118 },
+];
+
+/** Three card backs fanned behind four of the industrialists. */
 function GameArt() {
   return (
-    <svg viewBox="0 0 240 120" className="h-full w-full" preserveAspectRatio="xMidYMax slice" aria-hidden>
-      <rect width="240" height="120" fill="var(--land-high)" />
-      <circle cx="186" cy="34" r="15" fill="var(--accent)" opacity="0.85" />
-      <path d="M0 78 40 60l38 14 44-24 46 22 72-20v68H0z" fill="var(--contour)" />
-      <g fill="var(--plate)" stroke="var(--brass)" strokeWidth="1.5">
-        <path d="M22 96V34h9v62M46 96V46h8v50" />
-        <path d="M14 96V70l18 10V70l18 10V70l18 10v16z" />
-        <path d="M104 96V58q0-14 14-14t14 14v38M132 96V64h34v32" />
-      </g>
-      <g fill="var(--accent)"><path d="M22 86h5v6h-5zM36 86h5v6h-5zM50 86h5v6h-5zM140 72h5v7h-5zM152 72h5v7h-5zM115 74h6v9h-6z" /></g>
-      <path d="M0 96h240v24H0z" fill="var(--river)" />
-      <path d="M176 100h44l-6 8h-32z" fill="var(--rust)" />
-      <path d="M8 104h40M70 110h52M136 104h26" stroke="var(--route-canal)" strokeWidth="1.5" />
+    <svg viewBox="0 0 290 168" className="h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden>
+      <defs><clipPath id="face"><circle r="25" /></clipPath></defs>
+      {FAN.map(({ x, angle }) => (
+        <g key={x} transform={`translate(${x} 82) rotate(${angle})`}>
+          <rect x="-48" y="-62" width="99" height="132" rx="6" fill="#000" opacity="0.45" />
+          <image href="/assets/card-back.webp" x="-49.5" y="-66" width="99" height="132" />
+        </g>
+      ))}
+      {FACES.map(({ id, color, x, y }) => (
+        <g key={id} transform={`translate(${x} ${y})`}>
+          <circle cy="2" r="30" fill="#000" opacity="0.4" />
+          <circle r="29.5" fill="var(--brass-hi)" stroke="var(--brass-lo)" strokeWidth="1.5" />
+          <circle r="26.8" fill={playerColor(color)} />
+          <image href={portraitUrl(id)} x="-25" y="-25" width="50" height="50" clipPath="url(#face)" />
+        </g>
+      ))}
     </svg>
   );
 }
@@ -64,19 +76,19 @@ function GameCatalog() {
           type="button"
           aria-pressed={game.id === selected}
           data-testid={`game-card-${game.id}`}
-          className="panel grid overflow-hidden text-left aria-pressed:border-brass sm:grid-cols-[15rem_1fr]"
+          className="showcase panel grid overflow-hidden text-left aria-pressed:border-brass sm:h-44 sm:grid-cols-[1fr_19rem]"
           onClick={() => setSelected(game.id)}
         >
-          <span className="block h-24 sm:h-auto"><GameArt /></span>
-          <span className="block p-4">
-            <span className="display block text-xl">{game.name[locale]}</span>
-            <span className="mt-0.5 block text-muted">{game.subtitle[locale]}</span>
+          <span className="block self-center p-5">
+            <span className="display block text-2xl lg:text-3xl">{game.name[locale]}</span>
+            <span className="mt-1 block">{game.subtitle[locale]}</span>
             <span className="mt-2 block text-sm">
               {t('hub.playerRange', { a: game.minPlayers, b: game.maxPlayers })}
-              <span className="mx-2 text-muted">·</span>
+              <span className="mx-2">·</span>
               {t('hub.minutes', { a: game.estimatedMinutes[0], b: game.estimatedMinutes[1] })}
             </span>
           </span>
+          <span className="block h-36 min-h-0 py-1 sm:h-full"><GameArt /></span>
         </button>
       ))}
     </section>
@@ -133,7 +145,8 @@ function HotseatPanel() {
       </div>
       <ol className="my-4 space-y-2">
         {active.map((seat, i) => (
-          <li key={i} className="grid items-center gap-2 border-t border-line pt-2 md:grid-cols-[1fr_1.4fr]">
+          <li key={i} className="grid items-center gap-2 border-t border-line pt-2 grid-cols-[auto_1fr] md:grid-cols-[auto_1fr_1.5fr]">
+            <Medallion color={seat.color} name={seat.name || String(i + 1)} characterId={seat.characterId} size={40} />
             <input
               className="field"
               value={seat.name}
@@ -143,7 +156,7 @@ function HotseatPanel() {
               data-testid={`hotseat-name-${i}`}
               onChange={(e) => change(i, { name: e.target.value })}
             />
-            <SeatPicker
+            <div className="col-span-full md:col-span-1"><SeatPicker
               color={seat.color}
               characterId={seat.characterId}
               takenColors={[]}
@@ -151,7 +164,7 @@ function HotseatPanel() {
               testId={`hotseat-seat-${i}`}
               onColor={(color) => change(i, { color })}
               onCharacter={(characterId) => change(i, { characterId })}
-            />
+            /></div>
           </li>
         ))}
       </ol>

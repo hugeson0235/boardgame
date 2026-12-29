@@ -89,19 +89,22 @@ export function ProgressTrack({ state }: { state: BrassState }) {
   const [open, setOpen] = useState(false);
   const label = `${t('table.progress')}: ${t(open ? 'table.collapse' : 'table.expand')}`;
   return (
-    <section className="hud-glass pointer-events-auto relative flex items-center gap-1 rounded-full py-0.5 pr-1 pl-4" data-testid="progress-track" data-expanded={open}>
-      <div className="shrink-0 text-right text-[11px] leading-[0.95rem] text-muted">
-        <div>{t('table.vp')} ⬢</div><div>{t('table.income')} ●</div>
-      </div>
-      <div className="min-w-0 flex-1"><Compact players={state.players} /></div>
-      <button type="button" className="btn btn-quiet btn-sm btn-icon" aria-label={label} title={label} aria-expanded={open} data-testid="progress-toggle" onClick={() => setOpen(!open)}>
-        {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-      </button>
+    <>
+      <section className="hud-glass progress-ribbon pointer-events-auto flex items-center gap-1" data-testid="progress-track" data-expanded={open}>
+        <div className="shrink-0 text-right text-[11px] leading-[0.875rem] text-muted">
+          <div>{t('table.vp')} ⬢</div><div>{t('table.income')} ●</div>
+        </div>
+        <div className="min-w-0 flex-1"><Compact players={state.players} /></div>
+        <button type="button" className="brass-tool" aria-label={label} title={label} aria-expanded={open}
+          aria-controls={open ? 'progress-panel' : undefined} data-testid="progress-toggle" onClick={() => setOpen(!open)}>
+          {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </button>
+      </section>
       {open && (
-        <div className="hud-glass progress-panel absolute top-full left-1/2 z-30 mt-2 -translate-x-1/2 overflow-x-auto rounded-lg p-2 shadow-2xl">
+        <div id="progress-panel" className="hud-glass progress-panel pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 overflow-x-auto rounded-lg p-2 shadow-2xl">
           <div className="min-w-[54rem]"><Expanded players={state.players} /></div>
         </div>
       )}
-    </section>
+    </>
   );
 }

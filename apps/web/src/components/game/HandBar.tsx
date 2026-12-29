@@ -1,5 +1,6 @@
 import { memo, type CSSProperties, type ReactNode } from 'react';
-import { Layers, LayoutGrid } from 'lucide-react';
+import { LINK_LIMIT } from '@boardgame/game-brass-birmingham';
+import { Layers, LayoutGrid, Route } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useT, type StringKey } from '../../i18n';
 import { ACTION_KINDS, type ActionKind } from '../../lib/draft';
@@ -108,6 +109,7 @@ export function HandBar({ onOpenMat }: { onOpenMat(): void }) {
   const setViewer = useGameStore((s) => s.setViewer);
   const { state, handOwnerId, handVisible, mode } = table;
   const owner = state.players.find((p) => p.id === handOwnerId);
+  const links = LINK_LIMIT - state.links.filter((link) => link.ownerId === handOwnerId).length;
   const unhover = () => setHoveredCard(null);
   return (
     <section
@@ -117,15 +119,22 @@ export function HandBar({ onOpenMat }: { onOpenMat(): void }) {
       aria-label={owner && t('hand.title', { name: owner.displayName })}
     >
       <div className="pile-bank pointer-events-auto z-20 min-w-0">
-        <div className="mb-2 flex min-w-0 items-center justify-center text-xs">
-          {mode === 'sandbox' || mode === 'replay' ? (
-            <label className="flex min-w-0 items-center gap-1.5">
+        <div className="mat-bank">
+          <button type="button" className="brass-seal brass-gold mat-plaque" title={`${t('hand.openMat')} (M)`}
+            aria-keyshortcuts="M" aria-haspopup="dialog" data-testid="btn-open-mat" onClick={onOpenMat}>
+            <LayoutGrid size={18} aria-hidden />{t('hand.openMat')}<kbd>M</kbd>
+            <span className="link-badge" title={t('table.linksLeft', { n: links })} aria-label={t('table.linksLeft', { n: links })}>
+              <Route size={14} aria-hidden />{links}
+            </span>
+          </button>
+          {(mode === 'sandbox' || mode === 'replay') && (
+            <label className="flex min-w-0 items-center justify-center gap-1.5 text-xs">
               <span className="shrink-0">{t('replay.viewing')}</span>
               <select className="field !min-h-6 !w-auto min-w-0 !px-1 !py-0 text-[13px]" value={handOwnerId ?? ''} data-testid="hand-viewer" onChange={(e) => setViewer(e.target.value)}>
                 {state.players.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
               </select>
             </label>
-          ) : owner && <span className="truncate">{t('hand.title', { name: owner.displayName })}</span>}
+          )}
         </div>
         <Piles />
       </div>
@@ -161,12 +170,11 @@ export function HandBar({ onOpenMat }: { onOpenMat(): void }) {
           </span>
         ))}
       </div>
-      <div className="seal-grid pointer-events-auto z-20 grid grid-cols-4 gap-1">
-        {mode !== 'replay' && <ActionButtons />}
-        <button type="button" className={`brass-seal brass-gold ${mode === 'replay' ? 'col-span-full' : ''}`} title={`${t('hand.openMat')} (M)`} aria-keyshortcuts="M" data-testid="btn-open-mat" onClick={onOpenMat}>
-          <LayoutGrid size={18} aria-hidden />{t('hand.openMat')}
-        </button>
-      </div>
+      {mode !== 'replay' && (
+        <div className="seal-grid pointer-events-auto z-20 grid gap-1">
+          <ActionButtons />
+        </div>
+      )}
       {drag && <DragCardOverlay drag={drag} />}
     </section>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   ArrowLeft, Download, Eye, EyeOff, FlaskConical, LayoutGrid, Lightbulb, LightbulbOff, Menu, MessageSquare,
   PanelRightClose, PanelRightOpen, Pause, Play, Redo2, ScrollText, Ship, SlidersHorizontal, TrainFront,
@@ -7,6 +7,9 @@ import {
 import { ROUNDS_PER_ERA, type BrassState, type PlayerCount } from '@boardgame/game-brass-birmingham';
 import { BoardSvg } from '../components/board/BoardSvg';
 import { CardPreview } from '../components/board/CardPreview';
+import { LegendPopover } from '../components/board/LegendPopover';
+import { MarketDock } from '../components/board/MarketDock';
+import type { CameraHandle } from '../components/board/usePanZoom';
 import { ProgressTrack } from '../components/board/ProgressTrack';
 import { TurnOrderTrack } from '../components/board/TurnOrderTrack';
 import { ActionFlowProvider, useFlow } from '../components/game/ActionFlow';
@@ -32,6 +35,9 @@ import { useGameStore, type Table, type TableMode } from '../store/gameStore';
 import { useUiStore } from '../store/uiStore';
 
 export interface PlayPageSlots {
+  renderNetworkOverlay?: (ctx: { state: BrassState; playerId: string | null }) => ReactNode;
+  renderTurnPlayback?: (ctx: { table: Table; curtained: boolean; panTo: (point: { x: number; y: number }) => void }) => ReactNode;
+  renderTacticalButtons?: (ctx: { table: Table }) => ReactNode;
   renderAmbient?: (ctx: { state: BrassState; svgRef: RefObject<SVGSVGElement | null> }) => ReactNode;
   renderEffects?: (ctx: {
     state: BrassState; positionKey: string; mode: TableMode; svgRef: RefObject<SVGSVGElement | null>; suppress: boolean;
@@ -69,31 +75,32 @@ function TableCrest({ table }: { table: Table }) {
   const mine = mode === 'online' && current?.id === online?.you?.id;
   const left = state.actionsRemaining;
   const Era = state.era === 'canal' ? Ship : TrainFront;
+  const turn = state.gameOver ? t('table.gameOver') : current
+    ? `${mine ? t('table.yourTurn') : t('table.turnOf', { name: current.displayName })} · ${left === 1 ? t('table.actionLeft') : t('table.actionsLeft', { n: left })}`
+    : '';
   return (
-    <header className="hud-glass table-crest pointer-events-auto z-20 min-w-0 rounded-xl">
-      <div className="flex items-center gap-2">
-        <span className="barrel-seal hidden size-8 shrink-0 items-center justify-center rounded-full sm:flex"><Era size={19} aria-hidden /></span>
-        <div className="min-w-0">
-          <div className="text-[11px] font-medium text-muted" data-testid="table-mode">
-            {t(`mode.${mode}`)}{room && ` · ${t(room.mode === 'ranked' ? 'setup.ranked' : 'setup.casual')} · ${room.code}`}
-          </div>
-          <div className="display text-[13px]" data-testid="table-round">
+    <header className="hud-glass table-crest pointer-events-auto flex items-center gap-2 whitespace-nowrap">
+      <span className="barrel-seal flex size-7 shrink-0 items-center justify-center"><Era size={17} aria-hidden /></span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <div className="display shrink-0" data-testid="table-round">
             {t(`era.${state.era}`)} · {t('table.round', { n: state.round, m: ROUNDS_PER_ERA[state.players.length as PlayerCount] })}
           </div>
+          <div className="truncate text-[11px] text-muted" data-testid="table-mode">
+            {t(`mode.${mode}`)}{room && ` · ${t(room.mode === 'ranked' ? 'setup.ranked' : 'setup.casual')} · ${room.code}`}
+          </div>
+        </div>
+        <div className="flex justify-between gap-1 text-xs">
+          <div className="truncate font-semibold text-accent-text" data-testid="table-turn" aria-live="polite" title={turn}>{turn}</div>
+          {room && room.spectatorCount > 0 && <span className="shrink-0 text-muted">{t('room.spectators', { n: room.spectatorCount })}</span>}
         </div>
       </div>
-      <div className="mt-1 border-t border-brass/35 pt-1 text-xs font-semibold text-accent-text" data-testid="table-turn" aria-live="polite">
-        {state.gameOver ? t('table.gameOver') : current && (
-          <>{mine ? t('table.yourTurn') : t('table.turnOf', { name: current.displayName })} · {left === 1 ? t('table.actionLeft') : t('table.actionsLeft', { n: left })}</>
-        )}
-      </div>
-      {room && room.spectatorCount > 0 && <span className="text-xs text-muted">{t('room.spectators', { n: room.spectatorCount })}</span>}
     </header>
   );
 }
 
-function TableTools({ table, drawerOpen, onToggleDrawer, onMenu, onMat, newMessages }: {
-  table: Table; drawerOpen: boolean; onToggleDrawer(): void; onMenu(): void; onMat(): void; newMessages: number;
+function TableTools({ table, drawerOpen, onToggleDrawer, onMenu, onMat, newMessages, tacticalButtons }: {
+  table: Table; drawerOpen: boolean; onToggleDrawer(): void; onMenu(): void; onMat(): void; newMessages: number; tacticalButtons?: ReactNode;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -111,7 +118,8 @@ function TableTools({ table, drawerOpen, onToggleDrawer, onMenu, onMat, newMessa
   }
 
   return (
-    <div className="hud-glass table-tools pointer-events-auto z-20 flex flex-wrap justify-end self-start rounded-xl p-1">
+    <div className="hud-glass table-tools pointer-events-auto relative flex items-center justify-end rounded-full p-1">
+      {tacticalButtons}
       {state.gameOver && <IconButton label={t('score.show')} testId="btn-show-score" onClick={() => store.showScoreboard('final')}><Trophy size={17} /></IconButton>}
       {local && mode !== 'replay' && (
         <>
@@ -131,6 +139,7 @@ function TableTools({ table, drawerOpen, onToggleDrawer, onMenu, onMat, newMessa
         <IconButton label={t(hintsEnabled ? 'table.hintsOff' : 'table.hintsOn')} testId="btn-toggle-hints" onClick={toggleHints}>{hintsEnabled ? <Lightbulb size={17} /> : <LightbulbOff size={17} />}</IconButton>
       )}
       <IconButton label={`${t('hand.openMat')} (M)`} testId="btn-open-mat-modal" shortcut="M" onClick={onMat}><LayoutGrid size={17} /></IconButton>
+      <LegendPopover />
       <IconButton label={drawerLabel} testId="btn-drawer-toggle" expanded={drawerOpen} onClick={onToggleDrawer}>
         {drawerOpen ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
         {newMessages > 0 && <span className="barrel-seal absolute -top-1 -right-1 rounded-full px-1 text-xs">{newMessages}</span>}
@@ -174,20 +183,27 @@ function ConnectionNotice() {
   return text && <p role="status" className="hud-glass rounded-lg px-4 py-1.5 text-center text-danger-text" data-testid="connection-notice">{text}</p>;
 }
 
-function BoardArea({ svgRef }: { svgRef: RefObject<SVGSVGElement | null> }) {
+function BoardArea({ svgRef, cameraRef, networkOverlay }: {
+  svgRef: RefObject<SVGSVGElement | null>; cameraRef: RefObject<CameraHandle | null>; networkOverlay?: ReactNode;
+}) {
   const { table, marks, onSlot, onLink, onMerchant } = useFlow();
   return (
-    <div className="board-stage relative z-0 min-h-0 min-w-0 lg:absolute lg:inset-0">
-      <BoardSvg fullBleed svgRef={svgRef} state={table.state} marks={marks} onSlot={onSlot} onLink={onLink}
+    <div className="board-stage absolute inset-0">
+      <BoardSvg fullBleed svgRef={svgRef} cameraRef={cameraRef} networkOverlay={networkOverlay}
+        state={table.state} marks={marks} onSlot={onSlot} onLink={onLink}
         onMerchant={onMerchant} overlay={<CardPreview table={table} />} />
     </div>
   );
 }
 
-export function PlayPage({ table, renderGameMenu, renderAmbient, renderEffects, renderBanner }: { table: Table } & PlayPageSlots) {
+export function PlayPage({
+  table, renderGameMenu, renderAmbient, renderEffects, renderBanner, renderNetworkOverlay, renderTurnPlayback, renderTacticalButtons,
+}: { table: Table } & PlayPageSlots) {
   const t = useT();
   const { mode, state, positionKey } = table;
   const svgRef = useRef<SVGSVGElement>(null);
+  const cameraRef = useRef<CameraHandle>(null);
+  const panTo = useCallback((point: { x: number; y: number }) => cameraRef.current?.panTo(point), []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [open, setOpen] = useState(mode === 'sandbox' || mode === 'replay');
   const [tab, setTab] = useState<Tab>(mode === 'replay' ? 'log' : 'mat');
@@ -261,26 +277,32 @@ export function PlayPage({ table, renderGameMenu, renderAmbient, renderEffects, 
 
   return (
     <ActionFlowProvider table={table} editing={editing}>
-      <main className="tabletop relative h-dvh w-screen overflow-hidden select-none" data-testid="page-play" data-mode={mode} inert={curtained}>
-        <BoardArea svgRef={svgRef} />
+      <main className="tabletop-world relative h-dvh w-screen overflow-hidden select-none" data-testid="page-play" data-mode={mode} inert={curtained}>
+        <BoardArea svgRef={svgRef} cameraRef={cameraRef}
+          networkOverlay={renderNetworkOverlay?.({ state, playerId: table.handOwnerId ?? table.currentId })} />
         {renderAmbient?.({ state, svgRef })}
-        <div className="table-players pointer-events-none z-20 lg:absolute lg:top-3 lg:left-3">
-          <TableCrest table={table} />
+        <div className="table-head pointer-events-none absolute z-20">
           <TurnOrderTrack state={state} currentId={table.currentId} onInspectPlayer={inspect} />
+          <div className="table-progress min-w-0">
+            <TableCrest table={table} />
+            <ProgressTrack state={state} />
+            <div className="table-notices">
+              <ConnectionNotice />
+              <UndoVoteBanner />
+              {renderTurnPlayback?.({ table, curtained, panTo })}
+            </div>
+          </div>
+          <TableTools table={table} drawerOpen={open} onToggleDrawer={() => open ? setOpen(false) : show(tab)}
+            onMenu={() => setMenuOpen(true)} onMat={() => inspect()} newMessages={newMessages}
+            tacticalButtons={renderTacticalButtons?.({ table })} />
         </div>
-        <TableTools table={table} drawerOpen={open} onToggleDrawer={() => open ? setOpen(false) : show(tab)}
-          onMenu={() => setMenuOpen(true)} onMat={() => inspect()} newMessages={newMessages} />
-        <div className="table-progress pointer-events-none z-20 lg:absolute lg:top-3 lg:left-1/2 lg:-translate-x-1/2">
-          <ProgressTrack state={state} />
-          <ConnectionNotice />
-          <UndoVoteBanner />
-        </div>
+        <MarketDock coal={state.coalMarket} iron={state.ironMarket} drawerOpen={open} />
         <div className="table-decisions pointer-events-none absolute z-20">
           <ResourcePickerPopover />
           <GloucesterDevelopModal />
           <ShortfallModal />
         </div>
-        <aside className="leather reference-drawer z-30 flex flex-col rounded-lg border border-brass lg:absolute lg:top-14 lg:right-3 lg:w-[23.5rem]"
+        <aside className="leather reference-drawer absolute z-30 flex flex-col rounded-lg border border-brass"
           data-testid="drawer" data-open={open} inert={!open} aria-hidden={!open}>
           {open && (
             <>
@@ -309,9 +331,9 @@ export function PlayPage({ table, renderGameMenu, renderAmbient, renderEffects, 
             </>
           )}
         </aside>
-        <div className="table-commands pointer-events-none z-20 lg:absolute">
+        <div className="table-commands pointer-events-none absolute z-20">
           {mode === 'replay' && <ReplayScrubber />}
-          <ActionWizard />
+          {drafting && <ActionWizard />}
         </div>
         {mode !== 'spectator' && <HandBar onOpenMat={() => inspect()} />}
         {renderEffects?.({ state, positionKey, mode, svgRef, suppress: editing || curtained })}

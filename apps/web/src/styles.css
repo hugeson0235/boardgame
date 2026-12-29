@@ -18,6 +18,7 @@
   --danger-text: #f0926f;
   --canal: #3e7898;
   --good: #8fbf8a;
+  --world: #0e1318;
   --land: #171c22;
   --land-high: #1d232b;
   --contour: #2a323c;
@@ -63,6 +64,7 @@
   --danger-text: #96341f;
   --canal: #2a5d7c;
   --good: #35682f;
+  --world: #e5dbc3;
   --land: #e6dcc6;
   --land-high: #ede5d2;
   --contour: #d3c6a9;
@@ -228,13 +230,13 @@ dialog::backdrop {
     var(--wood-grain),
     linear-gradient(170deg, var(--table-top), var(--table-deep));
 }
-:root[data-theme='night'] :is(.tabletop, .table-tones) {
+:root[data-theme='night'] :is(.tabletop, .tabletop-world, .table-tones) {
   --surface: #1e1813;
   --raised: #2d241b;
   --line: #54442f;
   --muted: #bdb19a;
 }
-:root[data-theme='day'] :is(.tabletop, .table-tones) {
+:root[data-theme='day'] :is(.tabletop, .tabletop-world, .table-tones) {
   --surface: #f3e9d3;
   --raised: #fbf5e6;
   --line: #bda679;
@@ -380,32 +382,35 @@ dialog::backdrop {
   }
 }
 
-/* The painting stays in board coordinates. These insets describe only the initial camera. */
-main.tabletop {
-  --card-h: clamp(7.3rem, 16dvh, 9rem);
+/* Only the overview fits between controls. The root SVG always fills the world. */
+.tabletop-world, .board-svg {
+  background-color: var(--world);
+}
+.tabletop-world {
+  --edge: 0.75rem;
+  --hud-top: max(var(--edge), env(safe-area-inset-top));
+  --safe-top: calc(var(--hud-top) + 5.5rem);
+  --safe-bottom: calc(var(--dock-h) + 3.75rem);
+  --card-h: clamp(7.25rem, 16dvh, 9rem);
   --card-w: clamp(5.25rem, 11.6dvh, 6.55rem);
   --dock-h: calc(var(--card-h) + 1.65rem);
   --drawer-space: 0px;
+  --market-w: 5.5rem;
   --hud-ease: cubic-bezier(0.22, 1, 0.36, 1);
   isolation: isolate;
 }
-.board-home {
-  /* Below the map there is always room for the command bar or the drop zones. */
-  inset: 3.5rem 14.75rem calc(var(--dock-h) + 3.75rem);
-  transition: inset 240ms var(--hud-ease);
+.tabletop-world[data-mode='spectator'] {
+  --dock-h: 0rem;
 }
-/* Review modes open with the drawer showing, and center the board again once it is put away.
-   In play the drawer only ever covers the board. */
-@media (width >= 64rem) {
-  :is([data-mode='sandbox'], [data-mode='replay']):has(.reference-drawer[data-open='true']) .board-home {
-    right: 25rem;
-  }
-  [data-mode='replay'] .board-home {
-    bottom: calc(var(--dock-h) + 5.375rem);
-  }
-  :is([data-mode='sandbox'], [data-mode='replay']):has(.reference-drawer[data-open='true']) .table-progress {
-    margin-left: clamp(-4rem, 44rem - 50vw, 0rem);
-  }
+.tabletop-world[data-mode='replay'] {
+  --safe-bottom: calc(var(--dock-h) + 6rem);
+}
+.tabletop-world:has(.reference-drawer[data-open='true']) {
+  --drawer-space: 24.25rem;
+}
+.tabletop-world .board-safe {
+  inset: min(var(--safe-top), 30dvh) calc(var(--drawer-space) + var(--market-w) + 1.5rem)
+    min(var(--safe-bottom), 48dvh) calc(var(--market-w) + 1.5rem);
 }
 .board-far .place-subname {
   display: none;
@@ -417,13 +422,10 @@ main.tabletop {
 .board-far .place-name:lang(ko) {
   font-family: var(--font-sans);
 }
-[data-mode='spectator'] .board-home {
-  bottom: 1.5rem;
-}
 .board-svg:focus-visible {
   outline-offset: -3px;
 }
-.board-svg:active {
+.board-svg:active [role='button'] {
   cursor: grabbing;
 }
 .board-svg .drop-ring {
@@ -458,55 +460,83 @@ main.tabletop {
     inset 0 6px 14px rgb(255 222 151 / 0.04), 0 3px 0 #110e0a, 0 7px 17px #0007;
   backdrop-filter: blur(12px);
 }
-.table-players {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  width: 13.5rem;
-  bottom: var(--dock-h);
-}
-.table-crest {
-  padding: 0.6rem 0.75rem;
-}
-.table-crest .display {
-  font-size: 0.75rem;
-  letter-spacing: -0.015em;
+/* Three independent clusters leave the map draggable even between badges. */
+.table-head {
+  inset: var(--hud-top) var(--edge) auto;
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) clamp(20rem, 25vw, 26rem) minmax(max-content, 1fr);
+  gap: 0.5rem;
+  align-items: start;
 }
 .turn-track {
-  color: #ffe8b5;
-  text-shadow: 0 1px 3px #140d06;
+  gap: 0.375rem;
+  width: fit-content;
+  max-width: 100%;
 }
-.turn-track h2::before, .turn-track h2::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #c69a54);
+.turn-player {
+  width: clamp(10.5rem, 13.5vw, 11.5rem);
+  padding: 0.5rem 0.625rem;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+  background:
+    linear-gradient(125deg, #ad713425 0 27%, transparent 43%),
+    linear-gradient(160deg, #30271fee, #121417f5 72%);
+  transition: transform 160ms var(--hud-ease), border-color 160ms ease-out;
 }
-.turn-track h2::after {
-  transform: scaleX(-1);
+.turn-player[aria-current='true'] {
+  border-color: #ffdf94;
+  box-shadow: inset 0 0 0 2px #50340b, inset 0 0 0 3px #e4b052, inset 0 0 20px #db922a40,
+    0 0 14px #efaa4d70, 0 5px 12px #0008;
 }
-.turn-track h2 button {
-  background: #211c17;
-  color: #f0cf8a;
-  border-color: #a67e43;
+.turn-player:is(:hover, :focus-within) {
+  transform: translateY(2px);
+  border-color: #ffe1a1;
 }
-.oak-barrel {
-  transition: filter 160ms ease-out, transform 200ms var(--hud-ease);
+.turn-player header {
+  color: #ffe1a1;
+  font-size: 0.875rem;
+  line-height: 1.125rem;
 }
-.oak-barrel:has(button):is(:hover, :focus-within) {
-  filter: drop-shadow(0 0 7px #f6be65);
-  transform: translateX(3px);
+.turn-player dl {
+  font-size: 0.75rem;
+  line-height: 1.0625rem;
 }
-.oak-barrel dl svg {
-  min-width: 0;
-  flex-shrink: 1;
+.turn-player dl > div:nth-child(even) {
+  justify-self: end;
+}
+.turn-player dl > div:first-child {
+  color: var(--accent-text);
+}
+.turn-track[data-players='3'] .turn-player {
+  width: clamp(9.625rem, 12vw, 10.875rem);
+}
+.turn-track[data-players='4'] .turn-player {
+  width: clamp(8.875rem, 11.1vw, 9.625rem);
+}
+.turn-track:not([data-players='2']) .turn-player {
+  gap: 0.25rem;
+  padding-inline: 0.375rem 0.5rem;
+}
+.turn-track[data-players='4'] dl {
+  font-size: 0.6875rem;
+  letter-spacing: -0.015em;
+}
+.table-crest {
+  border-radius: 0.875rem 0.875rem 0 0;
+  border-bottom: none;
+  padding: 0.3125rem 0.75rem 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.0625rem;
+}
+.progress-ribbon {
+  padding-inline: 0.875rem 0.25rem;
+  border-radius: 0 0 1rem 1rem;
+  border-top-color: #7a5d35;
 }
 .table-tools {
-  position: absolute;
-  top: 0.6rem;
-  right: 0.75rem;
+  justify-self: end;
 }
-.brass-tool, .board-zoom button, .table-progress .btn {
+.brass-tool {
   display: inline-grid;
   place-items: center;
   position: relative;
@@ -519,8 +549,10 @@ main.tabletop {
   padding: 0;
   transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
 }
-.brass-tool:not(:disabled):is(:hover, [aria-expanded='true']),
-.board-zoom button:hover, .table-progress .btn:hover {
+.table-tools .brass-tool {
+  width: clamp(1.875rem, 2.5vw, 2.25rem);
+}
+.brass-tool:not(:disabled):is(:hover, [aria-expanded='true'], [aria-pressed='true']) {
   background-color: #d9a85030;
   border-color: #dcaf61;
   color: #fff2cd;
@@ -534,23 +566,29 @@ main.tabletop {
   background: radial-gradient(ellipse at 50% 0, #634723, #211914);
   margin-left: 3px;
 }
-.table-progress {
-  width: min(45rem, calc(100% - 34rem));
-}
-.table-progress:has([data-expanded='true']) {
+.table-head:has([aria-expanded='true']:is([data-testid='btn-legend'], [data-testid='progress-toggle'])) {
   z-index: 31;
 }
+.progress-panel, .table-notices {
+  top: calc(var(--safe-top) - var(--hud-top));
+}
 .progress-panel {
-  width: min(76rem, calc(100vw - 2rem));
+  width: min(76rem, 100%);
   background-color: #181818;
 }
-.table-progress > :is([role='status'], [role='alert']) {
+.table-notices {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  width: min(40rem, 100%);
+}
+.table-notices > * {
   pointer-events: auto;
-  margin-top: 0.625rem;
   border-radius: 0.5rem;
+  margin-bottom: 0.375rem;
 }
 .table-decisions {
-  inset: 3.5rem var(--drawer-space) auto 0;
+  inset: var(--safe-top) var(--drawer-space) auto 0;
 }
 .table-decisions [role='dialog'] {
   pointer-events: auto;
@@ -558,7 +596,10 @@ main.tabletop {
   max-height: min(50dvh, 24rem);
 }
 .reference-drawer {
-  bottom: calc(var(--dock-h) + 3rem);
+  top: var(--safe-top);
+  right: var(--edge);
+  bottom: calc(var(--dock-h) + 3.5rem);
+  width: min(23.5rem, 100vw - 2 * var(--edge));
   overflow: hidden;
   border: 1px solid var(--brass);
   box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px var(--brass-lo), -6px 10px 28px #0008;
@@ -573,34 +614,33 @@ main.tabletop {
     opacity: 0;
   }
 }
-main.tabletop:has(.reference-drawer[data-open='true']) {
-  --drawer-space: 25rem;
-}
-main.tabletop:has(.reference-drawer[data-open='true']) .command-bar {
-  max-width: 100%;
-}
 .reference-drawer .brass-tool {
   color: var(--accent-text);
 }
-.board-zoom {
-  bottom: max(8.75rem, var(--dock-h));
+.tabletop-world .board-zoom {
+  bottom: calc(var(--dock-h) + 0.5rem);
+  right: var(--edge);
+}
+.camera-preset {
+  width: auto;
+  display: inline-flex;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 2rem;
+  padding-inline: 0.625rem;
+  font-weight: 600;
+  font-size: 0.75rem;
 }
 .table-commands {
   bottom: calc(var(--dock-h) + 0.5rem);
   right: calc(var(--drawer-space) + 1rem);
   left: 1rem;
 }
-/* The scrubber belongs to the board above it, not to the empty corner beside the piles. */
-@media (width >= 64rem) {
-  [data-mode='replay']:has(.reference-drawer[data-open='true']) .table-commands {
-    left: clamp(1rem, 100vw - var(--drawer-space) - 48rem, 14.75rem);
-  }
-}
 .command-bar {
   pointer-events: auto;
   width: fit-content;
   /* Clears the zoom buttons, which share this height at the right edge. */
-  max-width: calc(100% - 15rem);
+  max-width: calc(100% - max(0px, 22rem - var(--drawer-space)));
   max-height: 42dvh;
   overflow-y: auto;
   padding: 0.3125rem 0.75rem 0.375rem;
@@ -673,26 +713,177 @@ main.tabletop:has(.reference-drawer[data-open='true']) .command-bar {
   min-height: 2.25rem;
   padding: 0.375rem 1rem;
 }
-/* A loose fan on the wood, with only the piles and seals anchored to the corners. */
+/* Market quotes stay anchored as the price ladder opens over the map. */
+.market-dock {
+  right: calc(var(--edge) + var(--drawer-space));
+  top: calc((100% + var(--safe-top) - var(--safe-bottom)) / 2);
+  translate: 0 -50%;
+  transition: right 240ms var(--hud-ease);
+}
+.market-dock[data-drawer='true'] {
+  transition: none;
+}
+.market-toggle {
+  display: flex;
+  width: var(--market-w);
+  flex-direction: column;
+  padding: 0 0.5rem;
+  border-radius: 0.875rem;
+}
+.market-toggle:is(:hover, [aria-expanded='true']) {
+  border-color: #f6cb7d;
+}
+.market-quote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  padding-block: 0.625rem;
+  white-space: nowrap;
+}
+.market-quote + .market-quote, .market-handle {
+  border-top: 1px solid #b18a4a99;
+}
+.market-name, .market-handle, .market-stock {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
+}
+.market-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+.market-sell {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.market-stock {
+  font-weight: 600;
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+.market-rack {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, 6px);
+  grid-auto-columns: 5px;
+  gap: 1px;
+  align-content: end;
+  justify-content: center;
+}
+.market-rack i {
+  border-radius: 1px;
+  background-color: #4b4741;
+}
+.market-rack i[data-filled='true'] {
+  background: linear-gradient(#dfebf6, #6b819b);
+}
+.market-quote[data-resource='iron'] i[data-filled='true'] {
+  background: linear-gradient(#ffba78, #ac4f21);
+}
+.market-handle {
+  color: var(--accent-text);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  min-height: 1.875rem;
+}
+.market-handle svg {
+  transition: transform 200ms ease;
+}
+.market-toggle[aria-expanded='true'] .market-handle svg {
+  transform: rotate(180deg);
+}
+.market-ladders {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  padding-right: 0.5rem;
+  width: 13.5rem;
+  translate: 0 -50%;
+  transition: transform 190ms var(--hud-ease), opacity 160ms ease-in, visibility 190ms;
+}
+.market-ladders[aria-hidden='true'] {
+  transform: translateX(0.75rem);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.market-ladders li {
+  display: grid;
+  grid-template-columns: 1fr 1.25rem 1.25rem;
+  align-items: center;
+  gap: 0.25rem;
+  padding-inline: 0.25rem;
+  height: 1.625rem;
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+.market-ladders [aria-current='true'] {
+  color: #ffdf96;
+  background-color: #f6b74d2b;
+  box-shadow: inset 0 0 0 1px #dcaf61;
+  border-radius: 0.25rem;
+}
+.market-socket {
+  display: grid;
+  place-items: center;
+  height: 1.25rem;
+  border: 1px solid #574838;
+  border-radius: 0.1875rem;
+  background: #06080acc;
+}
+
+/* The piles and seals anchor the corners while the fan can spread between them. */
 .hand-dock {
   position: absolute;
   inset: auto 0 0;
   height: var(--dock-h);
   padding: 0 0.75rem;
-  grid-template-columns: 13.5rem minmax(0, 1fr) clamp(16rem, 22vw, 19rem);
+  grid-template-columns: clamp(13.5rem, 18.75vw, 16rem) minmax(0, 1fr) clamp(15rem, 21vw, 19rem);
   gap: 0.75rem;
 }
 .hand-dock::before {
   content: '';
   position: absolute;
-  inset: -3rem 0 0;
+  inset: -2rem 0 0;
   pointer-events: none;
-  background: linear-gradient(to top, rgb(12 8 6 / 0.9), rgb(20 15 11 / 0.53) 50%, transparent);
+  background: linear-gradient(to top, #080c11b3, #0a0e1326 60%, transparent);
 }
 .pile-bank {
-  color: #f6e2ba;
+  display: grid;
+  gap: 0.5rem;
+  color: #fff2d3;
   text-shadow: 0 1px 2px #000;
   font-weight: 500;
+}
+.mat-bank {
+  display: grid;
+  gap: 0.25rem;
+}
+.mat-bank .mat-plaque {
+  min-height: 2.625rem;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  text-shadow: none;
+  filter: drop-shadow(0 0 9px #ffc5575c);
+}
+.mat-plaque kbd {
+  padding-inline: 0.25rem;
+  font-size: 0.6875rem;
+  border: 1px solid #67401182;
+  border-radius: 0.25rem;
+}
+.link-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 1rem;
+  background-color: #32210d;
+  padding: 0.125rem 0.45rem;
+  font-size: 0.8125rem;
+  color: #ffe7a4;
 }
 .pile-bank dd {
   box-shadow: 3px 6px 9px #0008;
@@ -713,6 +904,16 @@ main.tabletop:has(.reference-drawer[data-open='true']) .command-bar {
   background: linear-gradient(160deg, #453829, #242323 58%, #171717);
   box-shadow: inset 0 0 0 2px #1e1811, inset 0 0 0 3px #e6b35c30, 0 3px 0 #180f09, 0 5px 8px #0007;
   transition: transform 160ms var(--hud-ease), box-shadow 180ms ease-out, border-color 160ms ease-out;
+}
+.seal-grid {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  row-gap: 0.4375rem;
+}
+.seal-grid span {
+  grid-column: span 2;
+}
+.seal-grid span:nth-child(5) {
+  grid-column: 2 / span 2;
 }
 .seal-grid .brass-seal, .drop-zones .brass-seal {
   flex-direction: column;
@@ -751,7 +952,7 @@ button.brass-seal:active:not(:disabled) {
   transform: translateY(1px);
 }
 .hand-fan {
-  height: var(--dock-h);
+  height: calc(var(--card-h) + 1.65rem);
   padding: 0 1.25rem;
 }
 .fan-slot {
@@ -795,10 +996,10 @@ button.brass-seal:active:not(:disabled) {
   opacity: 0.25;
   cursor: grabbing;
 }
-main.tabletop:has(.command-bar) .hand-fan {
+.tabletop-world:has(.command-bar) .hand-fan {
   z-index: 19;
 }
-main.tabletop:has(.drag-ghost) :is(.command-bar, .table-decisions) {
+.tabletop-world:has(.drag-ghost) :is(.command-bar, .table-decisions) {
   visibility: hidden;
 }
 .drop-zones {
@@ -817,7 +1018,8 @@ main.tabletop:has(.drag-ghost) :is(.command-bar, .table-decisions) {
 }
 @media (width >= 34rem) {
   .drop-zones {
-    width: min(40rem, calc(100% - 2rem));
+    width: min(40rem, 50vw);
+    left: min(40%, calc(25vw + 11rem));
   }
   .drop-zones .brass-seal {
     flex-direction: row;
@@ -894,23 +1096,6 @@ main.tabletop:has(.drag-ghost) :is(.command-bar, .table-decisions) {
   box-shadow: 0 0 0 1px #0a0c0f, inset 0 0 0 1px #a87b2f, 0 -1px 4px rgb(0 0 0 / 0.5);
 }
 
-/* A beer barrel lying on its side. It stays oak in both themes, so its ink never changes. */
-.oak-barrel {
-  --muted: #dcc79e;
-  color: #fff6e0;
-  background:
-    linear-gradient(90deg, transparent 58px, rgb(24 11 4 / 0.55) 74px, rgb(24 11 4 / 0.55) calc(100% - 16px), transparent),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 208 96' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='o' x2='0' y2='1'%3E%3Cstop stop-color='%23512b12'/%3E%3Cstop offset='.2' stop-color='%23b8752f'/%3E%3Cstop offset='.34' stop-color='%23c98a44'/%3E%3Cstop offset='.62' stop-color='%23824a1e'/%3E%3Cstop offset='1' stop-color='%23301607'/%3E%3C/linearGradient%3E%3ClinearGradient id='h' x2='0' y2='1'%3E%3Cstop stop-color='%23181a1d'/%3E%3Cstop offset='.26' stop-color='%23979ca0'/%3E%3Cstop offset='.5' stop-color='%2350555a'/%3E%3Cstop offset='1' stop-color='%230d0e10'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath id='b' d='M7 7Q104-5 201 7 210 48 201 89 104 101 7 89-2 48 7 7z' fill='url(%23o)' stroke='%231a0c04' stroke-width='1.5'/%3E%3Cg fill='none' stroke='%2334190a' stroke-width='1.2' opacity='.8'%3E%3Cpath d='M5 18Q104 8 203 18M3 31Q104 25 205 31M3 48H205M3 65Q104 71 205 65M5 78Q104 88 203 78'/%3E%3C/g%3E%3Cg fill='none' stroke='%23f0bd7a' stroke-width='.7' opacity='.35'%3E%3Cpath d='M5 19.5Q104 9.5 203 19.5M3 32.5Q104 26.5 205 32.5M3 49.5H205M20 40H90M110 57H190M30 72Q90 77 150 75'/%3E%3C/g%3E%3Cg fill='url(%23h)' stroke='%230b0c0e' stroke-width='.9'%3E%3Cpath d='M6 7l7-1Q4 48 13 90l-7-1Q-3 48 6 7zM202 7l-7-1q9 42 0 84l7-1q9-41 0-82z'/%3E%3C/g%3E%3Cg fill='%23e8c987' stroke='%23201305' stroke-width='.6'%3E%3Ccircle cx='6.5' cy='24' r='1.6'/%3E%3Ccircle cx='6.5' cy='72' r='1.6'/%3E%3Ccircle cx='201.5' cy='24' r='1.6'/%3E%3Ccircle cx='201.5' cy='72' r='1.6'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
-  border-radius: 9px / 45%;
-  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.5));
-}
-.oak-barrel[aria-current='true'] {
-  filter: drop-shadow(0 0 2px var(--accent-strong)) drop-shadow(0 0 9px color-mix(in srgb, var(--glow) 70%, transparent));
-}
-.oak-barrel[aria-current='true'] .barrel-head {
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px #ffd98a, 0 0 14px 3px rgb(255 190 84 / 0.75);
-}
 .barrel-seal {
   border: 1px solid #3a270a;
   border-radius: 50%;
@@ -919,99 +1104,169 @@ main.tabletop:has(.drag-ghost) :is(.command-bar, .table-decisions) {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.6), inset 0 0 0 1.5px rgb(90 60 16 / 0.45);
 }
 
-@media (width >= 64rem) and (height < 41rem) {
+/* At compact widths keep the crest and toolbar stable while a long turn order scrolls. */
+@media (width < 80rem) {
+  .table-head {
+    grid-template-columns: minmax(0, 1fr) min(25vw, 20rem) max-content;
+  }
+  .table-head:has(.turn-track[data-players='2']) {
+    grid-template-columns: minmax(0, 1fr) min(29vw, 20rem) minmax(max-content, 1fr);
+  }
   .turn-track {
-    overflow-y: auto;
-    margin-inline: -0.375rem;
-    padding-inline: 0.375rem;
-    width: 14.75rem;
+    overflow-x: auto;
+    pointer-events: auto;
+    scrollbar-width: thin;
+    padding-block: 2px 4px;
+  }
+  .table-crest {
+    font-size: 0.75rem;
+    padding-inline: 0.5rem;
+  }
+  .tabletop-world:has(.reference-drawer[data-open='true']) .table-commands {
+    left: 0.5rem;
+  }
+}
+@media (height < 50rem) {
+  .mat-bank .mat-plaque {
+    min-height: 2.25rem;
+  }
+  .pile-bank {
+    gap: 0.25rem;
+  }
+  .pile-bank dd {
+    width: 1.875rem;
+    height: 2.5rem;
   }
 }
 @media (width < 64rem) {
-  main.tabletop {
+  .tabletop-world {
+    --edge: 0.5rem;
     --card-h: 6.125rem;
     --card-w: 4.875rem;
-    --dock-h: calc(var(--card-h) + 1.375rem);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-auto-rows: max-content;
-    gap: 0.15rem;
-    padding: max(env(safe-area-inset-top), 0.5rem) 0.5rem max(env(safe-area-inset-bottom), 0.5rem);
-    overflow-y: auto;
+    --dock-h: calc(var(--card-h) + 8.75rem + env(safe-area-inset-bottom));
+    --safe-top: calc(var(--hud-top) + 9.75rem);
+    --market-w: 0px;
   }
-  .table-players {
-    display: contents;
+  .tabletop-world:has(.reference-drawer[data-open='true']) {
+    --drawer-space: 0px;
   }
-  .table-crest {
-    grid-area: 1 / 1;
-    padding: 0.375rem 0.625rem;
+  .tabletop-world .board-safe {
+    inset-inline: 0.5rem;
   }
-  .table-tools {
-    position: static;
-    grid-area: 1 / 2;
-    max-width: 8.25rem;
-  }
-  .brass-tool {
-    width: 2.5rem;
-    min-height: 2.375rem;
-  }
-  .brass-tool[data-testid='btn-game-menu'] {
-    margin-left: 0;
-  }
-  .turn-track {
-    grid-area: 2 / 1 / 3 / -1;
-    overflow-x: auto;
-    pointer-events: auto;
-    padding: 0.125rem;
-  }
-  .turn-track .oak-barrel {
-    width: 12.375rem;
-    padding-block: 0.375rem;
+  .table-head, .table-head:has(.turn-track[data-players='2']) {
+    grid-template-columns: minmax(0, 1fr) 21.5rem;
+    gap: 0.25rem 0.5rem;
   }
   .table-progress {
-    grid-area: 3 / 1 / 4 / -1;
+    grid-area: 2 / 1;
+  }
+  .table-tools {
+    grid-area: 1 / 2;
+    align-self: center;
+  }
+  .table-tools .brass-tool {
+    width: min(9vw, 2.25rem);
+    min-height: 2rem;
+  }
+  .turn-player, .turn-track:not([data-players='2']) .turn-player {
+    padding: 0.25rem 0.5rem;
+    gap: 0.375rem;
+  }
+  .turn-player dl {
+    font-size: 0.6875rem;
+    line-height: 0.9375rem;
+  }
+  .turn-player header {
+    font-size: 0.8125rem;
+  }
+  .table-crest {
+    padding-block: 0.1875rem;
+  }
+  .market-dock {
+    translate: none;
+    top: calc(var(--safe-top) - 4rem);
+    width: 21.5rem;
+  }
+  .market-dock[data-drawer='true'] {
+    display: none;
+  }
+  .market-toggle {
     width: 100%;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 0.375rem;
+    border-radius: 2rem;
   }
-  .board-stage {
-    grid-area: 4 / 1 / 5 / -1;
-    height: min(68dvh, calc(75vw + 2.5rem));
+  .market-quote {
+    display: grid;
+    flex: 1;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: repeat(2, 1fr);
+    column-gap: 0.25rem;
+    row-gap: 0;
+    align-items: center;
+    padding: 0.25rem 0.375rem;
+    font-size: 0.6875rem;
+    line-height: 0.9375rem;
   }
-  .board-home, [data-mode='spectator'] .board-home {
-    inset: 0 0 2.875rem;
+  .market-quote + .market-quote, .market-handle {
+    border: 0;
+    border-left: 1px solid #b18a4a99;
   }
-  .board-zoom {
-    bottom: 0.25rem;
-    right: 0.5rem;
+  .market-sell {
+    grid-column: 2;
+    font-size: inherit;
   }
-  .table-decisions {
-    inset: 14rem 0 auto;
+  .market-name, .market-stock {
+    grid-row: 1 / -1;
+    font-size: 0.75rem;
+  }
+  .market-name {
+    gap: 0.125rem;
+  }
+  .market-stock {
+    grid-column: 3;
+    margin: 0;
+  }
+  .market-rack {
+    display: none;
+  }
+  .market-handle {
+    padding: 0 0.25rem;
+  }
+  .market-ladders {
+    right: 0;
+    top: 100%;
+    translate: none;
+    padding: 0.25rem 0 0;
+  }
+  .market-ladders[aria-hidden='true'] {
+    transform: translateY(-0.5rem);
   }
   .reference-drawer {
-    position: fixed;
-    inset: 6.5rem 0.5rem max(env(safe-area-inset-bottom), 0.5rem) auto;
-    width: min(23.5rem, calc(100vw - 1rem));
+    top: calc(var(--safe-top) - 4.75rem);
+    bottom: calc(var(--dock-h) + 3.25rem);
   }
   .table-commands {
-    grid-area: 5 / 1 / 6 / -1;
+    inset-inline: var(--edge);
   }
-  .command-bar, main.tabletop:has(.reference-drawer[data-open='true']) .command-bar {
+  .command-bar {
     flex-wrap: wrap;
     justify-content: space-between;
     width: 100%;
     max-width: 40rem;
-    margin-bottom: 0.625rem;
     padding: 0.5rem 0.625rem;
+    max-height: 34dvh;
+  }
+  .tabletop-world:is(:has(.command-bar), [data-mode='replay']) .board-zoom {
+    top: var(--safe-top);
+    bottom: auto;
   }
   .hand-dock {
-    grid-area: 6 / 1 / 7 / -1;
-    position: relative;
-    height: auto;
-    padding: 0;
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 1fr);
-    gap: 0.375rem;
-  }
-  .hand-dock::before {
-    inset: -1.5rem -0.5rem -0.5rem;
+    grid-template-columns: minmax(12.5rem, 1fr) minmax(15rem, 1.2fr);
+    grid-template-rows: calc(var(--card-h) + 1.65rem) auto;
+    padding: 0 var(--edge) max(0.375rem, env(safe-area-inset-bottom));
+    gap: 0 0.75rem;
   }
   .hand-fan {
     grid-area: 1 / 1 / 2 / -1;
@@ -1020,27 +1275,108 @@ main.tabletop:has(.drag-ghost) :is(.command-bar, .table-decisions) {
   .fan-slot:hover .fan-card, .fan-card:focus-visible, .fan-card[aria-pressed='true'] {
     transform: translateY(-5px) scale(1.025);
   }
-}
-@media (width < 34rem) {
+  .pile-bank {
+    gap: 0.25rem;
+  }
+  .mat-bank .mat-plaque {
+    min-height: 2rem;
+    padding: 0.125rem;
+    font-size: 0.8125rem;
+  }
+  .pile-bank dd {
+    height: 2.125rem;
+    width: 1.5rem;
+  }
+  .pile-bank label {
+    font-size: 0.6875rem;
+  }
+  .pile-bank .field {
+    height: 1.5rem;
+    font-size: 0.75rem;
+  }
   .seal-grid .brass-seal {
     min-height: 2.75rem;
     padding-block: 0.125rem;
   }
-  .turn-track .oak-barrel {
-    width: 11.5rem;
-    gap: 0.375rem;
+}
+@media (width < 46rem) {
+  .tabletop-world {
+    --safe-top: calc(var(--hud-top) + 15.125rem);
   }
-  .turn-track .oak-barrel dl {
-    font-size: 0.6875rem;
-    line-height: 0.875rem;
+  .table-head, .table-head:has(.turn-track[data-players='2']) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .turn-track {
+    justify-self: center;
+  }
+  .turn-track .turn-player {
+    width: clamp(9rem, 46vw, 11.5rem);
+  }
+  .table-progress {
+    width: min(100%, 26rem);
+  }
+  .table-tools {
+    grid-area: 3 / 1;
+    justify-self: center;
+  }
+  .table-tools .brass-tool {
+    width: min(calc((100vw - 2rem) / 10), 2.5rem);
+  }
+  .market-dock {
+    width: min(23rem, 100% - 1rem);
+    top: calc(var(--safe-top) - 2.875rem);
+    right: 50%;
+    translate: 50% 0;
+  }
+  .reference-drawer {
+    top: calc(var(--safe-top) - 2.875rem);
+  }
+}
+@media (width < 34rem) {
+  .tabletop-world {
+    --card-h: clamp(4.75rem, 10.75dvh, 6rem);
+    --card-w: clamp(4rem, 18vw, 4.875rem);
+    --dock-h: calc(var(--card-h) + 8.875rem + env(safe-area-inset-bottom));
   }
   .hand-dock {
-    display: flex;
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: calc(var(--card-h) + 1.65rem) 3.625rem 2.75rem;
+    gap: 0.1875rem;
+    padding-inline: 0.25rem;
   }
-  .hand-fan {
-    order: -1;
-    width: 100%;
+  .pile-bank {
+    grid-template-columns: minmax(7rem, 0.72fr) minmax(0, 1fr);
+    gap: 0.375rem;
+  }
+  .mat-bank {
+    gap: 0.125rem;
+  }
+  .mat-bank .mat-plaque {
+    min-height: 1.875rem;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+  }
+  .mat-bank kbd, .mat-plaque > svg {
+    display: none;
+  }
+  .pile-bank dt {
+    font-size: 0.625rem;
+  }
+  .pile-bank dd {
+    height: 1.875rem;
+    width: 1.375rem;
+  }
+  .seal-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.125rem;
+  }
+  .seal-grid span, .seal-grid span:nth-child(5) {
+    grid-column: auto;
+  }
+  .seal-grid .brass-seal, .drop-zones .brass-seal {
+    font-size: clamp(0.5625rem, 2.6vw, 0.75rem);
+    line-height: 1;
   }
   /* Keep the tap target inside the exposed strip of each overlapping card. */
   .fan-card {
@@ -1058,41 +1394,12 @@ main.tabletop:has(.drag-ghost) :is(.command-bar, .table-decisions) {
   .fan-card[aria-pressed='true'] > .card-frame {
     outline: 3px solid #f6ba50;
   }
-  .pile-bank {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    width: 100%;
-  }
-  .pile-bank > div {
-    flex: 1;
-    margin-bottom: 0;
-  }
-  .pile-bank label {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .pile-bank dl {
-    width: 66%;
-  }
-  .pile-bank dd {
-    width: 1.5rem;
-    height: 2rem;
-  }
-  .seal-grid {
-    width: 100%;
-  }
   .drop-zones {
-    bottom: calc(100% - 0.875rem);
     gap: 0.125rem;
     padding: 0.25rem;
     width: 100%;
   }
-  .drop-zones .brass-seal {
-    font-size: 0.6875rem;
-  }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .drag-face {
     transform: none !important;

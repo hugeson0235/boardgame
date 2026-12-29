@@ -2,15 +2,11 @@ import { memo } from 'react';
 import { BUILD_LOCATIONS, ROUNDS_PER_ERA, type BrassState, type LocationId, type PlayerCount } from '@boardgame/game-brass-birmingham';
 import { useT } from '../../i18n';
 import { useUiStore } from '../../store/uiStore';
-import { BOARD_HEIGHT, BOARD_WIDTH, BOXES } from './geometry';
+import { BOXES, MAP_HEIGHT, MAP_WIDTH, WORLD_PAD_X, WORLD_PAD_Y } from './geometry';
 
 /** Furnace towns that light the sky around them on the Night board. */
 const HUBS: LocationId[] = ['birmingham', 'wolverhampton', 'coalbrookdale', 'stoke-on-trent', 'derby'];
-/**
- * The paintings carry their own printed border, which would run through the outer cities. They are
- * drawn this much larger, so that border falls outside the board and the brass frame replaces it.
- */
-const BLEED = 1.1;
+const PAINTING = { x: -260, y: -200, width: 1600, height: 1360 };
 
 /** Repeatable scatter, so a town looks the same on every visit. */
 const seeded = (n: number) => {
@@ -76,27 +72,25 @@ function Towns({ day }: { day: boolean }) {
   );
 }
 
-function Corner({ x, y, sx, sy }: { x: number; y: number; sx: number; sy: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${sx} ${sy})`} fill="none" stroke="var(--brass)" strokeWidth="1.6" strokeLinecap="round">
-      <path d="M0 54V6q0-6 6-6h48" stroke="var(--brass-hi)" strokeWidth="3" />
-      <path d="M9 40V18q0-9 9-9h22" />
-      <path d="M9 40q0 7 5 7t5-5-5-4M40 9q7 0 7 5t-5 5-4-5" />
-      <path d="M14 14q12 0 12 12M14 14q0 0 9 9" />
-      <circle cx="6" cy="6" r="2.6" fill="var(--brass-hi)" stroke="var(--brass-lo)" strokeWidth="1" />
-    </g>
-  );
-}
-
-/** The painted map inside an engraved brass frame. */
+/** The artwork includes fine printed borders. Fade to the same color as the SVG
+ * viewport before reaching them, even beyond the padded world at low zoom. */
 export const Terrain = memo(function Terrain() {
   const theme = useUiStore((s) => s.theme);
-  const width = BOARD_WIDTH * BLEED;
-  const height = BOARD_HEIGHT * BLEED;
   return (
     <g aria-hidden>
       <defs>
-        <clipPath id="frame"><rect width={BOARD_WIDTH} height={BOARD_HEIGHT} rx="10" /></clipPath>
+        <linearGradient id="mist-x" x2="1" y2="0">
+          <stop offset="0.01" stopColor="var(--world)" />
+          <stop offset="0.16" stopColor="var(--world)" stopOpacity="0" />
+          <stop offset="0.84" stopColor="var(--world)" stopOpacity="0" />
+          <stop offset="0.99" stopColor="var(--world)" />
+        </linearGradient>
+        <linearGradient id="mist-y" x2="0" y2="1">
+          <stop offset="0.06" stopColor="var(--world)" />
+          <stop offset="0.18" stopColor="var(--world)" stopOpacity="0" />
+          <stop offset="0.82" stopColor="var(--world)" stopOpacity="0" />
+          <stop offset="0.94" stopColor="var(--world)" />
+        </linearGradient>
         <radialGradient id="gaslight">
           <stop offset="0" stopColor="#ffb347" stopOpacity="0.34" />
           <stop offset="0.45" stopColor="#ff9a3c" stopOpacity="0.13" />
@@ -115,38 +109,17 @@ export const Terrain = memo(function Terrain() {
           <stop offset="0" stopColor="#ffe3a0" stopOpacity="0.85" />
           <stop offset="1" stopColor="#ffb52e" stopOpacity="0.25" />
         </radialGradient>
-        <radialGradient id="vignette" cx="0.5" cy="0.48" r="0.72">
-          <stop offset="0.62" stopColor="#000" stopOpacity="0" />
-          <stop offset="1" stopColor={theme === 'day' ? '#5a3a10' : '#000'} stopOpacity={theme === 'day' ? 0.2 : 0.5} />
-        </radialGradient>
-        <pattern id="brick" width="24" height="12" patternUnits="userSpaceOnUse">
-          <rect width="24" height="12" fill="#3a1d13" />
-          <path d="M.7.7h22.6v4.6H.7zM-11.3 6.7h22.6v4.6h-22.6zM12.7 6.7h22.6v4.6H12.7z" fill="#73402a" />
-        </pattern>
       </defs>
-      {/* Board thickness, resting on the table. */}
-      <rect x="-4" y="2" width={BOARD_WIDTH + 8} height={BOARD_HEIGHT + 10} rx="13" fill="#000" opacity="0.35" />
-      <rect x="-2" y="0" width={BOARD_WIDTH + 4} height={BOARD_HEIGHT + 6} rx="12" fill="var(--brass-lo)" />
-      <rect width={BOARD_WIDTH} height={BOARD_HEIGHT} rx="10" fill="var(--land)" />
-      <g clipPath="url(#frame)">
-        <image
-          href={theme === 'day' ? '/assets/board-day.webp' : '/assets/board-night.webp'}
-          x={(BOARD_WIDTH - width) / 2} y={(BOARD_HEIGHT - height) / 2} width={width} height={height}
-          preserveAspectRatio="xMidYMid slice"
-        />
-        <rect width={BOARD_WIDTH} height={BOARD_HEIGHT} fill="var(--scrim)" />
-        {theme === 'night' && HUBS.map((id) => (
-          <circle key={id} cx={BOXES[id].cx} cy={BOXES[id].cy} r="185" fill="url(#gaslight)" />
-        ))}
-        <Towns day={theme === 'day'} />
-        <rect width={BOARD_WIDTH} height={BOARD_HEIGHT} fill="url(#vignette)" />
-      </g>
-      <rect x="6" y="6" width={BOARD_WIDTH - 12} height={BOARD_HEIGHT - 12} rx="7" fill="none" stroke="var(--brass)" strokeWidth="2.6" />
-      <rect x="11.5" y="11.5" width={BOARD_WIDTH - 23} height={BOARD_HEIGHT - 23} rx="4" fill="none" stroke="var(--brass)" strokeWidth="1" opacity="0.8" />
-      <Corner x={6} y={6} sx={1} sy={1} />
-      <Corner x={BOARD_WIDTH - 6} y={6} sx={-1} sy={1} />
-      <Corner x={6} y={BOARD_HEIGHT - 6} sx={1} sy={-1} />
-      <Corner x={BOARD_WIDTH - 6} y={BOARD_HEIGHT - 6} sx={-1} sy={-1} />
+      <rect x={-WORLD_PAD_X} y={-WORLD_PAD_Y} width={MAP_WIDTH + WORLD_PAD_X * 2}
+        height={MAP_HEIGHT + WORLD_PAD_Y * 2} fill="var(--world)" />
+      <image {...PAINTING} href={`/assets/board-${theme}.webp`} preserveAspectRatio="xMidYMid slice" />
+      <rect {...PAINTING} fill="var(--scrim)" />
+      <rect {...PAINTING} fill="url(#mist-x)" />
+      <rect {...PAINTING} fill="url(#mist-y)" />
+      {theme === 'night' && HUBS.map((id) => (
+        <circle key={id} cx={BOXES[id].cx} cy={BOXES[id].cy} r="185" fill="url(#gaslight)" />
+      ))}
+      <Towns day={theme === 'day'} />
     </g>
   );
 });
@@ -157,7 +130,7 @@ export function Cartouche({ state }: { state: BrassState }) {
   const t = useT();
   const rounds = ROUNDS_PER_ERA[state.players.length as PlayerCount];
   return (
-    <g transform="translate(24 146)" textAnchor="middle" data-testid="board-era" data-era={state.era}>
+    <g transform="translate(20 140)" textAnchor="middle" data-testid="board-era" data-era={state.era}>
       <g transform="translate(66 50)" aria-hidden>
         <circle r="44" fill="var(--plate)" stroke="var(--brass)" strokeWidth="2.2" />
         <circle r="38" fill="none" stroke="var(--brass)" strokeWidth="0.9" />

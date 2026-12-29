@@ -1,8 +1,9 @@
 import {
   BUILD_LOCATIONS, COAL_MARKET, IRON_MARKET, MERCHANT_LOCATIONS,
-  type BuildLocationId, type Industry, type LinkId, type MerchantLocationId,
+  type BuildLocationId, type Industry, type LinkId, type LocationId, type MerchantLocationId,
 } from '@boardgame/game-brass-birmingham';
 import { BOXES, LINK_SHAPES, SLOT, slotOffset, type Point } from '../components/board/geometry';
+import type { LogEvent } from './log';
 
 type Slot = { locationId: BuildLocationId; slotIndex: number };
 type Mineral = 'coal' | 'iron';
@@ -25,6 +26,30 @@ export type FxEvent = { id: string } & (
 );
 
 export type BannerEvent = Extract<FxEvent, { kind: 'banner' }>;
+
+export type BoardTarget =
+  | { kind: 'city'; locationId: LocationId; point: Point }
+  | { kind: 'link'; linkId: LinkId; point: Point };
+
+/** Follow the first site in a multi-link build or sale. The reticle and camera share this target. */
+export function eventTarget(event: LogEvent): BoardTarget | null {
+  if (event.kind === 'network') {
+    const shape = LINK_SHAPES.find((link) => link.id === event.linkIds[0]);
+    return shape ? { kind: 'link', linkId: shape.id, point: shape.mid } : null;
+  }
+  // Both describeAction and inferEvent keep the BoardTile on sales and demolitions.
+  // A summary containing only industry and level has no reliable location.
+  const site = event.kind === 'sell' || event.kind === 'demolish' ? event.tiles[0] : event;
+  if (!site || !('locationId' in site)) return null;
+  const location = BUILD_LOCATIONS.find(({ id }) => id === site.locationId);
+  if (!location) return null;
+  const { cx, cy } = BOXES[location.id];
+  return { kind: 'city', locationId: location.id, point: { x: cx, y: cy } };
+}
+
+export function eventTargetPoint(event: LogEvent): Point | null {
+  return eventTarget(event)?.point ?? null;
+}
 
 export function slotCenter({ locationId, slotIndex }: Slot): Point {
   const box = BOXES[locationId];

@@ -18,6 +18,7 @@ export type SoundCue =
 
 interface Engine {
   context: AudioContext;
+  output?: AudioNode;
   noise?: AudioBuffer;
   resuming?: Promise<void>;
 }
@@ -66,6 +67,42 @@ function makeNoise(context: AudioContext): AudioBuffer {
   return buffer;
 }
 
+/** One room per device. A short pre-delay keeps the leading edge of each clack clear. */
+function parlor(context: AudioContext): AudioNode {
+  if (!context.createConvolver) return context.destination;
+  try {
+    const room = context.createConvolver();
+    const rate = context.sampleRate;
+    const impulse = context.createBuffer(2, Math.ceil(rate * 0.32), rate);
+    for (let channel = 0; channel < 2; channel++) {
+      const samples = impulse.getChannelData(channel);
+      const first = Math.round(rate * (channel ? 0.009 : 0.007));
+      let filtered = 0;
+      for (let i = first; i < samples.length; i++) {
+        const age = (i - first) / (samples.length - first);
+        // The reflections lose treble faster than the low wooden resonance.
+        filtered += (Math.random() * 2 - 1 - filtered) * (0.38 - age * 0.3);
+        samples[i] = filtered * Math.exp(-6.9 * age);
+      }
+    }
+    room.buffer = impulse;
+    const input = context.createGain();
+    const dry = context.createGain();
+    const wet = context.createGain();
+    dry.gain.value = 0.82;
+    wet.gain.value = 0.24;
+    input.connect(dry);
+    dry.connect(context.destination);
+    input.connect(room);
+    room.connect(wet);
+    wet.connect(context.destination);
+    return input;
+  } catch {
+    // Some devices expose the constructor but cannot allocate a stereo impulse.
+    return context.destination;
+  }
+}
+
 interface Envelope {
   gain: number;
   duration: number;
@@ -76,6 +113,7 @@ interface Envelope {
 function schedule(engine: Engine, cue: SoundCue, master: number): void {
   const { context } = engine;
   const now = context.currentTime;
+  const output = engine.output ??= parlor(context);
 
   // All layers share the same audio clock. Finish the exponential decay at zero with a short fade.
   function envelope({ gain, duration, delay = 0, attack = 0.002 }: Envelope) {
@@ -86,7 +124,7 @@ function schedule(engine: Engine, cue: SoundCue, master: number): void {
     volume.gain.linearRampToValueAtTime(gain * master, start + attack);
     volume.gain.exponentialRampToValueAtTime(gain * master * 0.01, end - 0.002);
     volume.gain.linearRampToValueAtTime(0, end);
-    volume.connect(context.destination);
+    volume.connect(output);
     return { start, end, volume };
   }
 

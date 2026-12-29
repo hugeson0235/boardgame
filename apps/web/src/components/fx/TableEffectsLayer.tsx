@@ -82,6 +82,10 @@ function projectBatch({ events, card }: Batch, svg: SVGSVGElement | null): Place
 
   function resolve(ref: FxPointRef) {
     if (ref.kind === 'anchor') return anchor(ref.name);
+    if (ref.kind === 'market') {
+      const dock = anchor(`market-${ref.resource}`);
+      if (dock) return dock;
+    }
     if (matrix) return projectPoint(boardPoint(ref), matrix);
   }
 

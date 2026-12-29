@@ -21,14 +21,14 @@ function mockAudio() {
     sampleRate: 48000,
     destination: {},
     resume: vi.fn(async () => { context.state = 'running'; }),
-    createGain: () => ({ gain, connect }),
+    createGain: vi.fn(() => ({ gain: { ...gain, value: 1 }, connect: vi.fn() })),
     createOscillator: () => ({ frequency: pitch, connect, start, stop }),
     createBiquadFilter: vi.fn(() => ({ type: '', frequency: param(), connect })),
     createBufferSource: vi.fn(() => ({ buffer: null, connect, start, stop })),
-    createBuffer: vi.fn((_channels: number, length: number, rate: number) => ({
-      duration: length / rate,
-      getChannelData: () => new Float32Array(length),
-    })),
+    createBuffer: vi.fn((channels: number, length: number, rate: number) => {
+      const data = Array.from({ length: channels }, () => new Float32Array(length));
+      return { duration: length / rate, getChannelData: (channel: number) => data[channel]! };
+    }),
   };
   const AudioContext = vi.fn(function () { return context; });
   return { AudioContext, context, start, stop, gain, pitch };
@@ -48,6 +48,49 @@ describe('playCue', () => {
   });
 
   afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('shares one short stereo room between cues with separate dry and wet sends', () => {
+    const { context } = audio;
+    const room = { buffer: null as ReturnType<typeof context.createBuffer> | null, connect: vi.fn() };
+    const createConvolver = vi.fn(() => room);
+    Object.assign(context, { createConvolver });
+    playCue('banner');
+    playCue('turn');
+    expect(createConvolver).toHaveBeenCalledOnce();
+    expect(context.createBuffer).toHaveBeenCalledOnce();
+    expect(room.buffer!.duration).toBeCloseTo(0.32);
+    const left = room.buffer!.getChannelData(0);
+    const right = room.buffer!.getChannelData(1);
+    expect(left[0]).toBe(0);
+    expect(left.some((sample, i) => sample !== right[i])).toBe(true);
+    const energy = (data: Float32Array) => data.reduce((sum, sample) => sum + sample ** 2, 0);
+    for (const channel of [left, right]) {
+      expect(energy(channel.subarray(0, channel.length / 2))).toBeGreaterThan(100 * energy(channel.subarray(channel.length / 2)));
+    }
+    const [input, dry, wet, ...voices] = context.createGain.mock.results.map(({ value }) => value);
+    expect(input.connect).toHaveBeenCalledWith(dry);
+    expect(input.connect).toHaveBeenCalledWith(room);
+    expect(room.connect).toHaveBeenCalledWith(wet);
+    expect(dry.gain.value).toBe(0.82);
+    expect(wet.gain.value).toBe(0.24);
+    expect(dry.connect).toHaveBeenCalledWith(context.destination);
+    expect(wet.connect).toHaveBeenCalledWith(context.destination);
+    expect(voices).toHaveLength(8);
+    for (const voice of voices) expect(voice.connect).toHaveBeenCalledWith(input);
+  });
+
+  it.each(['missing', 'unavailable'])('keeps the direct path when the convolver is %s', (condition) => {
+    const { context } = audio;
+    if (condition === 'unavailable') {
+      Object.assign(context, { createConvolver: () => { throw new Error('Unsupported'); } });
+    }
+    playCue('turn');
+    expect(audio.start).toHaveBeenCalledTimes(4);
+    expect(context.createBuffer).not.toHaveBeenCalled();
+    for (const { value } of context.createGain.mock.results) {
+      expect(value.connect).toHaveBeenCalledWith(context.destination);
+    }
+  });
 
   it('does not create a context or play through an existing one when muted', () => {
     ui.soundEnabled = false;

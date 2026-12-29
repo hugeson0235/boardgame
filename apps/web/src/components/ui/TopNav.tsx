@@ -1,13 +1,13 @@
-import { ArrowLeft, CloudOff, CloudRain, LogOut, Moon, Sun, User as UserIcon, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, CloudOff, CloudRain, LogOut, Moon, Music, Sun, User as UserIcon, Volume2, VolumeX } from 'lucide-react';
 import { useT } from '../../i18n';
 import { toastError, useAuthStore } from '../../store/authStore';
 import { useUiStore } from '../../store/uiStore';
 import '../../styles/title.css';
 
-/** Sound, theme, language and account. The title screen floats these; the sub-pages keep them in their header. */
+/** Sound, music, theme, language and account. The title screen floats these; the sub-pages keep them in their header. */
 export function UtilityControls() {
   const t = useT();
-  const { theme, toggleTheme, locale, soundEnabled, toggleSound, ambientEnabled, toggleAmbient } = useUiStore();
+  const { theme, toggleTheme, locale, soundEnabled, toggleSound, ambientEnabled, toggleAmbient, musicEnabled, toggleMusic } = useUiStore();
   const { user, guest, changeLocale, logout, requireIdentity } = useAuthStore();
   const identity = user ?? guest;
   const themeLabel = t(theme === 'night' ? 'nav.toDay' : 'nav.toNight');
@@ -20,6 +20,21 @@ export function UtilityControls() {
       </button>
       <button type="button" className="btn btn-quiet btn-icon" aria-label={ambientLabel} title={ambientLabel} data-testid="nav-ambient-toggle" onClick={toggleAmbient}>
         {ambientEnabled ? <CloudRain size={18} className="text-accent-text" /> : <CloudOff size={18} />}
+      </button>
+      <button
+        type="button"
+        className="btn btn-quiet btn-icon aria-pressed:border-transparent aria-pressed:shadow-none"
+        aria-label={t('gameMenu.music')}
+        aria-pressed={musicEnabled}
+        title={t(musicEnabled ? 'nav.musicOff' : 'nav.musicOn')}
+        data-testid="nav-music-toggle"
+        onClick={toggleMusic}
+      >
+        <span className="relative">
+          <Music size={18} className={musicEnabled ? 'text-accent-text' : undefined} />
+          {/* The icon set has no crossed-out note to match the muted speaker and cloud. */}
+          {!musicEnabled && <span aria-hidden className="absolute top-1/2 -left-0.5 h-0.5 w-5.5 rotate-45 bg-current" />}
+        </span>
       </button>
       <button type="button" className="btn btn-quiet btn-icon" aria-label={themeLabel} title={themeLabel} data-testid="nav-theme-toggle" onClick={toggleTheme}>
         {theme === 'night' ? <Sun size={18} /> : <Moon size={18} />}

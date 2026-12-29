@@ -42,7 +42,11 @@ interface UiState {
   ambientEnabled: boolean;
   /** Smoke, embers and dust drifting over the board and the title screen. */
   ambientFxEnabled: boolean;
-  /** 0..1, applied to the cues and the soundscape alike. */
+  /** The synthesised chamber music, separate from the soundscape. */
+  musicEnabled: boolean;
+  /** Lets the camera follow an opponent's turn across the map. */
+  autoCameraEnabled: boolean;
+  /** 0..1, applied to the cues, the soundscape and the music alike. */
   masterVolume: number;
   /** The full-size player mat laid over the table. Never saved. */
   matModalOpen: boolean;
@@ -58,6 +62,8 @@ interface UiState {
   toggleMatModal(): void;
   toggleAmbient(): void;
   toggleAmbientFx(): void;
+  toggleMusic(): void;
+  toggleAutoCamera(): void;
   setMasterVolume(volume: number): void;
   navigate(route: Route): void;
   toast(text: string, tone?: Toast['tone']): void;
@@ -67,7 +73,7 @@ interface UiState {
 type PersistedUiState = Pick<
   UiState,
   | 'locale' | 'theme' | 'soundEnabled' | 'hintsEnabled' | 'hotseatCurtainEnabled' | 'matView'
-  | 'ambientEnabled' | 'ambientFxEnabled' | 'masterVolume'
+  | 'ambientEnabled' | 'ambientFxEnabled' | 'masterVolume' | 'musicEnabled' | 'autoCameraEnabled'
 >;
 
 const DEFAULT_PERSISTED_UI: PersistedUiState = {
@@ -80,6 +86,8 @@ const DEFAULT_PERSISTED_UI: PersistedUiState = {
   ambientEnabled: false,
   ambientFxEnabled: true,
   masterVolume: 0.75,
+  musicEnabled: false,
+  autoCameraEnabled: true,
 };
 
 let nextToast = 1;
@@ -101,6 +109,8 @@ export const useUiStore = create<UiState>()(
       toggleMatModal: () => set((s) => ({ matModalOpen: !s.matModalOpen })),
       toggleAmbient: () => set((s) => ({ ambientEnabled: !s.ambientEnabled })),
       toggleAmbientFx: () => set((s) => ({ ambientFxEnabled: !s.ambientFxEnabled })),
+      toggleMusic: () => set((s) => ({ musicEnabled: !s.musicEnabled })),
+      toggleAutoCamera: () => set((s) => ({ autoCameraEnabled: !s.autoCameraEnabled })),
       setMasterVolume: (volume) => set({ masterVolume: Math.min(1, Math.max(0, volume)) }),
       navigate: (route) => {
         set({ route });
@@ -116,11 +126,12 @@ export const useUiStore = create<UiState>()(
     }),
     {
       name: 'boardgame-ui',
-      version: 2,
+      version: 3,
       migrate: (persisted, version): PersistedUiState => {
         const prev = persisted && typeof persisted === 'object' ? (persisted as Partial<PersistedUiState>) : {};
         return {
-          // Version 2 added the ambience and volume settings; the defaults fill them in.
+          // Version 2 added the ambience and volume settings, version 3 the music and the
+          // automatic camera. The defaults fill in whatever an older save is missing.
           ...DEFAULT_PERSISTED_UI,
           ...prev,
           matView: version < 1 ? 'table' : (prev.matView ?? 'table'),
@@ -128,10 +139,10 @@ export const useUiStore = create<UiState>()(
       },
       partialize: ({
         locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled, matView,
-        ambientEnabled, ambientFxEnabled, masterVolume,
+        ambientEnabled, ambientFxEnabled, masterVolume, musicEnabled, autoCameraEnabled,
       }): PersistedUiState => ({
         locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled, matView,
-        ambientEnabled, ambientFxEnabled, masterVolume,
+        ambientEnabled, ambientFxEnabled, masterVolume, musicEnabled, autoCameraEnabled,
       }),
     },
   ),

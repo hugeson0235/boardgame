@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { CloudRain, Download, EyeOff, FlaskConical, Languages, LogOut, MoonStar, Play, Sparkles, Volume2, type LucideIcon } from 'lucide-react';
+import { CloudRain, Download, EyeOff, FlaskConical, Languages, LogOut, MoonStar, Music, Play, Sparkles, Video, Volume2, type LucideIcon } from 'lucide-react';
 import { useT } from '../../i18n';
 import { toastError, useAuthStore } from '../../store/authStore';
 import { useGameStore, type Table } from '../../store/gameStore';
@@ -66,6 +66,7 @@ function GameMenu({ onClose, table }: Props) {
         </button>
         <section>
           <h3 className="dialog-heading">{t('gameMenu.audio')}</h3>
+          <Switch Icon={Music} label={t('gameMenu.music')} on={ui.musicEnabled} testId="menu-music-toggle" onClick={ui.toggleMusic} />
           <Switch Icon={Volume2} label={t('gameMenu.sfx')} on={ui.soundEnabled} testId="nav-sound-toggle" onClick={ui.toggleSound} />
           <Switch Icon={CloudRain} label={t('gameMenu.ambient')} on={ui.ambientEnabled} testId="menu-ambient-toggle" onClick={ui.toggleAmbient} />
           <Switch Icon={Sparkles} label={t('gameMenu.ambientFx')} on={ui.ambientFxEnabled} testId="menu-fx-toggle" onClick={ui.toggleAmbientFx} />
@@ -103,6 +104,7 @@ function GameMenu({ onClose, table }: Props) {
             testId="nav-lang-toggle"
             onClick={() => changeLocale(ui.locale === 'ko' ? 'en' : 'ko')}
           />
+          <Switch Icon={Video} label={t('gameMenu.autoCamera')} on={ui.autoCameraEnabled} testId="menu-camera-toggle" onClick={ui.toggleAutoCamera} />
         </section>
         {(isHotseat || canExport) && (
           <section>

@@ -99,7 +99,7 @@ function GameMenu({ onClose, table }: Props) {
           <Choice
             Icon={Languages}
             label={t('gameMenu.language')}
-            values={['KR', 'EN']}
+            values={['한국어', 'EN']}
             picked={ui.locale === 'ko' ? 0 : 1}
             testId="nav-lang-toggle"
             onClick={() => changeLocale(ui.locale === 'ko' ? 'en' : 'ko')}

@@ -11,14 +11,12 @@ import { CardFace, WildScene } from './CardFace';
 import { ACTION_ICONS, DragCardOverlay } from './DragCardOverlay';
 import { useCardDrag } from './useCardDrag';
 
-// The moving ghost should not require repainting the eight illustrations in the fan.
-const FanFace = memo(CardFace);
-
 const WHY: Partial<Record<ActionKind, StringKey>> = {
   build: 'why.build', network: 'why.network', develop: 'why.develop', sell: 'why.sell', loan: 'why.loan', scout: 'why.scout',
 };
 
-function ActionButtons() {
+/** Like the piles below, memoized so that a dragged card does not render it on every move. */
+const ActionButtons = memo(function ActionButtons() {
   const t = useT();
   const { table, startAction } = useFlow();
   const active = useDraftStore((s) => s.kind);
@@ -45,7 +43,7 @@ function ActionButtons() {
       })}
     </div>
   );
-}
+});
 
 /** A small stack whose thickness follows how many cards are left in it. */
 function Pile({ label, title, count, testId, children }: { label: string; title: string; count: number; testId: string; children: ReactNode }) {
@@ -71,7 +69,7 @@ const WildFace = ({ type }: { type: 'wild-location' | 'wild-industry' }) => (
   <span className="card-frame block size-full p-[3px]" data-wild><span className="card-arch block size-full overflow-hidden p-px"><WildScene type={type} /></span></span>
 );
 
-function Piles() {
+const Piles = memo(function Piles() {
   const t = useT();
   const { state } = useFlow().table;
   return (
@@ -90,7 +88,7 @@ function Piles() {
       </Pile>
     </dl>
   );
-}
+});
 
 /** Position in the fan, from -1 at the left end to 1 at the right. */
 function fanStyle(index: number, count: number): CSSProperties {
@@ -165,7 +163,7 @@ export function HandBar({ onOpenMat }: { onOpenMat(): void }) {
               onPointerDown={(event) => onCardPointerDown(card, event)}
               onClick={(event) => onCardClick(card, event)}
             >
-              <FanFace card={card} />
+              <CardFace card={card} />
             </button>
           </span>
         ))}

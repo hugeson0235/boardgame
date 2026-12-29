@@ -39,9 +39,9 @@ export const industryName = (industry: Industry, locale: Locale) => INDUSTRY_NAM
 export const characterName = (id: string | null | undefined, locale: Locale) =>
   CHARACTERS.find((c) => c.id === id)?.name[locale] ?? null;
 
-/** Korean mode keeps the English name printed on the physical board as a subtitle. */
-export function bilingual(name: LocalizedText, locale: Locale): { primary: string; secondary: string | null } {
-  return locale === 'ko' ? { primary: name.ko, secondary: name.en } : { primary: name.en, secondary: null };
+/** Each mode shows its own language only, so no name carries a translated subtitle. */
+export function bilingual(name: LocalizedText, locale: Locale): { primary: string; secondary: null } {
+  return { primary: name[locale], secondary: null };
 }
 export function bilingualLocation(id: string, locale: Locale) {
   return bilingual(LOCATION_NAMES.get(id) ?? { ko: id, en: id }, locale);

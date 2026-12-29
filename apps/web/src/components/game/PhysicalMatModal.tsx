@@ -30,11 +30,13 @@ function CostCoin({ cost }: { cost?: number }) {
 }
 
 function VictorySeal({ vp }: { vp?: number }) {
+  const locale = useLocale();
+  const unit = locale === 'ko' ? '승점' : 'VP';
   return (
     <svg viewBox="0 0 26 24" width="26" height="24" className="drop-shadow-sm" aria-hidden>
       <path d="M1 12 7 1h12l6 11-6 11H7Z" stroke="#946327" fill="#ead4a1" strokeWidth="1.4" />
       <path d="M3 12 8 3h10l5 9-5 9H8Z" fill="#fff7e1" stroke="white" />
-      <text x="13" y="16" fontSize={vp == null ? 10 : 12} textAnchor="middle" fill="#251f1b" fontWeight="800">{vp ?? 'VP'}</text>
+      <text x="13" y={vp == null && locale === 'ko' ? 15.2 : 16} fontSize={vp != null ? 12 : locale === 'ko' ? 8.8 : 10} textAnchor="middle" fill="#251f1b" fontWeight="800">{vp ?? unit}</text>
     </svg>
   );
 }
@@ -181,7 +183,6 @@ function IndustryZone({ player, era, industry, picked, onPick }: {
         <span className="h-px flex-1 bg-gradient-to-l from-brass/70 to-transparent" />
         <IndustryIcon industry={industry} size={17} className="shrink-0 text-brass" />
         <span className="display text-[15px]">{industryName(industry, locale)}</span>
-        {locale === 'ko' && <span className="hidden font-display text-[10px] tracking-wider text-muted uppercase @[220px]:inline">{industryName(industry, 'en')}</span>}
         <span className="text-[11px] font-semibold text-accent-text">{stack.length ? t('mat.left', { n: stack.length }) : t('mat.none')}</span>
         <span className="h-px flex-1 bg-gradient-to-r from-brass/70 to-transparent" />
       </h3>
@@ -303,7 +304,7 @@ function OpenMat({ onClose, initialPlayerId }: Omit<Props, 'open'>) {
   return (
     <dialog
       ref={dialog} data-testid="physical-mat-modal" aria-label={t('tab.mat')}
-      className="enter m-auto max-h-[90vh] w-[95vw] max-w-[1160px] overflow-auto overscroll-contain rounded-lg border-[5px] border-double border-brass bg-bg p-0 text-ink shadow-[0_18px_60px_#0009] backdrop:backdrop-blur-[3px]"
+      className="enter m-auto max-h-[90vh] w-[95vw] max-w-[1160px] overflow-auto overscroll-contain rounded-lg border-[5px] border-double border-brass bg-bg p-0 text-ink shadow-[0_18px_60px_#0009]"
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => {
         if (event.target !== event.currentTarget) return;

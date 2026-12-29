@@ -47,7 +47,9 @@ Notes for tests:
 - `action-wizard` is the command bar above the hand, and exists only while an action or card is chosen. `preview-cost`, `preview-income` and `preview-vp` appear only when they change.
 - `btn-open-mat`, `btn-open-mat-modal` and a player's barrel open `physical-mat-modal` without touching the drawer.
 - A card has to move more than 8 px to become a drag. Only the topmost element under the pointer accepts it.
-- The map shows one large name per place until it is zoomed in, then adds the English line (`.board-far` in `styles.css`).
+- Every name is shown in the chosen language only. Names on the map grow when the whole map is in view (`.board-far` in `styles.css`).
+- While the map moves, `usePanZoom` slides the finished picture with a CSS transform. The `viewBox` is written, and the map redrawn, only when it stops.
+- Card and industry paintings are drawn once to a bitmap (`lib/bakedArt.ts`), because their SVG filters are too slow to run on every redraw.
 - The curtain is on by default. Uncheck `hotseat-curtain-toggle` for faster runs.
 - A fixed `hotseat-seed` gives the same deal every time.
 - The hand, markets and player mat sections of the sandbox editor may be collapsed; click their `summary` first.

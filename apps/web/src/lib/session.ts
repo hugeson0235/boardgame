@@ -16,6 +16,13 @@ import {
   type BrassState,
 } from '@boardgame/game-brass-birmingham';
 
+/** A saved action the rules reject. The interface translates its code. */
+export class ReplayStepError extends Error {
+  constructor(readonly step: number, readonly code: string, readonly reason: string) {
+    super(`#${step}: [${code}] ${reason}`);
+  }
+}
+
 export type BrassReplay = ReplayDocument<BrassState, BrassAction, BrassSetupConfig>;
 
 /**
@@ -27,7 +34,7 @@ export function buildSnapshots(doc: BrassReplay): BrassState[] {
   for (const [i, entry] of doc.actions.entries()) {
     const before = states[i]!;
     const check = game.validateAction(before, entry.playerId, entry.action);
-    if (!check.ok) throw new Error(`#${i + 1}: [${check.code}] ${check.message}`);
+    if (!check.ok) throw new ReplayStepError(i + 1, check.code, check.message);
     states.push(game.applyAction(before, entry.playerId, entry.action).state);
   }
   return states;

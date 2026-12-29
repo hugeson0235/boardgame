@@ -14,9 +14,10 @@ import { api, ApiError } from '../api/client';
 import type { ChatView, ClientPayloads, FinalScore, GameView, RoomView, ServerMessage, You } from '../api/types';
 import { RoomSocket, type SocketStatus } from '../api/ws';
 import { translate } from '../i18n';
+import { errorText } from '../i18n/errors';
 import { describeAction, inferEvent, type LogEntry } from '../lib/log';
 import {
-  BadFileError, buildSnapshots, downloadReplay, loadSession, parseReplayFile, saveSession, type BrassReplay,
+  BadFileError, buildSnapshots, downloadReplay, loadSession, parseReplayFile, ReplayStepError, saveSession, type BrassReplay,
 } from '../lib/session';
 import { playMoveCues } from '../lib/tabletopAudio';
 import { hintsFor, hydrateView, NO_HINTS } from '../lib/view';
@@ -209,7 +210,9 @@ export const useGameStore = create<GameStore>()((set, get) => {
         if (doc.actions.length) start('replay', doc, states, 0);
         else start('sandbox', doc, states);
       } catch (err) {
-        throw err instanceof BadFileError ? new Error(translate(locale, 'table.badFile')) : err;
+        if (err instanceof BadFileError) throw new Error(translate(locale, 'table.badFile'));
+        if (err instanceof ReplayStepError && locale === 'ko') throw new Error(`#${err.step}: ${errorText(locale, err.code, err.reason)}`);
+        throw err;
       }
     },
     branchToSandbox() {

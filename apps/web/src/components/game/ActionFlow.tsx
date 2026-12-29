@@ -55,8 +55,8 @@ interface Props {
 /** Joins the card-first and board-first ways of composing an action into one draft. */
 export function ActionFlowProvider({ table, editing, children }: Props) {
   const { state, hints, currentId, canAct, positionKey } = table;
-  // Hovering changes no draft, and must not make the whole table resolve it again.
-  const draft = useDraftStore(useShallow(({ hoveredCardId: _, ...rest }) => rest));
+  // Hovering, pressing or holding a card changes no draft, and must not make the whole table resolve it again.
+  const draft = useDraftStore(useShallow(({ hoveredCardId: _, draggingCardId: _held, lastCardRect: _rect, ...rest }) => rest));
   const submit = useGameStore((s) => s.submit);
   const hintsEnabled = useUiStore((s) => s.hintsEnabled);
   const [error, setError] = useState<string | null>(null);

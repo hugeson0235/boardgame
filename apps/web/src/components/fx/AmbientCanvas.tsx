@@ -28,6 +28,8 @@ function sprite(color: string, core: number) {
   return image;
 }
 
+/** Smoke drifts slowly enough for a low rate. The title has nothing else moving, so it gets a little more. */
+const FPS = { title: 24, board: 20 };
 const pulse = (phase: number) => Math.sin(Math.PI * phase);
 
 export function AmbientCanvas({ mode, theme, state, svgRef, enabled, className = '' }: AmbientCanvasProps) {
@@ -54,24 +56,37 @@ export function AmbientCanvas({ mode, theme, state, svgRef, enabled, className =
     const count = title ? (night ? 28 : 18) : 12;
     let width = 0;
     let height = 0;
+    let left = 0;
+    let top = 0;
     let frame = 0;
-    let lastPaint = -Infinity;
+    let timer = 0;
+    let matrix: DOMMatrix | null = null;
+    let matrixKey = '';
 
     const paint = (image: HTMLCanvasElement, x: number, y: number, radius: number, alpha: number) => {
       ctx.globalAlpha = alpha;
       ctx.drawImage(image, x - radius, y - radius, radius * 2, radius * 2);
     };
 
+    /** Asking for the matrix makes the browser finish its layout, so ask only after the camera has moved. */
+    function currentMatrix() {
+      const svg = svgRef?.current;
+      if (!svg) return null;
+      const key = `${svg.getAttribute('viewBox')}|${svg.style.transform}|${width}x${height}`;
+      if (key !== matrixKey || !matrix) matrix = boardMatrix(svg);
+      matrixKey = key;
+      return matrix;
+    }
+
     function drawCities(time: number) {
       if (!cities.current.length) return;
-      const matrix = boardMatrix(svgRef?.current);
+      const matrix = currentMatrix();
       if (!matrix) return;
-      const rect = canvas.getBoundingClientRect();
       const scale = Math.min(1.45, Math.max(0.55, Math.hypot(matrix.a, matrix.b)));
       for (const box of cities.current) {
         const center = projectPoint({ x: box.cx, y: box.cy }, matrix);
-        const x = center.x - rect.left;
-        const y = center.y - rect.top - box.height * matrix.d / 2;
+        const x = center.x - left;
+        const y = center.y - top - box.height * matrix.d / 2;
         if (x < -60 || y < -30 || x > width + 60 || y > height + 150) continue;
         const phase = (box.cx * 0.07 + box.cy * 0.013) % 1;
         const age = (time / 8 + phase) % 1;
@@ -84,9 +99,8 @@ export function AmbientCanvas({ mode, theme, state, svgRef, enabled, className =
     }
 
     const draw = (timestamp: number) => {
-      frame = requestAnimationFrame(draw);
-      if (timestamp - lastPaint < 1000 / 30 - 1) return;
-      lastPaint = timestamp;
+      // Between frames the page is left alone instead of being woken at every refresh.
+      timer = window.setTimeout(() => { frame = requestAnimationFrame(draw); }, 1000 / FPS[mode] - 8);
       const time = timestamp / 1000;
       ctx.clearRect(0, 0, width, height);
       if (night && title) {
@@ -111,6 +125,7 @@ export function AmbientCanvas({ mode, theme, state, svgRef, enabled, className =
     };
 
     const stop = () => {
+      window.clearTimeout(timer);
       cancelAnimationFrame(frame);
       ctx.clearRect(0, 0, width, height);
     };
@@ -120,11 +135,13 @@ export function AmbientCanvas({ mode, theme, state, svgRef, enabled, className =
       const rect = canvas.getBoundingClientRect();
       width = rect.width;
       height = rect.height;
+      left = rect.left;
+      top = rect.top;
+      matrixKey = '';
       if (!width || !height) return;
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Everything drawn here is a blur, so dense screens gain nothing from more pixels.
+      canvas.width = Math.round(width);
+      canvas.height = Math.round(height);
       frame = requestAnimationFrame(draw);
     };
     const observer = new ResizeObserver(sync);

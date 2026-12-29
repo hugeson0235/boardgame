@@ -48,14 +48,18 @@
 .title-map {
   position: absolute;
   inset: -7%;
-  background: url('/assets/board-night.webp') 50% 45% / cover;
-  filter: brightness(1.75) saturate(1.25);
+  /* Dodging with a flat color multiplies the painting by 1 / (1 - color), about 1.75 here. Unlike a
+     filter it is worked out once, when the layer is drawn, and not again for every frame of the drift. */
+  background:
+    linear-gradient(#706d69, #706d69),
+    url('/assets/board-night.webp') 50% 45% / cover;
+  background-blend-mode: color-dodge, normal;
   animation: title-drift 70s ease-in-out infinite alternate;
   will-change: transform;
 }
 :root[data-theme='day'] .title-map {
-  background-image: url('/assets/board-day.webp');
-  filter: none;
+  background: url('/assets/board-day.webp') 50% 45% / cover;
+  background-blend-mode: normal;
 }
 @keyframes title-drift {
   from {
@@ -68,13 +72,13 @@
 /* Towns along the rivers, lit from their furnaces. They are painted on the map, so they drift with it. */
 .title-lights {
   background:
-    radial-gradient(circle at 62.5% 35%, rgb(255 190 96 / 0.75), rgb(240 130 40 / 0.2) 0.7%, transparent 5%),
-    radial-gradient(circle at 79% 25%, rgb(255 190 96 / 0.7), rgb(240 130 40 / 0.2) 0.6%, transparent 4.5%),
-    radial-gradient(circle at 64% 43.5%, rgb(255 180 86 / 0.6), rgb(240 130 40 / 0.16) 0.5%, transparent 3.5%),
-    radial-gradient(circle at 84.5% 38%, rgb(255 180 86 / 0.6), rgb(240 130 40 / 0.16) 0.5%, transparent 3.5%),
-    radial-gradient(circle at 68% 27%, rgb(255 180 86 / 0.55), rgb(240 130 40 / 0.14) 0.4%, transparent 3%),
-    radial-gradient(circle at 92% 53%, rgb(255 190 96 / 0.6), rgb(240 130 40 / 0.16) 0.5%, transparent 4%),
-    radial-gradient(circle at 57.5% 52%, rgb(255 180 86 / 0.5), rgb(240 130 40 / 0.14) 0.4%, transparent 3%);
+    radial-gradient(circle at 62.5% 35%, rgb(255 222 140 / 0.95), rgb(255 146 40 / 0.34) 0.7%, transparent 5%),
+    radial-gradient(circle at 79% 25%, rgb(255 222 140 / 0.91), rgb(255 146 40 / 0.34) 0.6%, transparent 4.5%),
+    radial-gradient(circle at 64% 43.5%, rgb(255 212 124 / 0.78), rgb(255 146 40 / 0.27) 0.5%, transparent 3.5%),
+    radial-gradient(circle at 84.5% 38%, rgb(255 212 124 / 0.78), rgb(255 146 40 / 0.27) 0.5%, transparent 3.5%),
+    radial-gradient(circle at 68% 27%, rgb(255 212 124 / 0.72), rgb(255 146 40 / 0.24) 0.4%, transparent 3%),
+    radial-gradient(circle at 92% 53%, rgb(255 222 140 / 0.78), rgb(255 146 40 / 0.27) 0.5%, transparent 4%),
+    radial-gradient(circle at 57.5% 52%, rgb(255 212 124 / 0.65), rgb(255 146 40 / 0.24) 0.4%, transparent 3%);
   animation: title-lights 5s ease-in-out infinite alternate;
 }
 :root[data-theme='day'] .title-lights {

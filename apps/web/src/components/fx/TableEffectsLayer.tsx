@@ -200,7 +200,8 @@ function Burst({ batch, svgRef, remove }: {
     // Re-aim flights if the board moves during their short lifetime.
     const observer = new MutationObserver(project);
     if (svg) {
-      observer.observe(svg, { attributes: true, attributeFilter: ['viewBox'] });
+      // A moving camera changes only the transform, and commits the viewBox when it stops.
+      observer.observe(svg, { attributes: true, attributeFilter: ['viewBox', 'style'] });
       const map = svg.querySelector(':scope > g[transform]');
       if (map) observer.observe(map, { attributes: true, attributeFilter: ['transform'] });
     }

@@ -1,12 +1,14 @@
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { CITIES, cardName, type Card, type Region } from '@boardgame/game-brass-birmingham';
 import { bilingual, useLocale, useT, type StringKey } from '../../i18n';
+import { bakeArt, useBakedArt } from '../../lib/bakedArt';
 import { REGION_COLORS } from '../board/BoardSvg';
 import { IndustryThumb } from '../board/IndustryArt';
 
 /*
- * Card paintings. Each is built once as an SVG data URL, so a hand of cards costs the browser one
- * cached image per scene and hovering never repaints the cloud and canvas filters.
+ * Card paintings. Their clouds, glows and canvas grain come from SVG filters, which are far too slow to
+ * run on the page. They run once, while the scene is baked into a bitmap; until that is ready a card
+ * shows the same scene without them.
  */
 const seeded = (n: number) => {
   const x = Math.sin(n * 91.7 + 3.3) * 43758.5453;
@@ -20,6 +22,7 @@ interface Sky {
   light: { x: number; y: number; r: number; color: string };
 }
 
+const dataUrl = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
 function paint({ colors, cloud, light }: Sky, body: string, defs = '') {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 200 200"><defs>
 <linearGradient id="sky" x2="0" y2="1"><stop offset="0" stop-color="${colors[0]}"/><stop offset=".45" stop-color="${colors[1]}"/><stop offset=".76" stop-color="${colors[2]}"/></linearGradient>
@@ -36,7 +39,8 @@ function paint({ colors, cloud, light }: Sky, body: string, defs = '') {
 <rect width="200" height="200" fill="url(#sky)"/><rect width="200" height="150" filter="url(#clouds)" opacity=".7"/>
 <circle cx="${light.x}" cy="${light.y}" r="${light.r * 3.6}" fill="url(#light)"/>${body}
 <rect width="200" height="200" filter="url(#canvas)" opacity=".16"/><rect width="200" height="200" fill="url(#edge)"/></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  const plain = svg.replace(/<filter .*?<\/filter>/gs, '').replace(/<rect [^>]*filter="[^>]*\/>/g, '').replace(/ filter="[^"]*"/g, '');
+  return bakeArt(dataUrl(plain), 400, dataUrl(svg));
 }
 
 /** Rows of panes, most of them lit. */
@@ -176,7 +180,7 @@ const REGION_SCENES: Record<Region, string> = { teal: teal(), blue: blue(), red:
 const WILD_SCENES = { 'wild-location': study(), 'wild-industry': railway() };
 
 function Scene({ src, flip = false }: { src: string; flip?: boolean }) {
-  return <img src={src} alt="" draggable={false} className={`size-full object-cover ${flip ? '-scale-x-100' : ''}`} />;
+  return <img src={useBakedArt(src)} alt="" draggable={false} className={`size-full object-cover ${flip ? '-scale-x-100' : ''}`} />;
 }
 /** The painting alone, also used on the piles of wild cards. */
 export const WildScene = ({ type }: { type: keyof typeof WILD_SCENES }) => <Scene src={WILD_SCENES[type]} />;
@@ -202,22 +206,27 @@ function CardArt({ card }: { card: Card }): ReactNode {
 
 const NAME_WIDTH = 66;
 /** One line of the name. Long names shrink a little, then set narrower, like condensed type. */
-function Line({ text, largest, smallest, className }: { text: string; largest: number; smallest: number; className: string }) {
+function Line({ text, largest }: { text: string; largest: number }) {
   const ems = [...text].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 0.95 : /[\s/-]/.test(c) ? 0.35 : 0.57), 0);
-  const fontSize = Math.max(smallest, Math.min(largest, NAME_WIDTH / ems));
+  const fontSize = Math.max(11, Math.min(largest, NAME_WIDTH / ems));
   const squeeze = Math.min(1, NAME_WIDTH / (ems * fontSize));
   return (
-    <span className={`block whitespace-nowrap leading-[1.12] ${className}`} style={{ fontSize, ...(squeeze < 1 ? { transform: `scaleX(${squeeze.toFixed(3)})` } : {}) }}>{text}</span>
+    <span className="block whitespace-nowrap font-bold leading-[1.12]" style={{ fontSize, ...(squeeze < 1 ? { transform: `scaleX(${squeeze.toFixed(3)})` } : {}) }}>{text}</span>
   );
 }
 
 const CORNERS = ['left-[3px] top-[3px]', 'right-[3px] top-[3px]', 'left-[3px] bottom-[3px]', 'right-[3px] bottom-[3px]'];
 
-/** A printed card: wrought-iron frame, painting in an arched window, enamel crest and nameplate. */
-export function CardFace({ card }: { card: Card }) {
+/**
+ * A printed card: wrought-iron frame, painting in an arched window, enamel crest and nameplate.
+ * Memoized, because the hand and the dragged card render again on every pointer move.
+ */
+export const CardFace = memo(function CardFace({ card }: { card: Card }) {
   const t = useT();
   const locale = useLocale();
-  const { primary, secondary } = bilingual(cardName(card), locale);
+  const lines = bilingual(cardName(card), locale).primary.split(' / ');
+  // One line of Hangul has the plate to itself. Two lines share it.
+  const largest = locale === 'en' ? 13 : lines.length > 1 ? 12.5 : 15.5;
   const wild = card.type === 'wild-location' || card.type === 'wild-industry';
   const color = card.type === 'location' ? REGION_COLORS[CITIES.find((c) => c.id === card.locationId)!.region]
     : wild ? '#7d5715' : '#35424f';
@@ -229,10 +238,9 @@ export function CardFace({ card }: { card: Card }) {
       </span>
       <span className="card-crest absolute left-1/2 top-[3px] z-[1] -translate-x-1/2 whitespace-nowrap px-2 text-[10.5px] font-bold leading-[15px] text-[#fdf6e2]" style={{ background: color }}>{t(kind)}</span>
       <span className="card-nameplate relative -mt-[5px] flex min-h-[33px] flex-col items-center justify-center overflow-hidden px-[3px] pb-px pt-[3px] text-center" style={{ borderTopColor: color }}>
-        {(locale === 'ko' ? [primary] : primary.split(' / ')).map((line) => <Line key={line} text={line} largest={13} smallest={11} className="font-bold" />)}
-        {secondary && <Line text={secondary} largest={9.5} smallest={9} className="font-medium text-[#4d3c22]" />}
+        {lines.map((line) => <Line key={line} text={line} largest={largest} />)}
       </span>
       {CORNERS.map((at) => <span key={at} className={`absolute ${at} size-[4px] rounded-full bg-[#e3bd68] shadow-[0_0_0_1px_#3a270a]`} />)}
     </span>
   );
-}
+});

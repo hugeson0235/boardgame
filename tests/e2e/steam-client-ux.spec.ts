@@ -57,6 +57,140 @@ const HUD = [
   '.board-zoom', '.fan-card', '.pile-bank', '.seal-grid',
 ];
 
+/** Visible text and accessible labels containing Latin letters, apart from those the caller expects. */
+function latinText(page: Page, root: string, allowed: RegExp) {
+  return page.evaluate(({ root, source }) => {
+    const allow = new RegExp(source, 'g');
+    const texts = Array.from(document.querySelectorAll(root), (element) => [
+      ...Array.from(element.querySelectorAll('title, text, option'), (node) => node.textContent ?? ''),
+      ...(element instanceof HTMLElement ? element.innerText.split('\n') : []),
+      ...Array.from(element.querySelectorAll('[title], [aria-label], [placeholder]'), (node) =>
+        ['title', 'aria-label', 'placeholder'].map((name) => node.getAttribute(name) ?? '')).flat(),
+    ]).flat();
+    return [...new Set(texts.filter((text) => /[A-Za-z]/.test(text.replace(allow, ''))))];
+  }, { root, source: allowed.source });
+}
+/** Player names, tile levels and keycaps are the same in both languages. */
+const UNIVERSAL = /Ada|James|\b[IV]+\b|\((?:M|N|Esc)\)|\bM\b|\bEsc\b|\bEN\b/;
+
+test('Korean mode shows no English anywhere, and English mode no Korean', async ({ page }) => {
+  const board = page.getByTestId('svg-board');
+  const mat = page.getByTestId('physical-mat-modal');
+  expect(await latinText(page, '[data-testid="page-hub"]', UNIVERSAL)).toEqual([]);
+  await expect(page).toHaveTitle('브라스: 버밍엄');
+  for (const open of [openLocalModal, openOnlineModal, openSandboxModal]) {
+    await open(page);
+    expect(await latinText(page, 'dialog[open]', UNIVERSAL)).toEqual([]);
+    await page.keyboard.press('Escape');
+  }
+  await startHotseat(page);
+
+  await test.step('board, hand and HUD', async () => {
+    await expect(board.locator('.place-subname')).toHaveCount(0);
+    const places = board.locator('.place-name');
+    await expect(places).toHaveCount(27);
+    for (const name of await places.allTextContents()) expect(name).toMatch(/^[가-힣 ]+$/);
+    await expect(board.getByTestId('city-kidderminster').locator('.place-name')).toHaveText('키더민스터');
+    await expect(board.getByTestId('merchant-city-shrewsbury').locator('.place-name')).toHaveText('슈루즈베리');
+    const faces = await cards(page).locator('.card-nameplate').allTextContents();
+    expect(faces).toHaveLength(8);
+    for (const face of faces) expect(face).toMatch(/^[가-힣 ]+$/);
+    expect(await latinText(page, '[data-testid="page-play"]', UNIVERSAL)).toEqual([]);
+  });
+  await test.step('physical mat', async () => {
+    await page.getByTestId('btn-open-mat').click();
+    const headings = mat.locator('[data-testid^="fullmat-zone-"] h3');
+    await expect(headings).toHaveCount(6);
+    for (const heading of await headings.allTextContents()) expect(heading).toMatch(/^[가-힣 ]+\d+개 남음$/);
+    await expect(mat.locator('svg text').filter({ hasText: '승점' })).toHaveCount(1);
+    expect(await latinText(page, '[data-testid="physical-mat-modal"]', UNIVERSAL)).toEqual([]);
+    await page.keyboard.press('Escape');
+  });
+  await test.step('game menu and drawer', async () => {
+    const menu = await openGameMenu(page);
+    expect(await latinText(page, '[data-testid="game-menu-modal"]', UNIVERSAL)).toEqual([]);
+    await page.getByTestId('nav-lang-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(menu).toContainText('Export JSON');
+    await page.getByTestId('btn-menu-resume').click();
+  });
+  await test.step('English', async () => {
+    await expect(page).toHaveTitle('Brass: Birmingham');
+    await expect(board.locator('.place-subname')).toHaveCount(0);
+    for (const name of await board.locator('.place-name').allTextContents()) expect(name).not.toMatch(/[가-힣]/);
+    for (const face of await cards(page).locator('.card-nameplate').allTextContents()) expect(face).not.toMatch(/[가-힣]/);
+  });
+});
+
+test('the camera slides one finished picture and redraws it only when it stops', async ({ page }) => {
+  await startHotseat(page);
+  const board = page.getByTestId('svg-board');
+  const size = DESKTOP[0]!;
+  /** Where a town is, by the matrix the effect layers use and by the browser's own layout. */
+  const place = () => page.evaluate(() => {
+    const svg = document.querySelector<SVGSVGElement>('[data-testid="svg-board"]')!;
+    const slot = svg.querySelector<SVGGElement>('[data-testid="slot-walsall-0"] rect')!;
+    const box = slot.getBoundingClientRect();
+    const point = new DOMPoint(610, 616).matrixTransform(svg.getScreenCTM()!);
+    return { x: box.x, y: box.y, width: box.width, mapX: point.x, mapY: point.y, viewBox: svg.getAttribute('viewBox'), transform: svg.style.transform };
+  });
+  const settled = () => expect.poll(async () => (await place()).transform).toBe('');
+  await settled();
+
+  await test.step('drag', async () => {
+    const before = await place();
+    await page.mouse.move(700, 400);
+    await page.mouse.down();
+    await page.mouse.move(790, 450, { steps: 6 });
+    await expect.poll(async () => (await place()).x - before.x).toBeCloseTo(90, 0);
+    const held = await place();
+    expect(held.viewBox).toBe(before.viewBox);
+    expect(held.transform).toContain('translate3d');
+    expect(held.mapX - before.mapX).toBeCloseTo(90, 0);
+    expect(held.mapY - before.mapY).toBeCloseTo(50, 0);
+    await page.mouse.up();
+    await settled();
+    const after = await place();
+    expect(after.viewBox).not.toBe(before.viewBox);
+    // Redrawing must not make the map jump.
+    expect(after.x).toBeCloseTo(held.x, 0);
+    expect(after.y).toBeCloseTo(held.y, 0);
+    expect(after.mapX).toBeCloseTo(held.mapX, 0);
+    expect(await board.boundingBox()).toEqual({ x: 0, y: 0, ...size });
+  });
+  await test.step('wheel', async () => {
+    const before = await place();
+    await page.mouse.move(before.mapX, before.mapY);
+    for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -100);
+    await expect.poll(async () => (await place()).width / before.width).toBeCloseTo(Math.exp(0.6), 1);
+    await settled();
+    const after = await place();
+    expect(after.viewBox).not.toBe(before.viewBox);
+    expect(after.width / before.width).toBeCloseTo(Math.exp(0.6), 1);
+    // The point under the wheel stays where it is.
+    expect(Math.abs(after.mapX - before.mapX)).toBeLessThan(1);
+    expect(Math.abs(after.mapY - before.mapY)).toBeLessThan(1);
+  });
+  await test.step('a press stops a glide where it is', async () => {
+    await page.getByTestId('board-zoom-reset').click();
+    await page.mouse.move(700, 400);
+    await page.mouse.down();
+    await settled();
+    const stopped = await place();
+    await page.waitForTimeout(400);
+    expect(await place()).toEqual(stopped);
+    await page.mouse.up();
+  });
+  await test.step('reduced motion jumps', async () => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const preset = page.getByTestId('board-zoom-reset');
+    const from = await preset.getAttribute('data-overview');
+    await preset.evaluate((button: HTMLButtonElement) => button.click());
+    await expect(preset).toHaveAttribute('data-overview', from === 'true' ? 'false' : 'true');
+    expect((await place()).transform).toBe('');
+  });
+});
+
 test('the title screen fills every window, keeps all five menu buttons uniform, and opens its three modals', async ({ page }) => {
   const menuIds = ['menu-local', 'menu-online', 'menu-sandbox', 'nav-history', 'nav-leaderboard'] as const;
   for (const size of [...DESKTOP, MOBILE]) {

@@ -47,7 +47,8 @@ export function UtilityControls() {
         data-testid="nav-lang-toggle"
         onClick={() => changeLocale(locale === 'ko' ? 'en' : 'ko')}
       >
-        <span className={locale === 'ko' ? 'text-accent-text' : 'text-muted'}>KR</span>
+        <span className={locale === 'ko' ? 'text-accent-text' : 'text-muted'}>한</span>
+        <span aria-hidden className="text-muted">/</span>
         <span className={locale === 'en' ? 'text-accent-text' : 'text-muted'}>EN</span>
       </button>
       {identity && (

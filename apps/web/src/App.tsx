@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { BRASS_BIRMINGHAM_METADATA } from '@boardgame/game-brass-birmingham';
 import { History, Waypoints } from 'lucide-react';
 import { api } from './api/client';
 import { NetworkOverlay } from './components/board/NetworkOverlay';
@@ -230,6 +231,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.lang = locale;
+    document.title = BRASS_BIRMINGHAM_METADATA.name[locale];
   }, [theme, locale]);
   useEffect(() => {
     syncAmbientAudio(ambientEnabled, masterVolume);

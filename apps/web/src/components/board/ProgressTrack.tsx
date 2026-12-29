@@ -7,10 +7,11 @@ import { inkOn, playerColor } from '../../lib/colors';
 const END = 14;
 
 function Hexagon({ player, x, y, r }: { player: BrassPlayer; x: number; y: number; r: number }) {
+  const t = useT();
   const h = r * 0.87;
   return (
     <g>
-      <title>{`${player.displayName}: ${player.vp} VP`}</title>
+      <title>{`${player.displayName}: ${t('table.vp')} ${player.vp}`}</title>
       <path d={`M${x - r} ${y}l${r / 2}-${h}h${r}l${r / 2} ${h}-${r / 2} ${h}h-${r}z`} fill={playerColor(player.color)} stroke="#0b0d10" strokeWidth="1" />
       {/* The track holds 0–99; a second lap is marked instead of leaving the board. */}
       {player.vp >= 100 && <text x={x} y={y + r * 0.35} fontSize={r} fontWeight="700" textAnchor="middle" fill={inkOn(player.color)}>+</text>}

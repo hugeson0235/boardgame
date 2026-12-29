@@ -1,9 +1,10 @@
 import type { Industry } from '@boardgame/game-brass-birmingham';
+import { bakeArt, useBakedArt } from '../../lib/bakedArt';
 
 /*
  * The four painted miniatures are WebP files. The iron works, the brewery and the merchants'
  * handshake are modelled here in the same isometric view and lit from the same side, then turned
- * into data URLs once at load. A board full of them therefore costs the browser one image each.
+ * into bitmaps once at load. A board full of them therefore costs the browser one texture each.
  */
 
 type Vec = readonly [number, number, number];
@@ -34,9 +35,10 @@ function svgUrl(body: string, defs = '') {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs>
 <radialGradient id="ground" cx=".5" cy=".5" r=".72"><stop offset="0" stop-color="#3a444c"/><stop offset=".6" stop-color="#2c3339"/><stop offset="1" stop-color="#21272c"/></radialGradient>
 <radialGradient id="glow"><stop offset="0" stop-color="#ffb84d" stop-opacity=".85"/><stop offset=".4" stop-color="#f08a24" stop-opacity=".34"/><stop offset="1" stop-color="#e06a10" stop-opacity="0"/></radialGradient>
-<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
-<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>${defs}</defs>${body}</svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+<radialGradient id="shadow"><stop offset=".5" stop-color="#07090b"/><stop offset=".68" stop-color="#07090b" stop-opacity=".84"/><stop offset=".84" stop-color="#07090b" stop-opacity=".34"/><stop offset="1" stop-color="#07090b" stop-opacity="0"/></radialGradient>
+<radialGradient id="steam"><stop offset=".2" stop-color="#a9b1b6"/><stop offset=".7" stop-color="#a9b1b6" stop-opacity=".55"/><stop offset="1" stop-color="#a9b1b6" stop-opacity="0"/></radialGradient>${defs}</defs>${body}</svg>`;
+  // Twice the drawn size: the closest zoom on a dense screen shows a tile about this large.
+  return bakeArt(`data:image/svg+xml,${encodeURIComponent(svg)}`, 512);
 }
 
 /** A diamond of worn flagstones. */
@@ -120,7 +122,7 @@ function brewery() {
   return svgUrl(`<rect width="256" height="256" fill="url(#ground)"/>
 <g transform="translate(20 34) scale(.86)"><ellipse cx="176" cy="196" rx="92" ry="44" fill="url(#glow)" opacity=".5"/>
 ${flagstones(84, 5)}
-<ellipse cx="136" cy="190" rx="94" ry="32" fill="#07090b" opacity=".62" filter="url(#blur)"/>
+<ellipse cx="136" cy="190" rx="105" ry="43" fill="url(#shadow)" opacity=".62"/>
 ${barrel([-37, -4, 36], quarter, 50, 29, 37, 3)}
 ${barrel([37, -4, 36], quarter, 50, 29, 37, 50)}
 ${barrel([-2, -2, 99], quarter - 0.3, 48, 27, 35, 90)}</g>`);
@@ -172,13 +174,13 @@ function iron() {
   const [hookX, hookY] = project([24, 58.5, 0]).split(' ').map(Number) as [number, number];
   return svgUrl(`<rect width="256" height="256" fill="url(#ground)"/>
 <g transform="translate(20 42) scale(.84)">${flagstones(88, 6)}
-<ellipse cx="150" cy="176" rx="86" ry="34" fill="#06080a" opacity=".6" filter="url(#blur)"/>
+<ellipse cx="150" cy="176" rx="97" ry="45" fill="url(#shadow)" opacity=".6"/>
 ${box(-70, 22, -56, wall, 0, 13, 2, stone, 9)}
 ${box(-66, 18, -52, wall, 13, 62, 9, brick, 20)}
 ${box(-70, 22, -56, wall + 2, 75, 9, 1, stone, 70)}
 ${box(-56, -18, -46, -10, 84, 64, 9, brick, 110)}
 ${box(-59, -15, -49, -7, 146, 8, 1, stone, 180)}
-<path d="M88 14q-10-10 4-18 24-12 48 2-22-2-30 6 14 2 10 12z" fill="#a9b1b6" opacity=".3" filter="url(#soft)"/>
+<path d="M88 14q-10-10 4-18 24-12 48 2-22-2-30 6 14 2 10 12z" fill="url(#steam)" opacity=".38"/>
 ${stroke([[-66, wall, 58], [18, wall, 58], [18, -52, 58]], '#0c0e10', 6)}${stroke([[-66, wall, 58], [18, wall, 58], [18, -52, 58]], '#59606a', 3.4)}
 <ellipse cx="80" cy="164" rx="70" ry="52" fill="url(#glow)"/>
 ${face(arch(25, 46, wall), '#8d877c', 'stroke="#17120f" stroke-width="1.6"')}
@@ -252,14 +254,14 @@ interface ArtProps {
 
 /** A full-color miniature inside an SVG. */
 export function IndustryArt({ industry, x = 0, y = 0, size = 48, height = size, opacity }: ArtProps & { industry: Industry }) {
-  return <image href={ART[industry]} x={x} y={y} width={size} height={height} opacity={opacity} preserveAspectRatio="xMidYMid slice" />;
+  return <image href={useBakedArt(ART[industry])} x={x} y={y} width={size} height={height} opacity={opacity} preserveAspectRatio="xMidYMid slice" />;
 }
 
 /** The same miniature for HTML, for example on cards and player mats. */
 export function IndustryThumb({ industry, size, className = '' }: { industry: Industry; size?: number; className?: string }) {
-  return <img src={ART[industry]} alt="" aria-hidden draggable={false} width={size} height={size} className={`object-cover ${className}`} />;
+  return <img src={useBakedArt(ART[industry])} alt="" aria-hidden draggable={false} width={size} height={size} className={`object-cover ${className}`} />;
 }
 
 export function MerchantHandshakeArt({ x = 0, y = 0, size = 48, height = size, opacity }: ArtProps) {
-  return <image href={HANDSHAKE} x={x} y={y} width={size} height={height} opacity={opacity} preserveAspectRatio="xMidYMid slice" />;
+  return <image href={useBakedArt(HANDSHAKE)} x={x} y={y} width={size} height={height} opacity={opacity} preserveAspectRatio="xMidYMid slice" />;
 }

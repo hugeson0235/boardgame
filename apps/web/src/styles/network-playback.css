@@ -12,7 +12,8 @@
   filter: drop-shadow(0 0 5px #ff7a00a8);
 }
 .network-coal-pulse {
-  animation: network-pulse 1.45s linear infinite;
+  /* Ten steps a second read as flowing coal without redrawing the map at every refresh. */
+  animation: network-pulse 1.45s steps(14) infinite;
 }
 @keyframes network-pulse {
   to { stroke-dashoffset: -29; }

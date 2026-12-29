@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useDraftStore } from '../../store/draftStore';
 import { MAP_CENTER, MAP_HEIGHT, MAP_WIDTH, type Point } from './geometry';
 
@@ -18,6 +18,8 @@ const MIN_ZOOM = 0.55;
 const MAX_ZOOM = 3.5;
 const DRAG_THRESHOLD = 5;
 const DURATION_MS = 340;
+/** Wheels and arrow keys have no release event, so a pause this long ends the gesture. */
+const SETTLE_MS = 120;
 
 // Clamp the camera center, so even the outermost towns can move past screen center.
 function clamp({ x, y, k }: View): View {
@@ -25,105 +27,203 @@ function clamp({ x, y, k }: View): View {
   return { x: limit(x, MAP_WIDTH), y: limit(y, MAP_HEIGHT), k };
 }
 
-export function usePanZoom(svg: RefObject<SVGSVGElement | null>, overview: View) {
+/**
+ * The camera. While it moves, the board is one finished picture that the compositor slides and
+ * scales: React does not render and the `viewBox` does not change. When it comes to rest the view is
+ * committed once, and the browser redraws the map sharply at its new position.
+ *
+ * `svg` is the board, and `stage` the unmoving box around it that receives the pointer.
+ * `scale` is the number of CSS pixels per map unit at zoom 1.
+ */
+export function usePanZoom(
+  svg: RefObject<SVGSVGElement | null>, stage: RefObject<HTMLElement | null>, overview: View, scale: number,
+) {
   // A null position follows the fit preset automatically on resize or drawer changes.
   const [position, setPosition] = useState<View | null>(HOME);
   const view = position ?? overview;
   const pointers = useRef(new Map<number, Point>());
   const dragged = useRef(false);
-  const animation = useRef<number | null>(null);
+  /** What the last render drew, for handlers that outlive it. */
+  const drawn = useRef({ position, view, overview, scale });
+  /** Where the camera is right now, or null at rest. */
+  const moving = useRef<View | null>(null);
+  /** Set between asking React for the final view and its commit, which a new gesture may overtake. */
+  const resting = useRef(false);
+  const glide = useRef<number | null>(null);
+  const frame = useRef<number | null>(null);
+  const idle = useRef<number | undefined>(undefined);
 
-  const cancel = useCallback(() => {
-    if (animation.current !== null) cancelAnimationFrame(animation.current);
-    animation.current = null;
-  }, []);
-
-  function moveTo(position: View | null) {
-    cancel();
-    const target = position ?? overview;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setPosition(position);
+  /** Moves the finished picture from where it was drawn to where the camera is. */
+  const place = useCallback(() => {
+    const board = svg.current;
+    if (!board) return;
+    const live = moving.current;
+    if (!live) {
+      board.style.transform = '';
       return;
     }
+    const { view: base, scale } = drawn.current;
+    const zoom = scale * live.k;
+    board.style.transform =
+      `translate3d(${(base.x - live.x) * zoom}px, ${(base.y - live.y) * zoom}px, 0) scale(${live.k / base.k})`;
+  }, [svg]);
+
+  const stopGlide = useCallback(() => {
+    if (glide.current !== null) cancelAnimationFrame(glide.current);
+    glide.current = null;
+  }, []);
+
+  /** Ends the movement. The transform is dropped in the same commit that draws the new view. */
+  const rest = useCallback((next: View | null) => {
+    stopGlide();
+    window.clearTimeout(idle.current);
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+    const { position, view } = drawn.current;
+    const target = next ?? drawn.current.overview;
+    const unchanged = (next === null) === (position === null)
+      && target.x === view.x && target.y === view.y && target.k === view.k;
+    if (unchanged) {
+      // React would skip the render that puts the picture back.
+      moving.current = null;
+      place();
+    } else {
+      resting.current = true;
+      setPosition(next);
+    }
+  }, [place, stopGlide]);
+  const settle = useCallback(() => {
+    if (moving.current) rest(moving.current);
+  }, [rest]);
+  const settleSoon = useCallback(() => {
+    window.clearTimeout(idle.current);
+    idle.current = window.setTimeout(settle, SETTLE_MS);
+  }, [settle]);
+
+  useLayoutEffect(() => {
+    drawn.current = { position, view, overview, scale };
+    if (resting.current) moving.current = null;
+    resting.current = false;
+    place();
+  }, [position, view, overview, scale, place]);
+
+  const moveTo = useCallback((next: View | null) => {
+    const { overview, view } = drawn.current;
+    const from = moving.current ?? view;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return rest(next);
+    stopGlide();
+    window.clearTimeout(idle.current);
+    resting.current = false;
+    moving.current = from;
+    const target = next ?? overview;
     const start = performance.now();
     const step = (now: number) => {
       const t = Math.max(0, (now - start) / DURATION_MS);
-      if (t >= 1) {
-        animation.current = null;
-        setPosition(position);
-        return;
-      }
+      if (t >= 1) return rest(next);
       const ease = 1 - (1 - t) ** 3;
-      setPosition({
-        x: view.x + (target.x - view.x) * ease,
-        y: view.y + (target.y - view.y) * ease,
-        k: view.k + (target.k - view.k) * ease,
-      });
-      animation.current = requestAnimationFrame(step);
+      moving.current = {
+        x: from.x + (target.x - from.x) * ease,
+        y: from.y + (target.y - from.y) * ease,
+        k: from.k + (target.k - from.k) * ease,
+      };
+      place();
+      glide.current = requestAnimationFrame(step);
     };
-    animation.current = requestAnimationFrame(step);
-  }
+    glide.current = requestAnimationFrame(step);
+  }, [place, rest, stopGlide]);
 
   // Apply translation and pinch together, preserving the world point under the pointer.
   const gesture = useCallback((dx: number, dy: number, factor = 1, anchor?: Point) => {
-    cancel();
-    const matrix = svg.current?.getScreenCTM();
-    if (!matrix) return;
-    const point = anchor && new DOMPoint(anchor.x, anchor.y).matrixTransform(matrix.inverse());
-    setPosition((position) => {
-      const v = position ?? overview;
-      // Fit can be below the manual zoom range on wide or portrait screens.
-      const k = Math.min(MAX_ZOOM, Math.max(Math.min(MIN_ZOOM, v.k), v.k * factor));
-      if (!dx && !dy && k === v.k) return position;
-      const ratio = v.k / k;
-      return clamp({
-        x: v.x + ((point?.x ?? v.x) - v.x) * (1 - ratio) - dx / matrix.a * ratio,
-        y: v.y + ((point?.y ?? v.y) - v.y) * (1 - ratio) - dy / matrix.d * ratio,
-        k,
-      });
+    stopGlide();
+    const { view, scale } = drawn.current;
+    const v = moving.current ?? view;
+    // Fit can be below the manual zoom range on wide or portrait screens.
+    const k = Math.min(MAX_ZOOM, Math.max(Math.min(MIN_ZOOM, v.k), v.k * factor));
+    if (!dx && !dy && k === v.k) return;
+    const ratio = v.k / k;
+    const unit = 1 / (scale * v.k);
+    let ax = 0;
+    let ay = 0;
+    if (anchor) {
+      const { left, top, width, height } = stage.current!.getBoundingClientRect();
+      ax = anchor.x - left - width / 2;
+      ay = anchor.y - top - height / 2;
+    }
+    resting.current = false;
+    moving.current = clamp({
+      x: v.x + ax * unit * (1 - ratio) - dx * unit * ratio,
+      y: v.y + ay * unit * (1 - ratio) - dy * unit * ratio,
+      k,
     });
-  }, [cancel, overview, svg]);
+    // Pointers can report more often than the screen refreshes.
+    frame.current ??= requestAnimationFrame(() => {
+      frame.current = null;
+      place();
+    });
+  }, [place, stage, stopGlide]);
 
   useEffect(() => {
-    const element = svg.current!;
+    const element = stage.current!;
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
       if (useDraftStore.getState().draggingCardId !== null) return;
       gesture(0, 0, Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : 0.0015)), { x: event.clientX, y: event.clientY });
+      if (!pointers.current.size) settleSoon();
     };
     // Presses on HUD controls and cards must interrupt playback as well.
-    window.addEventListener('pointerdown', cancel, true);
-    window.addEventListener('wheel', cancel, true);
+    const press = () => { if (glide.current !== null) settle(); };
+    const scroll = () => {
+      if (glide.current === null) return;
+      stopGlide();
+      settleSoon();
+    };
+    window.addEventListener('pointerdown', press, true);
+    window.addEventListener('wheel', scroll, true);
     element.addEventListener('wheel', wheel, { passive: false });
     return () => {
-      cancel();
-      window.removeEventListener('pointerdown', cancel, true);
-      window.removeEventListener('wheel', cancel, true);
+      stopGlide();
+      window.clearTimeout(idle.current);
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+      frame.current = null;
+      window.removeEventListener('pointerdown', press, true);
+      window.removeEventListener('wheel', scroll, true);
       element.removeEventListener('wheel', wheel);
     };
-  }, [cancel, gesture, svg]);
+  }, [gesture, settle, settleSoon, stage, stopGlide]);
 
-  const camera: CameraHandle = {
-    panTo(point, targetZoom = position?.k ?? 1) {
-      if (pointers.current.size || useDraftStore.getState().draggingCardId !== null) return;
-      moveTo(clamp({ ...point, k: Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, targetZoom)) }));
-    },
-    setOverview: () => moveTo(null),
-    setImmersive: () => moveTo(HOME),
-    toggleOverview: () => moveTo(position === null ? HOME : null),
-    zoomIn: () => gesture(0, 0, 1.35),
-    zoomOut: () => gesture(0, 0, 1 / 1.35),
+  const camera = useMemo((): CameraHandle => {
+    const zoom = (factor: number) => {
+      gesture(0, 0, factor);
+      settle();
+    };
+    return {
+      panTo(point, targetZoom = moving.current?.k ?? drawn.current.position?.k ?? 1) {
+        if (pointers.current.size || useDraftStore.getState().draggingCardId !== null) return;
+        moveTo(clamp({ ...point, k: Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, targetZoom)) }));
+      },
+      setOverview: () => moveTo(null),
+      setImmersive: () => moveTo(HOME),
+      toggleOverview: () => moveTo(drawn.current.position === null ? HOME : null),
+      zoomIn: () => zoom(1.35),
+      zoomOut: () => zoom(1 / 1.35),
+    };
+  }, [gesture, moveTo, settle]);
+
+  const release = (event: React.PointerEvent) => {
+    if (pointers.current.delete(event.pointerId) && !pointers.current.size) settle();
   };
-
-  const release = (event: React.PointerEvent) => { pointers.current.delete(event.pointerId); };
   const handlers = {
-    onKeyDown(event: React.KeyboardEvent<SVGSVGElement>) {
+    onKeyDown(event: React.KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey || useDraftStore.getState().draggingCardId !== null) return;
+      const pan = (dx: number, dy: number) => {
+        gesture(dx, dy);
+        if (!pointers.current.size) settleSoon();
+      };
       switch (event.key) {
-        case 'ArrowLeft': gesture(48, 0); break;
-        case 'ArrowRight': gesture(-48, 0); break;
-        case 'ArrowUp': gesture(0, 48); break;
-        case 'ArrowDown': gesture(0, -48); break;
+        case 'ArrowLeft': pan(48, 0); break;
+        case 'ArrowRight': pan(-48, 0); break;
+        case 'ArrowUp': pan(0, 48); break;
+        case 'ArrowDown': pan(0, -48); break;
         case '+': case '=': camera.zoomIn(); break;
         case '-': camera.zoomOut(); break;
         case 'Home': camera.setImmersive(); break;
@@ -131,19 +231,20 @@ export function usePanZoom(svg: RefObject<SVGSVGElement | null>, overview: View)
       }
       event.preventDefault();
     },
-    onPointerDown(event: React.PointerEvent<SVGSVGElement>) {
+    onPointerDown(event: React.PointerEvent) {
       if (useDraftStore.getState().draggingCardId !== null || event.button !== 0) return;
       if (!pointers.current.size) dragged.current = false;
       pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      window.clearTimeout(idle.current);
     },
-    onPointerMove(event: React.PointerEvent<SVGSVGElement>) {
+    onPointerMove(event: React.PointerEvent) {
       const last = pointers.current.get(event.pointerId);
       if (!last || useDraftStore.getState().draggingCardId !== null) return;
       const dx = event.clientX - last.x;
       const dy = event.clientY - last.y;
       if (!dragged.current && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
       dragged.current = true;
-      event.currentTarget.setPointerCapture(event.pointerId);
+      if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId);
       const other = [...pointers.current].find(([id]) => id !== event.pointerId)?.[1];
       pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (other) {

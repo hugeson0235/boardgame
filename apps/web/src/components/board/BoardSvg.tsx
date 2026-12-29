@@ -1,15 +1,17 @@
-import { memo, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { memo, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import {
   BUILD_LOCATIONS,
   LINKS,
   MERCHANT_LOCATIONS,
   tileDefinition,
   type BoardTile,
+  type BrassPlayer,
   type BrassState,
   type BuildLocationId,
   type Industry,
   type LinkId,
   type MerchantBonus,
+  type MerchantSpace,
   type MerchantType,
   type Region,
 } from '@boardgame/game-brass-birmingham';
@@ -78,15 +80,28 @@ const SHORT_NAMES: Record<string, LocalizedText> = {
 };
 /** Cinzel is wide and Hangul is square; long names shrink to stay inside their ribbon. */
 const fit = (text: string, width: number, max: number) =>
-  Math.min(max, (width - 12) / (text.length * (/[가-힣]/.test(text) ? 0.95 : 0.72)));
+  Math.min(max, (width - 12) / [...text].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 0.95 : c === ' ' ? 0.4 : 0.72), 0));
 
-/** The overview replaces the second line of each ribbon with one larger name. */
-const farName = (size: number, shift: number) => ({ '--far-size': `${size}px`, '--far-shift': `${shift}px` }) as CSSProperties;
+/**
+ * One centered line. The overview sets it larger, on the same optical center: a third of the size
+ * lies above the baseline for capitals, a little more for the taller Hangul.
+ */
+function PlaceName({ text, locale, x, middle, width, size, farSize }: {
+  text: string; locale: Locale; x: number; middle: number; width: number; size: number; farSize: number;
+}) {
+  const rise = locale === 'ko' ? 0.37 : 0.35;
+  const fontSize = fit(text, width, size);
+  const far = fit(text, width + 4, farSize);
+  return (
+    <text className="place-name" x={x} y={middle + fontSize * rise} fontSize={fontSize} fontWeight="700"
+      style={{ '--far-size': `${far}px`, '--far-shift': `${(far - fontSize) * rise}px` } as CSSProperties}>{text}</text>
+  );
+}
 const FAR_BELOW = 0.95;
 
-const names = (id: string, locale: Locale) => {
+const placeName = (id: string, locale: Locale) => {
   const short = SHORT_NAMES[id];
-  return short ? bilingual(short, locale) : bilingualLocation(id, locale);
+  return (short ? bilingual(short, locale) : bilingualLocation(id, locale)).primary;
 };
 
 /** Shared by every socket and shield, in each one's own coordinates. */
@@ -122,7 +137,6 @@ const BoardDefs = () => (
 const BAND = RIBBON - 4;
 /** A swallowtail ribbon: notched tails behind, folded under a flat band that carries the name. */
 function Ribbon({ id, width, color, locale }: { id: string; width: number; color: string; locale: Locale }) {
-  const { primary, secondary } = names(id, locale);
   const tail = (
     <>
       <path d={`M12 4.5H${-TAIL}l7.5 12.7-7.5 12.8H12z`} fill={color} stroke="#0b0d10" strokeWidth="1.2" strokeLinejoin="round" />
@@ -139,8 +153,8 @@ function Ribbon({ id, width, color, locale }: { id: string; width: number; color
       <rect width={width} height={BAND} rx="1" fill={color} stroke="#0b0d10" strokeWidth="1.2" />
       <rect width={width} height={BAND} rx="1" fill="url(#ribbon-sheen)" />
       <path d={`M1.5 2h${width - 3}M1.5 ${BAND - 2}h${width - 3}`} stroke="#e3c37e" strokeWidth="0.9" />
-      <text className="place-name" style={farName(fit(primary, width + 8, 19), secondary ? 5.5 : 1.2)} x={width / 2} y={secondary ? 14.3 : 18.6} fontSize={fit(primary, width + 4, secondary ? 13.5 : 15)} fontWeight="700">{primary}</text>
-      {secondary && <text className="place-subname" x={width / 2} y="22.4" fontSize={fit(secondary, width, 7.8)} fontWeight="700" letterSpacing="0.3">{secondary}</text>}
+      <PlaceName text={placeName(id, locale)} locale={locale} x={width / 2} middle={BAND / 2} width={width + 4}
+        size={locale === 'ko' ? 18 : 15} farSize={locale === 'ko' ? 21 : 19} />
     </g>
   );
 }
@@ -240,11 +254,27 @@ function PlacedTile({ tile, color }: { tile: BoardTile; color: string }) {
   );
 }
 
-interface LocationProps extends Pick<BoardProps, 'state' | 'marks' | 'onSlot'> {
+/** Everything on the map that belongs to a place, found once per state instead of once per slot. */
+interface BoardIndex {
+  tiles: ReadonlyMap<string, BoardTile>;
+  players: ReadonlyMap<string, BrassPlayer>;
+  links: ReadonlyMap<string, BrassState['links'][number]>;
+  /** Keyed by `locationId:slotIndex`. */
+  merchants: ReadonlyMap<string, MerchantSpace>;
+}
+const indexBoard = (state: BrassState): BoardIndex => ({
+  tiles: new Map(state.boardTiles.map((tile) => [tile.id, tile])),
+  players: new Map(state.players.map((player) => [player.id, player])),
+  links: new Map(state.links.map((link) => [link.id, link])),
+  merchants: new Map(state.merchants.map((space) => [`${space.locationId}:${space.slotIndex}`, space])),
+});
+
+interface LocationProps extends Pick<BoardProps, 'marks' | 'onSlot'> {
+  board: BoardIndex;
   location: typeof BUILD_LOCATIONS[number];
   locale: Locale;
 }
-function City({ location, state, marks, onSlot, locale }: LocationProps) {
+function City({ location, board, marks, onSlot, locale }: LocationProps) {
   const t = useT();
   const id = location.id as BuildLocationId;
   const box = BOXES[id];
@@ -256,8 +286,8 @@ function City({ location, state, marks, onSlot, locale }: LocationProps) {
       <rect x={first.x - 3} y="-2" width={box.width - first.x * 2 + 6} height={box.height - RIBBON + 4} rx="5" fill="#000" opacity="0.5" />
       {location.slots.map((industries, index) => {
         const slotId = `${id}:${index}`;
-        const tile = state.boardTiles.find((x) => x.id === slotId);
-        const owner = tile && state.players.find((p) => p.id === tile.ownerId);
+        const tile = board.tiles.get(slotId);
+        const owner = tile && board.players.get(tile.ownerId);
         const mark = marks.slots.get(slotId);
         const at = slotOffset(id, index, location.slots.length);
         const contents = tile && owner
@@ -278,7 +308,7 @@ function City({ location, state, marks, onSlot, locale }: LocationProps) {
             {tile && owner
               ? <PlacedTile key={`${tile.industry}${tile.level}${tile.ownerId}`} tile={tile} color={owner.color} />
               : <Socket industries={industries} />}
-            {mark && isGlowing(mark) && <rect className="gaslight" x="-7" y="-7" width={SLOT + 14} height={SLOT + 14} rx="10" fill="none" stroke={markColor(mark)} strokeOpacity="0.32" strokeWidth="6" />}
+            {mark && isGlowing(mark) && <rect className="gaslight" x="-7" y="-7" width={SLOT + 14} height={SLOT + 14} rx="10" fill="none" stroke={markColor(mark)} strokeOpacity="0.36" strokeWidth="6" />}
             {mark && (
               <rect opacity={mark === 'edit' ? 0 : undefined} className={`focus-ring ${isGlowing(mark) ? 'gaslight' : ''}`} x="-3" y="-3" width={SLOT + 6} height={SLOT + 6} rx="6" fill="none" stroke={markColor(mark)} strokeWidth="3.5" />
             )}
@@ -335,21 +365,19 @@ function MerchantShield({ type }: { type: MerchantType | undefined }) {
 }
 
 /** A trading post: arched nameplate, one shield per merchant, and the beer bonus struck in brass. */
-function Merchant({ location, state, marks, onMerchant, locale }: {
-  location: typeof MERCHANT_LOCATIONS[number]; locale: Locale;
-} & Pick<BoardProps, 'state' | 'marks' | 'onMerchant'>) {
+function Merchant({ location, board, marks, onMerchant, locale }: {
+  location: typeof MERCHANT_LOCATIONS[number]; board: BoardIndex; locale: Locale;
+} & Pick<BoardProps, 'marks' | 'onMerchant'>) {
   const t = useT();
   const box = BOXES[location.id];
-  const spaces = state.merchants.filter((m) => m.locationId === location.id);
   const left = (MERCHANT_WIDTH - (location.slotCount - 1) * PITCH - 60) / 2;
   const center = MERCHANT_WIDTH / 2;
-  const { primary, secondary } = names(location.id, locale);
   const bonus = bonusText(location.bonus, t);
   const plate = 'M2 34V12q0-5 5-5h27Q48 7 54 2.5q14-7 28 0Q88 7 102 7h27q5 0 5 5v22z';
   return (
     <g transform={`translate(${box.x} ${box.y})`} data-testid={`merchant-city-${location.id}`}>
       {Array.from({ length: location.slotCount }, (_, i) => {
-        const space = spaces.find((m) => m.slotIndex === i);
+        const space = board.merchants.get(`${location.id}:${i}`);
         const mark = space && marks.merchants.get(space.id);
         const goods = !space ? t('board.noMerchant')
           : space.type === 'any' ? t('board.anyGoods')
@@ -380,8 +408,8 @@ function Merchant({ location, state, marks, onMerchant, locale }: {
       <path d={plate} fill="none" stroke="url(#burnished)" strokeWidth="1.8" />
       <path d="M5.5 31V13q0-2.5 2.5-2.5h27Q50 10.5 56 6q12-6 24 0 6 4.5 21 4.5h27q2.5 0 2.5 2.5v18z" fill="none" stroke="#d8b46a" strokeWidth="0.7" opacity="0.8" />
       <g textAnchor="middle" fill="#fdf3d8" fontFamily={DISPLAY} fontWeight="700">
-        <text className="place-name" style={farName(fit(primary, 134, 19), secondary ? 7.5 : 1)} x={center} y={secondary ? 18.5 : 25} fontSize={fit(primary, 130, secondary ? 14 : 16)}>{primary}</text>
-        {secondary && <text className="place-subname" x={center} y="28.5" fontSize="7.8" letterSpacing="0.3">{secondary}</text>}
+        <PlaceName text={placeName(location.id, locale)} locale={locale} x={center} middle={locale === 'ko' ? 20.6 : 19.4} width={130}
+          size={locale === 'ko' ? 19 : 16} farSize={locale === 'ko' ? 21 : 19} />
       </g>
       {/* Market access and link points flank the bonus, leaving the nameplate to the name. */}
       {[-6, 114].map((x) => <rect key={x} x={x} y="88.5" width="28" height="19" rx="4" fill="url(#wrought)" stroke="#d8b46a" strokeWidth="1.2" />)}
@@ -428,16 +456,18 @@ function LinkToken({ era, color }: { era: BrassState['era']; color: string }) {
   );
 }
 
-function Links({ state, marks, onLink, locale }: Pick<BoardProps, 'state' | 'marks' | 'onLink'> & { locale: Locale }) {
+function Links({ era, board, marks, onLink, locale }: Pick<BoardProps, 'marks' | 'onLink'> & {
+  era: BrassState['era']; board: BoardIndex; locale: Locale;
+}) {
   return (
     <>
       {LINK_SHAPES.map((shape, i) => {
         const link = LINKS[i]!;
-        const placed = state.links.find((l) => l.id === shape.id);
-        const owner = placed && state.players.find((p) => p.id === placed.ownerId);
+        const placed = board.links.get(shape.id);
+        const owner = placed && board.players.get(placed.ownerId);
         const mark = marks.links.get(shape.id);
-        const usable = link.era === 'both' || link.era === state.era;
-        const rail = link.era === 'rail' || (link.era === 'both' && state.era === 'rail');
+        const usable = link.era === 'both' || link.era === era;
+        const rail = link.era === 'rail' || (link.era === 'both' && era === 'rail');
         const lines = shape.branch ? `${shape.path}${shape.branch}` : shape.path;
         const label = `${linkName(shape.id, locale)}${owner ? `: ${owner.displayName}` : ''}`;
         return (
@@ -472,7 +502,7 @@ function Links({ state, marks, onLink, locale }: Pick<BoardProps, 'state' | 'mar
                 <path d={lines} stroke="#0b0d10" strokeWidth="13" strokeLinecap="round" />
                 <path d={lines} stroke={playerColor(owner.color)} strokeWidth="9" strokeLinecap="round" />
                 <g transform={`translate(${shape.mid.x} ${shape.mid.y}) rotate(${shape.angle})`}>
-                  <g className="token"><LinkToken era={state.era} color={owner.color} /></g>
+                  <g className="token"><LinkToken era={era} color={owner.color} /></g>
                 </g>
               </>
             )}
@@ -485,21 +515,29 @@ function Links({ state, marks, onLink, locale }: Pick<BoardProps, 'state' | 'mar
   );
 }
 
-/** Memoized apart from the pan and zoom transform, so dragging never re-renders the map. */
-const BoardContent = memo(function BoardContent({ state, marks, onSlot, onLink, onMerchant, networkOverlay }: BoardProps) {
+type LayerProps = BoardProps & { board: BoardIndex };
+
+/** The map and its routes. Both layers are memoized apart from the camera and the network overlay between them. */
+const Ground = memo(function Ground({ state, board, marks, onLink }: Pick<LayerProps, 'state' | 'board' | 'marks' | 'onLink'>) {
   const locale = useLocale();
   return (
     <>
       <BoardDefs />
       <Terrain />
       <Cartouche state={state} />
-      <Links state={state} marks={marks} onLink={onLink} locale={locale} />
-      {networkOverlay && <g pointerEvents="none">{networkOverlay}</g>}
+      <Links era={state.era} board={board} marks={marks} onLink={onLink} locale={locale} />
+    </>
+  );
+});
+const Places = memo(function Places({ board, marks, onSlot, onMerchant }: Pick<LayerProps, 'board' | 'marks' | 'onSlot' | 'onMerchant'>) {
+  const locale = useLocale();
+  return (
+    <>
       {BUILD_LOCATIONS.map((location) => (
-        <City key={location.id} location={location} state={state} marks={marks} onSlot={onSlot} locale={locale} />
+        <City key={location.id} location={location} board={board} marks={marks} onSlot={onSlot} locale={locale} />
       ))}
       {MERCHANT_LOCATIONS.map((location) => (
-        <Merchant key={location.id} location={location} state={state} marks={marks} onMerchant={onMerchant} locale={locale} />
+        <Merchant key={location.id} location={location} board={board} marks={marks} onMerchant={onMerchant} locale={locale} />
       ))}
     </>
   );
@@ -540,12 +578,16 @@ function useBoardFrame(fullBleed: boolean, svg: RefObject<SVGSVGElement | null>)
 }
 
 /** Both overlays and the exposed SVG screen matrix use the map's original coordinates. */
-export function BoardSvg({ fullBleed = false, svgRef, cameraRef, overlay, extraOverlay, ...props }: BoardProps) {
+export function BoardSvg({
+  fullBleed = false, svgRef, cameraRef, networkOverlay, overlay, extraOverlay, state, marks, onSlot, onLink, onMerchant,
+}: BoardProps) {
   const t = useT();
   const locale = useLocale();
   const svg = useRef<SVGSVGElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const board = useMemo(() => indexBoard(state), [state]);
   const { safeArea, frame } = useBoardFrame(fullBleed, svg);
-  const { view, isOverview, handlers, camera } = usePanZoom(svg, frame.overview);
+  const { view, isOverview, handlers, camera } = usePanZoom(svg, stage, frame.overview, frame.scale);
   useImperativeHandle(svgRef, () => svg.current!, [svg]);
   useImperativeHandle(cameraRef, () => camera);
   const width = frame.width / view.k;
@@ -557,23 +599,27 @@ export function BoardSvg({ fullBleed = false, svgRef, cameraRef, overlay, extraO
   return (
     <div className="relative h-full min-h-0 w-full overflow-hidden">
       <div ref={safeArea} aria-hidden className="board-safe pointer-events-none absolute inset-0" />
-      <svg
-        ref={svg}
-        viewBox={`${view.x - width / 2} ${view.y - height / 2} ${width} ${height}`}
-        className={`board-svg block h-full w-full cursor-grab touch-none select-none active:cursor-grabbing ${far ? 'board-far' : ''}`}
-        role="group"
-        tabIndex={0}
-        aria-label={t('board.label')}
-        data-testid="svg-board"
-        {...handlers}
-      >
-        {/* Keep local transforms (including the compass) below the common FX coordinate space. */}
-        <g>
-          <BoardContent {...props} />
-          {overlay}
-          {extraOverlay}
-        </g>
-      </svg>
+      {/* The camera slides the whole drawing inside this box, which keeps receiving the pointer. */}
+      <div ref={stage} className="h-full w-full cursor-grab touch-none active:cursor-grabbing" {...handlers}>
+        <svg
+          ref={svg}
+          viewBox={`${view.x - width / 2} ${view.y - height / 2} ${width} ${height}`}
+          className={`board-svg block h-full w-full touch-none select-none ${far ? 'board-far' : ''}`}
+          role="group"
+          tabIndex={0}
+          aria-label={t('board.label')}
+          data-testid="svg-board"
+        >
+          {/* Keep local transforms (including the compass) below the common FX coordinate space. */}
+          <g>
+            <Ground state={state} board={board} marks={marks} onLink={onLink} />
+            {networkOverlay && <g pointerEvents="none">{networkOverlay}</g>}
+            <Places board={board} marks={marks} onSlot={onSlot} onMerchant={onMerchant} />
+            {overlay}
+            {extraOverlay}
+          </g>
+        </svg>
+      </div>
       <div className="hud-glass board-zoom absolute right-2 bottom-2 z-20 flex rounded-full p-0.5">
         <button type="button" className="brass-tool" aria-label={t('board.zoomIn')} title={t('board.zoomIn')} data-testid="board-zoom-in" onClick={camera.zoomIn}><Plus size={17} /></button>
         <button type="button" className="brass-tool" aria-label={t('board.zoomOut')} title={t('board.zoomOut')} data-testid="board-zoom-out" onClick={camera.zoomOut}><Minus size={17} /></button>

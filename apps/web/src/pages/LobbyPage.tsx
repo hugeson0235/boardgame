@@ -45,7 +45,7 @@ function GameArt() {
 const TEETH = Array.from({ length: 20 }, (_, i) => i * 18);
 
 /** The maker's mark: a brass cog around the initial. */
-function Crest() {
+function Crest({ initial }: { initial: string }) {
   return (
     <svg viewBox="-50 -50 100 100" className="title-crest" aria-hidden>
       <defs>
@@ -58,7 +58,7 @@ function Crest() {
       <circle r="34" fill="#14171c" stroke="#3a270a" strokeWidth="1.5" />
       <circle r="30" fill="none" stroke="#c59b52" strokeWidth="1" />
       <path d="M-27-13h54M-27 13h54" stroke="#c59b52" strokeWidth="0.8" opacity="0.55" />
-      <text y="13.5" textAnchor="middle" fontSize="38" className="display" fill="url(#crest-brass)">B</text>
+      <text y="13.5" textAnchor="middle" fontSize="38" className="display" fill="url(#crest-brass)">{initial}</text>
     </svg>
   );
 }
@@ -135,7 +135,7 @@ export function LobbyPage({ ambientSlot }: { ambientSlot?: ReactNode } = {}) {
         <div className="title-utilities table-tones"><UtilityControls /></div>
         <div className="title-column">
           <header>
-            <Crest />
+            <Crest initial={name[locale][0]!} />
             <h1 className="title-name" lang={locale}>{name[locale]}</h1>
             <Filigree />
             <p className="title-subtitle">{t('menu.subtitle')}</p>

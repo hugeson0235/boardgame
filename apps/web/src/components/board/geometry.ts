@@ -4,6 +4,13 @@ import {
 
 export const BOARD_WIDTH = 1280;
 export const BOARD_HEIGHT = 960;
+/** Playable area in the original coordinate system, excluding the market column. */
+export const MAP_WIDTH = 1076;
+export const MAP_HEIGHT = 960;
+export const MAP_CENTER = { x: 540, y: 495 };
+export const WORLD_PAD_X = 620;
+export const WORLD_PAD_Y = 460;
+
 export const SLOT = 58;
 /** Neighboring sockets share one iron rim. */
 const GAP = 2;

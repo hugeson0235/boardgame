@@ -14,17 +14,16 @@ import {
   type Region,
 } from '@boardgame/game-brass-birmingham';
 import type { LocalizedText } from '@boardgame/platform-core';
-import { Maximize, Minus, Plus } from 'lucide-react';
+import { Maximize, Minimize, Minus, Plus } from 'lucide-react';
 import {
   bilingual, bilingualLocation, industryName, linkName, locationName, roman, tileName, useLocale, useT, type Locale,
 } from '../../i18n';
 import { inkOn, playerColor } from '../../lib/colors';
-import { BOARD_HEIGHT, BOARD_WIDTH, BOXES, LINK_SHAPES, MERCHANT_WIDTH, RIBBON, SLOT, TAIL, slotOffset } from './geometry';
+import { BOXES, LINK_SHAPES, MAP_CENTER, MAP_HEIGHT, MAP_WIDTH, MERCHANT_WIDTH, RIBBON, SLOT, TAIL, slotOffset } from './geometry';
 import { Barrel, Cube } from './icons';
 import { IndustryArt, MerchantHandshakeArt } from './IndustryArt';
-import { Markets } from './Markets';
 import { Cartouche, Terrain } from './Terrain';
-import { usePanZoom } from './usePanZoom';
+import { usePanZoom, type CameraHandle } from './usePanZoom';
 
 /** Why a place is clickable. `selected` is part of the current draft; `edit` shows no highlight. */
 export type Mark = 'build' | 'sell' | 'source' | 'demolish' | 'link' | 'edit' | 'selected';
@@ -43,6 +42,8 @@ export interface BoardProps {
   onMerchant(merchantId: string): void;
   fullBleed?: boolean;
   svgRef?: RefObject<SVGSVGElement | null>;
+  cameraRef?: RefObject<CameraHandle | null>;
+  networkOverlay?: ReactNode;
   overlay?: ReactNode;
   extraOverlay?: ReactNode;
 }
@@ -79,10 +80,7 @@ const SHORT_NAMES: Record<string, LocalizedText> = {
 const fit = (text: string, width: number, max: number) =>
   Math.min(max, (width - 12) / (text.length * (/[가-힣]/.test(text) ? 0.95 : 0.72)));
 
-/**
- * From the opening camera a second line of type would be about four pixels tall. Until the reader
- * zooms in, each place shows one larger name instead. `.board-far` in styles.css makes the swap.
- */
+/** The overview replaces the second line of each ribbon with one larger name. */
 const farName = (size: number, shift: number) => ({ '--far-size': `${size}px`, '--far-shift': `${shift}px` }) as CSSProperties;
 const FAR_BELOW = 0.95;
 
@@ -148,7 +146,7 @@ function Ribbon({ id, width, color, locale }: { id: string; width: number; color
 }
 
 /** Canal-blue enamel in a brass ring: victory points for each adjacent link. */
-function Pips({ count, x, y, r = 4.6 }: { count: number; x: number; y: number; r?: number }) {
+export function Pips({ count, x, y, r = 4.6 }: { count: number; x: number; y: number; r?: number }) {
   return (
     <>
       {Array.from({ length: count }, (_, i) => (
@@ -487,31 +485,8 @@ function Links({ state, marks, onLink, locale }: Pick<BoardProps, 'state' | 'mar
   );
 }
 
-function Legend() {
-  const t = useT();
-  const rows: [ReactNode, string][] = [
-    [<><path d="M0 0h34" stroke="var(--route-canal-bed)" strokeWidth="13" /><path d="M0 0h34" stroke="var(--route-canal)" strokeWidth="2.5" strokeDasharray="11 5" /></>, t('board.canalLink')],
-    [<><path d="M0 0h34" stroke="var(--route-rail-bed)" strokeWidth="13" /><path d="M0 0h34" stroke="var(--route-rail)" strokeWidth="11" strokeDasharray="2.5 6" /><path d="M0 0h34" stroke="var(--route-rail)" strokeWidth="2.2" /></>, t('board.railLink')],
-    [<g key="pip"><Pips count={2} x={12} y={0} /></g>, t('mat.links')],
-    [<g key="beer"><Barrel size={16} x={9} y={-10} /></g>, t('res.beer')],
-    [<path key="trade" d="M6-4h20m-5-4 5 4-5 4M26 5H6m5-4-5 4 5 4" fill="none" stroke="var(--ink)" strokeWidth="1.8" />, t('board.coalMarket')],
-  ];
-  return (
-    <g transform="translate(1088 650)">
-      <rect width="176" height="184" rx="6" fill="var(--plate)" stroke="var(--brass)" strokeWidth="1.8" />
-      <rect x="4" y="4" width="168" height="176" rx="4" fill="none" stroke="var(--brass)" strokeWidth="0.7" />
-      {rows.map(([mark, label], i) => (
-        <g key={label} transform={`translate(14 ${24 + i * 34})`}>
-          {mark}
-          <text x="50" y="5.5" fontSize="16" fill="var(--ink)">{label}</text>
-        </g>
-      ))}
-    </g>
-  );
-}
-
 /** Memoized apart from the pan and zoom transform, so dragging never re-renders the map. */
-const BoardContent = memo(function BoardContent({ state, marks, onSlot, onLink, onMerchant }: BoardProps) {
+const BoardContent = memo(function BoardContent({ state, marks, onSlot, onLink, onMerchant, networkOverlay }: BoardProps) {
   const locale = useLocale();
   return (
     <>
@@ -519,37 +494,40 @@ const BoardContent = memo(function BoardContent({ state, marks, onSlot, onLink, 
       <Terrain />
       <Cartouche state={state} />
       <Links state={state} marks={marks} onLink={onLink} locale={locale} />
+      {networkOverlay && <g pointerEvents="none">{networkOverlay}</g>}
       {BUILD_LOCATIONS.map((location) => (
         <City key={location.id} location={location} state={state} marks={marks} onSlot={onSlot} locale={locale} />
       ))}
       {MERCHANT_LOCATIONS.map((location) => (
         <Merchant key={location.id} location={location} state={state} marks={marks} onMerchant={onMerchant} locale={locale} />
       ))}
-      <Markets coal={state.coalMarket} iron={state.ironMarket} />
-      <Legend />
     </>
   );
 });
 
-const BOARD = { x: 0, y: 0, width: BOARD_WIDTH, height: BOARD_HEIGHT, scale: 1 };
+const INITIAL_FRAME = {
+  width: MAP_WIDTH, height: MAP_HEIGHT, scale: 1, overview: { ...MAP_CENTER, k: 1 },
+};
 
-/** Fit the printed board inside the HUD margins while keeping the entire viewport pannable. */
+/** The viewport determines cover. Only the overview uses the unobscured area between HUD controls. */
 function useBoardFrame(fullBleed: boolean, svg: RefObject<SVGSVGElement | null>) {
-  const home = useRef<HTMLDivElement>(null);
-  const [frame, setFrame] = useState(BOARD);
+  const safeArea = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState(INITIAL_FRAME);
   useLayoutEffect(() => {
-    const area = home.current;
-    const board = svg.current;
-    if (!fullBleed || !area || !board) return;
+    const board = svg.current!;
+    const area = safeArea.current!;
     const measure = () => {
-      const scale = Math.min(area.clientWidth / BOARD_WIDTH, area.clientHeight / BOARD_HEIGHT);
-      if (!scale) return;
+      const { clientWidth: w, clientHeight: h } = board;
+      const fit = Math.min(area.clientWidth / MAP_WIDTH, area.clientHeight / MAP_HEIGHT);
+      if (!w || !h || !fit) return;
+      const scale = fullBleed ? Math.max(w / MAP_WIDTH, h / MAP_HEIGHT) * 0.96 : fit;
       setFrame({
-        x: BOARD_WIDTH / 2 - (area.offsetLeft + area.clientWidth / 2) / scale,
-        y: BOARD_HEIGHT / 2 - (area.offsetTop + area.clientHeight / 2) / scale,
-        width: board.clientWidth / scale,
-        height: board.clientHeight / scale,
-        scale,
+        width: w / scale, height: h / scale, scale,
+        overview: {
+          x: MAP_WIDTH / 2 + ((w - area.clientWidth) / 2 - area.offsetLeft) / fit,
+          y: MAP_HEIGHT / 2 + ((h - area.clientHeight) / 2 - area.offsetTop) / fit,
+          k: fit / scale,
+        },
       });
     };
     measure();
@@ -558,36 +536,52 @@ function useBoardFrame(fullBleed: boolean, svg: RefObject<SVGSVGElement | null>)
     observer.observe(area);
     return () => observer.disconnect();
   }, [fullBleed, svg]);
-  return { home, frame: fullBleed ? frame : BOARD };
+  return { safeArea, frame };
 }
 
 /** Both overlays and the exposed SVG screen matrix use the map's original coordinates. */
-export function BoardSvg({ fullBleed = false, svgRef, overlay, extraOverlay, ...props }: BoardProps) {
+export function BoardSvg({ fullBleed = false, svgRef, cameraRef, overlay, extraOverlay, ...props }: BoardProps) {
   const t = useT();
-  const { svg, view, handlers, zoomIn, zoomOut, reset } = usePanZoom();
+  const locale = useLocale();
+  const svg = useRef<SVGSVGElement>(null);
+  const { safeArea, frame } = useBoardFrame(fullBleed, svg);
+  const { view, isOverview, handlers, camera } = usePanZoom(svg, frame.overview);
   useImperativeHandle(svgRef, () => svg.current!, [svg]);
-  const { home, frame } = useBoardFrame(fullBleed, svg);
+  useImperativeHandle(cameraRef, () => camera);
+  const width = frame.width / view.k;
+  const height = frame.height / view.k;
+  const far = isOverview && frame.scale * view.k < FAR_BELOW;
+  const toggleLabel = isOverview
+    ? locale === 'ko' ? '기본 시야로 복귀' : 'Return to default view'
+    : locale === 'ko' ? '전체 지도 보기' : 'Show full map';
   return (
     <div className="relative h-full min-h-0 w-full overflow-hidden">
-      {fullBleed && <div ref={home} aria-hidden className="board-home pointer-events-none absolute" />}
+      <div ref={safeArea} aria-hidden className="board-safe pointer-events-none absolute inset-0" />
       <svg
         ref={svg}
-        viewBox={`${(frame.x - view.x) / view.k} ${(frame.y - view.y) / view.k} ${frame.width / view.k} ${frame.height / view.k}`}
-        className={`board-svg block h-full w-full touch-none select-none ${frame.scale * view.k < FAR_BELOW ? 'board-far' : ''}`}
+        viewBox={`${view.x - width / 2} ${view.y - height / 2} ${width} ${height}`}
+        className={`board-svg block h-full w-full cursor-grab touch-none select-none active:cursor-grabbing ${far ? 'board-far' : ''}`}
         role="group"
         tabIndex={0}
         aria-label={t('board.label')}
         data-testid="svg-board"
         {...handlers}
       >
-        <BoardContent {...props} />
-        {overlay}
-        {extraOverlay}
+        {/* Keep local transforms (including the compass) below the common FX coordinate space. */}
+        <g>
+          <BoardContent {...props} />
+          {overlay}
+          {extraOverlay}
+        </g>
       </svg>
-      <div className={`hud-glass board-zoom absolute right-2 bottom-2 flex rounded-full p-0.5 ${fullBleed ? 'lg:right-3 lg:bottom-[8.75rem]' : ''}`}>
-        <button type="button" className="btn btn-icon" aria-label={t('board.zoomIn')} title={t('board.zoomIn')} data-testid="board-zoom-in" onClick={zoomIn}><Plus size={17} /></button>
-        <button type="button" className="btn btn-icon" aria-label={t('board.zoomOut')} title={t('board.zoomOut')} data-testid="board-zoom-out" onClick={zoomOut}><Minus size={17} /></button>
-        <button type="button" className="btn btn-icon" aria-label={t('board.reset')} title={t('board.reset')} data-testid="board-zoom-reset" onClick={reset}><Maximize size={16} /></button>
+      <div className="hud-glass board-zoom absolute right-2 bottom-2 z-20 flex rounded-full p-0.5">
+        <button type="button" className="brass-tool" aria-label={t('board.zoomIn')} title={t('board.zoomIn')} data-testid="board-zoom-in" onClick={camera.zoomIn}><Plus size={17} /></button>
+        <button type="button" className="brass-tool" aria-label={t('board.zoomOut')} title={t('board.zoomOut')} data-testid="board-zoom-out" onClick={camera.zoomOut}><Minus size={17} /></button>
+        <button type="button" className="brass-tool camera-preset" aria-label={toggleLabel} title={toggleLabel}
+          data-testid="board-zoom-reset" data-overview={isOverview} onClick={camera.toggleOverview}>
+          {isOverview ? <Minimize size={16} /> : <Maximize size={16} />}
+          <span>{isOverview ? locale === 'ko' ? '기본 시야' : 'Default' : locale === 'ko' ? '전체 지도' : 'Full map'}</span>
+        </button>
       </div>
     </div>
   );

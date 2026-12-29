@@ -91,7 +91,7 @@ interface ItemProps {
   label: string;
   detail?: string;
   badge?: string | null;
-  variant?: 'primary' | 'minor';
+  variant?: 'primary';
   opensDialog?: boolean;
   onClick(): void;
 }
@@ -99,7 +99,7 @@ function MenuItem({ testId, Icon, label, detail, badge, variant, opensDialog, on
   return (
     <li>
       <button type="button" className="title-item" data-variant={variant} data-testid={testId} aria-haspopup={opensDialog ? 'dialog' : undefined} onClick={onClick}>
-        <Icon size={variant === 'minor' ? 18 : 22} aria-hidden className="title-item-icon" />
+        <Icon size={22} aria-hidden className="title-item-icon" />
         <span className="min-w-0 flex-1">
           <span className="title-item-label">{label}</span>
           {detail && <span className="title-item-detail">{detail}</span>}
@@ -162,8 +162,8 @@ export function LobbyPage({ ambientSlot }: { ambientSlot?: ReactNode } = {}) {
                 onClick={() => setDialog('online')}
               />
               <MenuItem testId="menu-sandbox" Icon={FlaskConical} label={t('menu.sandbox')} opensDialog onClick={() => setDialog('sandbox')} />
-              <MenuItem testId="nav-history" Icon={ScrollText} variant="minor" label={t('menu.history')} onClick={() => navigate({ view: 'history' })} />
-              <MenuItem testId="nav-leaderboard" Icon={Trophy} variant="minor" label={t('menu.leaderboard')} onClick={() => navigate({ view: 'leaderboard' })} />
+              <MenuItem testId="nav-history" Icon={ScrollText} label={t('menu.history')} onClick={() => navigate({ view: 'history' })} />
+              <MenuItem testId="nav-leaderboard" Icon={Trophy} label={t('menu.leaderboard')} onClick={() => navigate({ view: 'leaderboard' })} />
             </ul>
           </nav>
         </div>

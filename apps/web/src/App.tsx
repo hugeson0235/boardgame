@@ -1,23 +1,29 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { History, Waypoints } from 'lucide-react';
 import { api } from './api/client';
+import { NetworkOverlay } from './components/board/NetworkOverlay';
 import { AmbientCanvas } from './components/fx/AmbientCanvas';
 import { CinematicBanner } from './components/fx/CinematicBanner';
 import { TableEffectsLayer } from './components/fx/TableEffectsLayer';
 import { GameMenuModal } from './components/game/GameMenuModal';
+import { TurnPlaybackBar } from './components/game/TurnPlaybackBar';
+import { useTurnPlayback } from './components/game/useTurnPlayback';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { Toasts } from './components/ui/Toasts';
 import { TopNav } from './components/ui/TopNav';
 import { errorText } from './i18n/errors';
 import { useLocale, useT } from './i18n';
 import { stopAmbientAudio, syncAmbientAudio } from './lib/ambientAudio';
+import { stopMusic, syncMusic, type MusicMood } from './lib/musicEngine';
+import type { NetworkOverlayMode } from './lib/networkReach';
 import { AuthModal } from './pages/AuthModal';
 import { HistoryPage } from './pages/HistoryPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { LobbyPage } from './pages/LobbyPage';
-import { PlayPage, type PlayPageSlots } from './pages/PlayPage';
+import { PlayPage } from './pages/PlayPage';
 import { RoomLobbyPage } from './pages/RoomLobbyPage';
 import { describeError, useAuthStore } from './store/authStore';
-import { useGameStore, useTable } from './store/gameStore';
+import { useGameStore, useLogEntries, useTable, type Table } from './store/gameStore';
 import { useUiStore } from './store/uiStore';
 
 function Notice({ text, isError = false }: { text: string; isError?: boolean }) {
@@ -33,17 +39,98 @@ function Notice({ text, isError = false }: { text: string; isError?: boolean }) 
   );
 }
 
-function useTableSlots(): PlayPageSlots {
+const NETWORK_MODES: NetworkOverlayMode[] = ['off', 'network', 'coal'];
+
+function WiredPlayPage({ table }: { table: Table }) {
+  const t = useT();
   const theme = useUiStore((s) => s.theme);
   const ambientFxEnabled = useUiStore((s) => s.ambientFxEnabled);
-  return useMemo(() => ({
-    renderAmbient: ({ state, svgRef }) => (
+  const curtained = useGameStore((s) => s.awaitingRevealForPlayerId !== null);
+  const entries = useLogEntries();
+  const [networkMode, setNetworkMode] = useState<NetworkOverlayMode>('off');
+  const panToRef = useRef<((point: { x: number; y: number }) => void) | null>(null);
+  const onFocusPoint = useCallback((point: { x: number; y: number }) => panToRef.current?.(point), []);
+  const playback = useTurnPlayback({ table, entries, curtained, onFocusPoint });
+  const cycleNetwork = useCallback(() => {
+    setNetworkMode((current) => NETWORK_MODES[(NETWORK_MODES.indexOf(current) + 1) % NETWORK_MODES.length]!);
+  }, []);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey || curtained) return;
+      if (event.code !== 'KeyN') return;
+      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      cycleNetwork();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [curtained, cycleNetwork]);
+
+  const networkLabel = t(
+    networkMode === 'network' ? 'board.networkMine' : networkMode === 'coal' ? 'board.networkCoal' : 'board.networkOff',
+  );
+  const slots = useMemo(() => ({
+    renderAmbient: ({ state, svgRef }: Parameters<NonNullable<Parameters<typeof PlayPage>[0]['renderAmbient']>>[0]) => (
       <AmbientCanvas mode="board" theme={theme} state={state} svgRef={svgRef} enabled={ambientFxEnabled} />
     ),
-    renderEffects: (props) => <TableEffectsLayer {...props} />,
-    renderBanner: (props) => <CinematicBanner {...props} />,
-    renderGameMenu: (props) => <GameMenuModal {...props} />,
-  }), [theme, ambientFxEnabled]);
+    renderEffects: (props: Parameters<NonNullable<Parameters<typeof PlayPage>[0]['renderEffects']>>[0]) => (
+      <TableEffectsLayer {...props} />
+    ),
+    renderBanner: (props: Parameters<NonNullable<Parameters<typeof PlayPage>[0]['renderBanner']>>[0]) => (
+      <CinematicBanner {...props} />
+    ),
+    renderGameMenu: (props: Parameters<NonNullable<Parameters<typeof PlayPage>[0]['renderGameMenu']>>[0]) => (
+      <GameMenuModal {...props} />
+    ),
+    renderNetworkOverlay: ({ state, playerId }: Parameters<NonNullable<Parameters<typeof PlayPage>[0]['renderNetworkOverlay']>>[0]) => (
+      <NetworkOverlay state={state} playerId={playerId} mode={networkMode} focusTarget={playback.activeStep?.target ?? null} />
+    ),
+    renderTurnPlayback: ({ panTo }: Parameters<NonNullable<Parameters<typeof PlayPage>[0]['renderTurnPlayback']>>[0]) => {
+      panToRef.current = panTo;
+      return (
+        <TurnPlaybackBar
+          activeStep={playback.activeStep}
+          stepIndex={playback.stepIndex}
+          totalSteps={playback.totalSteps}
+          onSkip={playback.skip}
+        />
+      );
+    },
+    renderTacticalButtons: () => (
+      <>
+        <button
+          type="button"
+          className="brass-tool"
+          aria-label={`${networkLabel} (N)`}
+          title={`${networkLabel} (N)`}
+          aria-pressed={networkMode !== 'off'}
+          aria-keyshortcuts="N"
+          data-testid="btn-network-overlay"
+          data-mode={networkMode}
+          onClick={cycleNetwork}
+        >
+          <Waypoints size={17} />
+        </button>
+        {(table.mode === 'online' || table.mode === 'hotseat') && (
+          <button
+            type="button"
+            className="brass-tool"
+            aria-label={t('table.replayTurn')}
+            title={t('table.replayTurn')}
+            disabled={!playback.hasLastTurn}
+            data-testid="btn-replay-turn"
+            onClick={playback.replayLastTurn}
+          >
+            <History size={17} />
+          </button>
+        )}
+      </>
+    ),
+  }), [theme, ambientFxEnabled, networkMode, networkLabel, cycleNetwork, playback, table.mode, t]);
+
+  return <PlayPage table={table} {...slots} />;
 }
 
 /** One address for a room's whole life: lobby first, then the table. */
@@ -55,7 +142,6 @@ function RoomPage({ roomId, spectate }: { roomId: string; spectate: boolean }) {
   const { loaded, user, guest } = useAuthStore();
   const identityId = (user ?? guest)?.id;
   const table = useTable();
-  const slots = useTableSlots();
 
   useEffect(() => {
     if (!loaded) return;
@@ -72,13 +158,12 @@ function RoomPage({ roomId, spectate }: { roomId: string; spectate: boolean }) {
   if (online?.fatal) return <Notice isError text={errorText(locale, online.fatal.code, online.fatal.message)} />;
   if (!online?.room || !online.you) return <Notice text={t(online?.status === 'reconnecting' ? 'room.reconnecting' : 'room.connecting')} />;
   if (online.room.status === 'lobby') return <Scroll><RoomLobbyPage room={online.room} you={online.you} /></Scroll>;
-  return table ? <PlayPage key={online.mode} table={table} {...slots} /> : <Notice text={t('ui.loading')} />;
+  return table ? <WiredPlayPage key={online.mode} table={table} /> : <Notice text={t('ui.loading')} />;
 }
 
 function LocalPage({ matchId, isReplay }: { matchId?: string; isReplay: boolean }) {
   const t = useT();
   const table = useTable();
-  const slots = useTableSlots();
   const navigate = useUiStore((s) => s.navigate);
   const [error, setError] = useState<string | null>(null);
 
@@ -100,7 +185,7 @@ function LocalPage({ matchId, isReplay }: { matchId?: string; isReplay: boolean 
 
   if (error) return <Notice isError text={error} />;
   const ready = table && (table.mode === 'replay') === isReplay;
-  return ready ? <PlayPage key={table.mode} table={table} {...slots} /> : <Notice text={t('ui.loading')} />;
+  return ready ? <WiredPlayPage key={table.mode} table={table} /> : <Notice text={t('ui.loading')} />;
 }
 
 /** Both paintings, held ready so that changing the theme never shows an empty background. */
@@ -136,7 +221,8 @@ function ToastLayer() {
 }
 
 export function App() {
-  const { route, theme, locale, ambientEnabled, ambientFxEnabled, masterVolume } = useUiStore();
+  const { route, theme, locale, musicEnabled, ambientEnabled, ambientFxEnabled, masterVolume } = useUiStore();
+  const activeEra = useGameStore((s) => s.online?.state?.era ?? s.local?.states[s.local.step]?.era);
   const immersive = useImmersive();
   const init = useAuthStore((s) => s.init);
   useEffect(() => void init(), [init]);
@@ -149,6 +235,12 @@ export function App() {
     syncAmbientAudio(ambientEnabled, masterVolume);
   }, [ambientEnabled, masterVolume]);
   useEffect(() => () => stopAmbientAudio(), []);
+  const musicMood: MusicMood =
+    route.view === 'hub' || !activeEra ? 'title' : activeEra === 'rail' ? 'rail' : 'canal';
+  useEffect(() => {
+    syncMusic(musicEnabled, musicMood, masterVolume);
+  }, [musicEnabled, musicMood, masterVolume]);
+  useEffect(() => () => stopMusic(), []);
 
   return (
     <div className="flex h-full flex-col">

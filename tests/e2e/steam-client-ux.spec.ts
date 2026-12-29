@@ -36,14 +36,14 @@ async function dragCard(page: Page, testId: string, to: { x: number; y: number }
   await page.mouse.move(to.x, to.y, { steps: 12 });
 }
 
-/** Printed places that a floating panel covers at the opening camera. */
+/** Printed places inside the map SVG that a floating panel covers in overview mode. */
 function coveredPlaces(page: Page, panels: string[]) {
   return page.evaluate((selectors) => {
     const hud = selectors.flatMap((selector) => Array.from(document.querySelectorAll(selector), (element) => ({
       name: selector, box: element.getBoundingClientRect(),
     }))).filter(({ box }) => box.width > 0);
     const places = document.querySelectorAll(
-      '[data-testid^="city-"], [data-testid^="merchant-city-"], [data-testid$="-market"], [data-testid="board-era"]');
+      '[data-testid="svg-board"] [data-testid^="city-"], [data-testid="svg-board"] [data-testid^="merchant-city-"], [data-testid="svg-board"] [data-testid="board-era"]');
     return Array.from(places).flatMap((place) => {
       const a = place.getBoundingClientRect();
       return hud.filter(({ box: b }) =>
@@ -53,11 +53,12 @@ function coveredPlaces(page: Page, panels: string[]) {
   }, panels);
 }
 const HUD = [
-  '.table-crest', '[data-testid^="turn-player-"]', '[data-testid="progress-track"]', '.table-tools', '.board-zoom',
-  '.fan-card', '.pile-bank', '.seal-grid',
+  '.table-crest', '[data-testid^="turn-player-"]', '[data-testid="progress-track"]', '.table-tools', '.market-dock',
+  '.board-zoom', '.fan-card', '.pile-bank', '.seal-grid',
 ];
 
-test('the title screen fills every window and its three windows open and close', async ({ page }) => {
+test('the title screen fills every window, keeps all five menu buttons uniform, and opens its three modals', async ({ page }) => {
+  const menuIds = ['menu-local', 'menu-online', 'menu-sandbox', 'nav-history', 'nav-leaderboard'] as const;
   for (const size of [...DESKTOP, MOBILE]) {
     await test.step(`${size.width}x${size.height}`, async () => {
       await page.setViewportSize(size);
@@ -66,10 +67,14 @@ test('the title screen fills every window and its three windows open and close',
       expect(await hub.boundingBox()).toEqual({ x: 0, y: 0, ...size });
       await expect(hub.getByTestId('ambient-canvas')).toBeAttached();
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-      for (const id of ['menu-local', 'menu-online', 'menu-sandbox', 'nav-history', 'nav-leaderboard']) {
-        await page.getByTestId(id).scrollIntoViewIfNeeded();
-        await expect(page.getByTestId(id)).toBeInViewport({ ratio: 0.99 });
+      const heights: number[] = [];
+      for (const id of menuIds) {
+        const button = page.getByTestId(id);
+        await button.scrollIntoViewIfNeeded();
+        await expect(button).toBeInViewport({ ratio: 0.99 });
+        heights.push((await button.boundingBox())!.height);
       }
+      expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
       for (const open of [openLocalModal, openOnlineModal, openSandboxModal]) {
         const byKey = await open(page);
         const box = (await byKey.boundingBox())!;
@@ -84,23 +89,44 @@ test('the title screen fills every window and its three windows open and close',
       }
     });
   }
+  const music = page.getByTestId('nav-music-toggle');
+  await expect(music).toHaveAttribute('aria-pressed', 'false');
+  await music.click();
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
+  await music.click();
+  await expect(music).toHaveAttribute('aria-pressed', 'false');
 });
 
-for (const locale of ['ko', 'en']) test(`the board fills the window, clear of the floating panels, and the command bar comes and goes (${locale})`, async ({ page }) => {
+for (const locale of ['ko', 'en']) test(`the endless map pans freely, clears floating HUD in overview, and toggles markets, legend and command bar (${locale})`, async ({ page }) => {
   // Names and labels are longest in English.
   if (locale === 'en') await page.getByTestId('nav-lang-toggle').click();
   await startHotseat(page);
   const bar = page.getByTestId('action-wizard');
+  const board = page.getByTestId('svg-board');
+  const preset = page.getByTestId('board-zoom-reset');
   for (const size of DESKTOP) {
     await test.step(`${size.width}x${size.height}`, async () => {
       await page.setViewportSize(size);
       await expectNoSiteHeader(page);
-      expect(await page.getByTestId('svg-board').boundingBox()).toEqual({ x: 0, y: 0, ...size });
+      expect(await board.boundingBox()).toEqual({ x: 0, y: 0, ...size });
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
       await expect(page.getByTestId('ambient-canvas')).toBeAttached();
       await expect(page.getByTestId('table-fx-layer')).toBeAttached();
       await expect(page.getByTestId('drawer')).toHaveAttribute('data-open', 'false');
       await expect(bar).toHaveCount(0);
+      await expect(preset).toHaveAttribute('data-overview', 'false');
+
+      // Dragging the map pans the camera smoothly without moving the page.
+      const beforeDrag = await board.getAttribute('viewBox');
+      await page.mouse.move(size.width * 0.5, size.height * 0.45);
+      await page.mouse.down();
+      await page.mouse.move(size.width * 0.5 + 90, size.height * 0.45 + 50, { steps: 6 });
+      await page.mouse.up();
+      await expect(board).not.toHaveAttribute('viewBox', beforeDrag!);
+
+      // Overview mode fits the whole printed map clear of every floating HUD cluster.
+      await preset.click();
+      await expect(preset).toHaveAttribute('data-overview', 'true');
       await expect.poll(() => coveredPlaces(page, HUD)).toEqual([]);
 
       await draftAction(page, 'loan');
@@ -119,8 +145,36 @@ for (const locale of ['ko', 'en']) test(`the board fills the window, clear of th
       await expect.poll(() => coveredPlaces(page, ['.command-bar'])).toEqual([]);
       await page.getByTestId('action-reset').click();
       await expect(bar).toHaveCount(0);
+
+      await preset.click();
+      await expect(preset).toHaveAttribute('data-overview', 'false');
     });
   }
+
+  // MarketDock price ladder and LegendPopover open and close on demand.
+  await page.getByTestId('btn-market-expand').click();
+  await expect(page.getByTestId('btn-market-expand')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByTestId('market-prices')).toHaveAttribute('aria-hidden', 'false');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('btn-market-expand')).toHaveAttribute('aria-expanded', 'false');
+
+  await page.getByTestId('btn-legend').click();
+  await expect(page.getByTestId('legend-popover')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('legend-popover')).toHaveCount(0);
+
+  // Network/coal overlay cycles via button and hotkey N.
+  const netBtn = page.getByTestId('btn-network-overlay');
+  const netSvg = page.getByTestId('network-overlay');
+  await expect(netBtn).toHaveAttribute('data-mode', 'off');
+  await expect(netSvg).toHaveAttribute('data-mode', 'off');
+  await netBtn.click();
+  await expect(netSvg).toHaveAttribute('data-mode', 'network');
+  await page.keyboard.press('n');
+  await expect(netSvg).toHaveAttribute('data-mode', 'coal');
+  await page.keyboard.press('n');
+  await expect(netSvg).toHaveAttribute('data-mode', 'off');
+
   await draftAction(page, 'loan');
   await page.getByTestId('action-confirm').click();
   await expect(page.getByTestId('money-p1')).toHaveText('£47');
@@ -175,13 +229,14 @@ test('a card dragged from the hand builds, borrows or returns without moving the
     await page.getByTestId('action-reset').click();
     await expect(bar).toHaveCount(0);
   });
-  await test.step('a building site', async () => {
+  await test.step('a building site and opponent turn playback', async () => {
     await dragCard(page, BIRMINGHAM, await centerOf(page, 'slot-birmingham-0'));
     await expect(page.getByTestId('hover-preview')).not.toHaveAttribute('data-slots', '0');
     await expect(ghost).toContainText('버밍엄');
     await saveAuditShot(page, '10-card-drag-drop');
     await page.mouse.up();
     await expect(ghost).toHaveCount(0);
+    await expect(board).toHaveAttribute('viewBox', camera!);
     await expect(bar).toHaveAttribute('data-kind', 'build');
     await expect(mill).toHaveAttribute('data-mark', 'selected');
     await page.getByTestId('build-industry-cotton').click();
@@ -190,7 +245,16 @@ test('a card dragged from the hand builds, borrows or returns without moving the
     await expect(mill).toHaveAttribute('data-tile', 'cotton-1');
     await expect(page.getByTestId('money-p1')).toHaveText('£5');
     await expect(bar).toHaveCount(0);
-    await expect(board).toHaveAttribute('viewBox', camera!);
+    // Completing the turn hands off to James and replays Ada's move with a focus reticle.
+    await expect(page.getByTestId('turn-playback-bar')).toBeVisible();
+    await expect(page.getByTestId('turn-focus-reticle')).toBeVisible();
+    await saveAuditShot(page, '13-turn-playback-overlay');
+    await page.getByTestId('btn-skip-playback').click();
+    await expect(page.getByTestId('turn-playback-bar')).toHaveCount(0);
+    await expect(page.getByTestId('btn-replay-turn')).toBeEnabled();
+    await page.getByTestId('btn-replay-turn').click();
+    await expect(page.getByTestId('turn-playback-bar')).toBeVisible();
+    await page.getByTestId('btn-skip-playback').click();
   });
 });
 
@@ -218,7 +282,7 @@ test('a barrel opens its owner\'s mat and Escape opens a working game menu', asy
   await page.mouse.move(0, 0);
   await saveAuditShot(page, '11-game-menu-overlay');
 
-  for (const id of ['nav-sound-toggle', 'menu-ambient-toggle', 'menu-fx-toggle', 'btn-toggle-curtain']) {
+  for (const id of ['menu-music-toggle', 'nav-sound-toggle', 'menu-ambient-toggle', 'menu-fx-toggle', 'menu-camera-toggle', 'btn-toggle-curtain']) {
     const toggle = page.getByTestId(id);
     const before = await toggle.getAttribute('aria-checked');
     await toggle.click();

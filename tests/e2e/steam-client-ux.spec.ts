@@ -249,12 +249,13 @@ test('a card dragged from the hand builds, borrows or returns without moving the
     await expect(page.getByTestId('turn-playback-bar')).toBeVisible();
     await expect(page.getByTestId('turn-focus-reticle')).toBeVisible();
     await saveAuditShot(page, '13-turn-playback-overlay');
-    await page.getByTestId('btn-skip-playback').click();
     await expect(page.getByTestId('turn-playback-bar')).toHaveCount(0);
+    // Manual replay restarts the recap and Skip dismisses it immediately.
     await expect(page.getByTestId('btn-replay-turn')).toBeEnabled();
     await page.getByTestId('btn-replay-turn').click();
     await expect(page.getByTestId('turn-playback-bar')).toBeVisible();
     await page.getByTestId('btn-skip-playback').click();
+    await expect(page.getByTestId('turn-playback-bar')).toHaveCount(0);
   });
 });
 

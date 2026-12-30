@@ -1,43 +1,57 @@
 import { useState, type ReactNode } from 'react';
 import { BRASS_BIRMINGHAM_METADATA } from '@boardgame/game-brass-birmingham';
 import { FlaskConical, Globe, RotateCcw, ScrollText, Trophy, Users, type LucideIcon } from 'lucide-react';
-import { portraitUrl } from '../components/ui/PlayerChip';
 import { LocalSetupModal, OnlineMultiplayerModal, SandboxReplayModal, useRooms } from '../components/ui/TitleModals';
 import { UtilityControls } from '../components/ui/TopNav';
 import { useLocale, useT } from '../i18n';
-import { playerColor } from '../lib/colors';
 import { loadSession } from '../lib/session';
 import { useGameStore } from '../store/gameStore';
 import { useUiStore } from '../store/uiStore';
 import '../styles/title.css';
 
-const FAN = [
-  { x: 74, angle: -14 }, { x: 214, angle: 14 }, { x: 144, angle: 0 },
-];
-const FACES = [
-  { id: 'arkwright', color: 'red', x: 58, y: 118 }, { id: 'tinsley', color: 'yellow', x: 116, y: 136 },
-  { id: 'watt', color: 'purple', x: 174, y: 136 }, { id: 'coade', color: 'white', x: 232, y: 118 },
-];
+const jitter = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x) - 0.5; };
 
-/** Three card backs fanned behind four of the industrialists. */
-function GameArt() {
+/** One worn stone: a rounded block whose edge wanders a little, drawn as curves through the middles of its sides. */
+function stone(cx: number, cy: number, rx: number, ry: number, seed: number) {
+  const points = Array.from({ length: 10 }, (_, i) => {
+    const angle = (i / 10) * Math.PI * 2 + 0.3;
+    // The fourth root squares the ellipse off into a block.
+    const reach = (Math.cos(angle) ** 4 + Math.sin(angle) ** 4) ** -0.25 * (1.04 + jitter(seed + i * 7.7) * 0.16);
+    return [cx + Math.cos(angle) * rx * reach, cy + Math.sin(angle) * ry * reach] as const;
+  });
+  const middle = (i: number) => {
+    const [a, b] = [points[i % 10]!, points[(i + 1) % 10]!];
+    return `${((a[0] + b[0]) / 2).toFixed(1)} ${((a[1] + b[1]) / 2).toFixed(1)}`;
+  };
+  return `M${middle(9)}${points.map(([x, y], i) => `Q${x.toFixed(1)} ${y.toFixed(1)} ${middle(i)}`).join('')}Z`;
+}
+
+/** A cobbled street seen from low down. Toward the horizon the stones narrow, and flatten twice as fast. */
+const COBBLES: { d: string; shade: number }[] = [];
+for (let y = 0, row = 0; y < 720; row++) {
+  const width = 46 + y * 0.2;
+  const height = width ** 2 * 0.0031;
+  const count = Math.ceil(1600 / width) + 2;
+  for (let i = 0; i < count; i++) {
+    const seed = row * 97 + i;
+    const x = 800 + (i - count / 2 + (row % 2) / 2 + jitter(seed) * 0.22) * width;
+    COBBLES.push({
+      d: stone(x, y + height * (0.5 + jitter(seed + 0.3) * 0.14), width * (0.455 + jitter(seed + 0.6) * 0.06), height * 0.44, seed),
+      shade: 0.68 + jitter(seed + 0.45) * 0.64,
+    });
+  }
+  y += height;
+}
+
+function Cobbles() {
   return (
-    <svg viewBox="0 0 290 168" className="h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden>
-      <defs><clipPath id="face"><circle r="25" /></clipPath></defs>
-      {FAN.map(({ x, angle }) => (
-        <g key={x} transform={`translate(${x} 82) rotate(${angle})`}>
-          <rect x="-48" y="-62" width="99" height="132" rx="6" fill="#000" opacity="0.45" />
-          <image href="/assets/card-back.webp" x="-49.5" y="-66" width="99" height="132" />
-        </g>
-      ))}
-      {FACES.map(({ id, color, x, y }) => (
-        <g key={id} transform={`translate(${x} ${y})`}>
-          <circle cy="2" r="30" fill="#000" opacity="0.4" />
-          <circle r="29.5" fill="var(--brass-hi)" stroke="var(--brass-lo)" strokeWidth="1.5" />
-          <circle r="26.8" fill={playerColor(color)} />
-          <image href={portraitUrl(id)} x="-25" y="-25" width="50" height="50" clipPath="url(#face)" />
-        </g>
-      ))}
+    <svg viewBox="0 0 1600 700" className="title-cobbles" preserveAspectRatio="xMidYMax slice">
+      <defs>
+        <linearGradient id="cobble" x2="0" y2="1">
+          <stop className="cobble-lit" /><stop offset="0.34" className="cobble-face" /><stop offset="1" className="cobble-foot" />
+        </linearGradient>
+      </defs>
+      {COBBLES.map(({ d, shade }) => <path key={d} d={d} fill="url(#cobble)" opacity={shade} />)}
     </svg>
   );
 }
@@ -91,20 +105,19 @@ interface ItemProps {
   label: string;
   detail?: string;
   badge?: string | null;
-  variant?: 'primary';
   opensDialog?: boolean;
   onClick(): void;
 }
-function MenuItem({ testId, Icon, label, detail, badge, variant, opensDialog, onClick }: ItemProps) {
+function MenuItem({ testId, Icon, label, detail, badge, opensDialog, onClick }: ItemProps) {
   return (
     <li>
-      <button type="button" className="title-item" data-variant={variant} data-testid={testId} aria-haspopup={opensDialog ? 'dialog' : undefined} onClick={onClick}>
-        <Icon size={22} aria-hidden className="title-item-icon" />
-        <span className="min-w-0 flex-1">
-          <span className="title-item-label">{label}</span>
-          {detail && <span className="title-item-detail">{detail}</span>}
+      <button type="button" className="title-pill" data-testid={testId} aria-haspopup={opensDialog ? 'dialog' : undefined} onClick={onClick}>
+        <Icon size={18} aria-hidden className="title-pill-icon" />
+        <span className="min-w-0">
+          <span className="title-pill-label">{label}</span>
+          {detail && <span className="title-pill-detail">{detail}</span>}
         </span>
-        {badge && <span className="title-item-badge" data-testid="menu-online-badge">{badge}</span>}
+        {badge && <span className="title-pill-badge" data-testid="menu-online-badge">{badge}</span>}
       </button>
     </li>
   );
@@ -122,21 +135,30 @@ export function LobbyPage({ ambientSlot }: { ambientSlot?: ReactNode } = {}) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const roomCount = useRooms(dialog === 'online').data?.rooms.length ?? 0;
   const close = () => setDialog(null);
-  const { name, minPlayers, maxPlayers, estimatedMinutes } = BRASS_BIRMINGHAM_METADATA;
+  const name = BRASS_BIRMINGHAM_METADATA.name[locale];
+  const [brand, place] = name.split(': ');
 
   return (
     <main className="title-screen" data-testid="page-hub">
       <div className="title-stage" aria-hidden>
         <div className="title-map"><div className="title-lights" /></div>
+        <Cobbles />
         <div className="title-scrim" />
         {ambientSlot && <div className="title-ambient">{ambientSlot}</div>}
+        <div className="title-mist" />
       </div>
       <div className="title-scroll">
         <div className="title-utilities table-tones"><UtilityControls /></div>
         <div className="title-column">
           <header>
-            <Crest initial={name[locale][0]!} />
-            <h1 className="title-name" lang={locale}>{name[locale]}</h1>
+            <div className="title-emblem" data-testid={`game-card-${BRASS_BIRMINGHAM_METADATA.id}`}>
+              <Crest initial={name[0]!} />
+              {/* One name, set on two lines as on the box: the colon is only spoken. */}
+              <h1 className="title-name" lang={locale}>
+                <span className="title-brand">{brand}</span>
+                {place && <><span className="sr-only">: </span><span className="title-place"><span>{place}</span></span></>}
+              </h1>
+            </div>
             <Filigree />
             <p className="title-subtitle">{t('menu.subtitle')}</p>
           </header>
@@ -146,7 +168,6 @@ export function LobbyPage({ ambientSlot }: { ambientSlot?: ReactNode } = {}) {
                 <MenuItem
                   testId="btn-resume-local"
                   Icon={RotateCcw}
-                  variant="primary"
                   label={t('menu.resume')}
                   detail={t('hub.resumeDetail', { mode: t(`mode.${saved.mode}`), n: saved.step })}
                   onClick={() => { if (resumeLocal()) navigate({ view: 'play' }); }}
@@ -167,14 +188,6 @@ export function LobbyPage({ ambientSlot }: { ambientSlot?: ReactNode } = {}) {
             </ul>
           </nav>
         </div>
-        <figure className="title-showcase" data-testid={`game-card-${BRASS_BIRMINGHAM_METADATA.id}`}>
-          <GameArt />
-          <figcaption>
-            {t('hub.playerRange', { a: minPlayers, b: maxPlayers })}
-            <span aria-hidden className="mx-2">·</span>
-            {t('hub.minutes', { a: estimatedMinutes[0], b: estimatedMinutes[1] })}
-          </figcaption>
-        </figure>
       </div>
       <div className="title-frame" aria-hidden>
         <Corner at="tl" /><Corner at="tr" /><Corner at="bl" /><Corner at="br" />

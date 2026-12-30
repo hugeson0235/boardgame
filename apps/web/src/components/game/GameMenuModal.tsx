@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import {
-  CloudRain, Download, EyeOff, FlaskConical, History, Languages, LogOut, MoonStar, Music, Pause, Play, Redo2, SlidersHorizontal,
+  ChevronRight, CloudRain, Download, EyeOff, FlaskConical, History, Languages, LogOut, MoonStar, Music, Pause, Play, Redo2, SlidersHorizontal,
   Trophy, Undo2, Video, Volume2, Waypoints, type LucideIcon,
 } from 'lucide-react';
 import { useT } from '../../i18n';
@@ -90,7 +90,6 @@ function GameMenu({ onClose, table, networkMode, onCycleNetwork, onReplayTurn }:
 
   return (
     <SteamModal title={t('gameMenu.title')} onClose={onClose} surface="iron" width="43rem" testId="game-menu-modal">
-      <p className="menu-where" data-testid="table-mode">{where}</p>
       <button ref={resume} type="button" className="steam-pill menu-pill" data-testid="btn-menu-resume" onClick={onClose}>
         <Play size={17} aria-hidden />{t('gameMenu.resume')}
       </button>
@@ -100,7 +99,6 @@ function GameMenu({ onClose, table, networkMode, onCycleNetwork, onReplayTurn }:
           <div>
             <Switch Icon={Music} label={t('gameMenu.music')} on={ui.musicEnabled} testId="menu-music-toggle" onClick={ui.toggleMusic} />
             <Switch Icon={Volume2} label={t('gameMenu.sfx')} on={ui.soundEnabled} testId="nav-sound-toggle" onClick={ui.toggleSound} />
-            <Switch Icon={CloudRain} label={t('gameMenu.ambient')} on={ui.ambientEnabled} testId="menu-ambient-toggle" onClick={ui.toggleAmbient} />
             <label className="menu-row">
               <SlidersHorizontal size={17} aria-hidden className="shrink-0 text-accent-text" />
               <span className="shrink-0">{t('gameMenu.volume')}</span>
@@ -139,9 +137,17 @@ function GameMenu({ onClose, table, networkMode, onCycleNetwork, onReplayTurn }:
           </div>
         </div>
       </section>
-      <section>
-        <h3 className="menu-heading">{t('gameMenu.tableTools')}</h3>
-        <div className="menu-grid menu-tools">
+      {table.state.gameOver && (
+        <button type="button" className="steam-pill menu-pill menu-score" data-testid="btn-show-score" onClick={leaving(() => showScoreboard('final'))}>
+          <Trophy size={16} aria-hidden />{t('score.show')}
+        </button>
+      )}
+      {/* Everything the Steam client has no menu entry for. Once the game is over it opens by itself. */}
+      <details className="menu-tools" data-testid="menu-tools-disclosure" open={table.state.gameOver}>
+        <summary><ChevronRight size={15} aria-hidden />{ui.locale === 'ko' ? '플랫폼 · 테이블 도구' : 'Platform · table tools'}</summary>
+        <p className="menu-where" data-testid="table-mode">{where}</p>
+        <div className="menu-grid">
+          <Switch Icon={CloudRain} label={t('gameMenu.ambient')} on={ui.ambientEnabled} testId="menu-ambient-toggle" onClick={ui.toggleAmbient} />
           {local && table.mode !== 'replay' && (
             <>
               <Command Icon={Undo2} label={t('table.undo')} testId="btn-undo" shortcut="Control+Z" disabled={!canUndo(local)} onClick={leaving(undo)} />
@@ -174,9 +180,8 @@ function GameMenu({ onClose, table, networkMode, onCycleNetwork, onReplayTurn }:
           </button>
           {onReplayTurn && <Command Icon={History} label={t('table.replayTurn')} testId="btn-replay-turn" onClick={leaving(onReplayTurn)} />}
           {canExport && <Command Icon={Download} label={t('table.exportJson')} testId="btn-export-table" onClick={() => { exportReplay().catch(toastError); }} />}
-          {table.state.gameOver && <Command Icon={Trophy} label={t('score.show')} testId="btn-show-score" onClick={leaving(() => showScoreboard('final'))} />}
         </div>
-      </section>
+      </details>
       <button
         type="button"
         className="steam-pill steam-pill-red menu-pill"

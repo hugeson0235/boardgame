@@ -147,7 +147,7 @@ function LocalPage({ matchId, isReplay }: { matchId?: string; isReplay: boolean 
 const paintings: HTMLImageElement[] = [];
 function preloadPaintings() {
   if (paintings.length) return;
-  for (const name of ['board-night', 'board-day', 'player-mat-bg']) {
+  for (const name of ['county-night', 'county-day', 'mist', 'player-mat-bg']) {
     const image = new Image();
     image.src = `/assets/${name}.webp`;
     paintings.push(image);

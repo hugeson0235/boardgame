@@ -174,7 +174,7 @@ function Ribbon({ id, width, color, locale }: { id: string; width: number; color
       <rect width={width} height={BAND} fill={color} stroke="#0b0d10" strokeWidth="0.9" />
       <rect width={width} height={BAND} fill="url(#ribbon-sheen)" />
       <path d={`M1 1.4h${width - 2}M1 ${BAND - 1.4}h${width - 2}`} stroke="#c2a873" strokeOpacity="0.42" strokeWidth="0.6" />
-      <PlaceName text={placeName(id, locale)} locale={locale} x={width / 2} middle={BAND / 2} width={width + 2} size={16} />
+      <PlaceName text={placeName(id, locale)} locale={locale} x={width / 2} middle={BAND / 2} width={width + 4} size={14} />
     </g>
   );
 }
@@ -330,12 +330,14 @@ function City({ location, board, marks, onSlot, onHover, locale }: LocationProps
   const t = useT();
   const id = location.id as BuildLocationId;
   const box = BOXES[id];
-  const first = slotOffset(id, 0, location.slots.length);
   const color = 'region' in location ? REGION_COLORS[location.region] : FARM_COLOR;
   return (
     <g transform={`translate(${box.x} ${box.y})`} data-testid={`city-${id}`}>
       <g transform={`translate(0 ${box.height - BAND})`}><Ribbon id={id} width={box.width} color={color} locale={locale} /></g>
-      <rect x={first.x - 2.5} y="-1.5" width={box.width - first.x * 2 + 5} height={box.height - RIBBON + 3} rx="4.5" fill="#000" opacity="0.42" />
+      {location.slots.map((_, index) => {
+        const at = slotOffset(id, index, location.slots.length);
+        return <rect key={index} x={at.x - 2.5} y={at.y - 1.5} width={SLOT + 5} height={SLOT + 3} rx="4.5" fill="#000" opacity="0.44" />;
+      })}
       {location.slots.map((industries, index) => {
         const slotId = `${id}:${index}`;
         const tile = board.tiles.get(slotId);
@@ -533,7 +535,7 @@ function Merchant({ location, board, marks, onMerchant, onHover, locale }: {
       <path d="M5.5 31V13q0-2.5 2.5-2.5h27Q50 10.5 56 6q12-6 24 0 6 4.5 21 4.5h27q2.5 0 2.5 2.5v18z" fill="none" stroke="#9a7f50" strokeWidth="0.7" opacity="0.8" />
       <g>
         <PlaceName text={placeName(location.id, locale)} locale={locale} x={center} middle={locale === 'ko' ? 20.6 : 19.4} width={126}
-          size={19} />
+          size={16} />
       </g>
       {/* Market access and link points flank the bonus, leaving the nameplate to the name. */}
       {[-6, 114].map((x) => <rect key={x} x={x} y="88.5" width="28" height="19" rx="4" fill="url(#wrought)" stroke="#9a7f50" strokeWidth="1.2" />)}
@@ -551,7 +553,7 @@ function Merchant({ location, board, marks, onMerchant, onHover, locale }: {
   );
 }
 
-const CAPSULE = { width: 62, height: 31 };
+const CAPSULE = { width: 64, height: 31 };
 const pill = (inset: number) => ({
   x: -CAPSULE.width / 2 + inset, y: -CAPSULE.height / 2 + inset, width: CAPSULE.width - inset * 2, height: CAPSULE.height - inset * 2, rx: CAPSULE.height / 2 - inset,
 });
@@ -571,7 +573,7 @@ function LinkToken({ era, color }: { era: BrassState['era']; color: string }) {
 }
 
 /** The two rails of a track: its center line, moved aside to either hand. */
-const GAUGE = 2.3;
+const GAUGE = 3;
 function railsOf(center: string): string {
   return center.split('M').filter(Boolean).flatMap((run) => {
     const points = run.split('L').map((p) => p.split(' ').map(Number) as [number, number]);
@@ -594,23 +596,23 @@ const ROUTES = LINK_SHAPES.map((shape) => {
 /** A dark cut between weathered stone banks, with a thread of light along the water. */
 const Canal = ({ lines }: { lines: string }) => (
   <>
-    <path d={lines} stroke="#07090b" strokeOpacity="0.5" strokeWidth="15" />
-    <path d={lines} stroke="var(--canal-edge)" strokeWidth="12.6" />
-    <path d={lines} stroke="var(--canal-bank)" strokeWidth="10.8" />
-    <path d={lines} stroke="#0c1216" strokeWidth="7.4" />
-    <path d={lines} stroke="var(--canal-water)" strokeWidth="6" />
-    <path d={lines} stroke="var(--canal-sheen)" strokeOpacity="0.4" strokeWidth="0.9" />
+    <path d={lines} stroke="#07090b" strokeOpacity="0.5" strokeWidth="20" />
+    <path d={lines} stroke="var(--canal-edge)" strokeWidth="17" />
+    <path d={lines} stroke="var(--canal-bank)" strokeWidth="14.8" />
+    <path d={lines} stroke="#0c1216" strokeWidth="9.6" />
+    <path d={lines} stroke="var(--canal-water)" strokeWidth="7.8" />
+    <path d={lines} stroke="var(--canal-sheen)" strokeOpacity="0.45" strokeWidth="1.3" />
   </>
 );
 /** Muted steel on smoked ballast. */
 const Railway = ({ lines, rails }: { lines: string; rails: string }) => (
   <>
-    <path d={lines} stroke="#07090b" strokeOpacity="0.5" strokeWidth="14.5" />
-    <path d={lines} stroke="var(--rail-edge)" strokeWidth="12" />
-    <path d={lines} stroke="var(--rail-bed)" strokeWidth="10" />
-    <path d={lines} stroke="var(--rail-tie)" strokeWidth="8.4" strokeDasharray="1.8 3.4" />
-    <path d={rails} stroke="#0b0d0f" strokeWidth="2" />
-    <path d={rails} stroke="var(--rail-steel)" strokeWidth="0.9" />
+    <path d={lines} stroke="#07090b" strokeOpacity="0.5" strokeWidth="20" />
+    <path d={lines} stroke="var(--rail-edge)" strokeWidth="17" />
+    <path d={lines} stroke="var(--rail-bed)" strokeWidth="14.4" />
+    <path d={lines} stroke="var(--rail-tie)" strokeWidth="11.6" strokeDasharray="2.4 3.6" />
+    <path d={rails} stroke="#0b0d0f" strokeWidth="2.6" />
+    <path d={rails} stroke="var(--rail-steel)" strokeWidth="1.3" />
   </>
 );
 
@@ -648,7 +650,7 @@ function Links({ era, board, marks, onLink, onHover, locale }: Pick<BoardProps, 
             {...hoverTarget(onHover, describe)}
           >
             <Tooltip onHover={onHover}>{label}</Tooltip>
-            <g opacity={usable || placed ? 1 : 0.5}>
+            <g opacity={usable || placed ? 1 : 0.62}>
               {rail ? <Railway lines={lines} rails={rails} /> : <Canal lines={lines} />}
             </g>
             {mark && isLit(mark) && <path className={isGlowing(mark) ? 'gaslight' : ''} d={lines} stroke={haloColor(mark)} strokeOpacity={mark === 'selected' ? 0.9 : 0.55} strokeWidth={mark === 'selected' ? 6 : 3} strokeLinecap="round" />}
@@ -686,7 +688,6 @@ const Ground = memo(function Ground({ era, board, marks, onLink, onHover }: { er
   return (
     <>
       <BoardDefs />
-      <Terrain />
       <Links era={era} board={board} marks={marks} onLink={onLink} onHover={onHover} locale={locale} />
     </>
   );
@@ -746,9 +747,10 @@ export function BoardSvg({
   const t = useT();
   const svg = useRef<SVGSVGElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const ground = useRef<HTMLDivElement>(null);
   const board = useMemo(() => indexBoard(state), [state]);
   const { safeArea, frame } = useBoardFrame(fullBleed, svg);
-  const { view, isOverview, handlers, camera } = usePanZoom(svg, stage, frame.overview, frame.scale);
+  const { view, isOverview, handlers, camera } = usePanZoom(svg, ground, stage, frame.overview, frame.scale);
   useImperativeHandle(svgRef, () => svg.current!, [svg]);
   useImperativeHandle(cameraRef, () => camera);
   const width = frame.width / view.k;
@@ -756,6 +758,7 @@ export function BoardSvg({
   return (
     <div className="relative h-full min-h-0 w-full overflow-hidden">
       <div ref={safeArea} aria-hidden className="board-safe pointer-events-none absolute inset-0" />
+      <Terrain ground={ground} />
       {/* The camera slides the whole drawing inside this box, which keeps receiving the pointer. */}
       <div ref={stage} className="h-full w-full cursor-grab touch-none active:cursor-grabbing" {...handlers}>
         <svg

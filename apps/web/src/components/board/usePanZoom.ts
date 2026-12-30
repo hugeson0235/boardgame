@@ -30,11 +30,12 @@ function clamp({ x, y, k }: View): View {
  * scales: React does not render and the `viewBox` does not change. When it comes to rest the view is
  * committed once, and the browser redraws the map sharply at its new position.
  *
- * `svg` is the board, and `stage` the unmoving box around it that receives the pointer.
+ * `svg` is the board, `ground` the painted land under it in map units, and `stage` the unmoving box around it that receives the pointer.
  * `scale` is the number of CSS pixels per map unit at zoom 1.
  */
 export function usePanZoom(
-  svg: RefObject<SVGSVGElement | null>, stage: RefObject<HTMLElement | null>, overview: View, scale: number,
+  svg: RefObject<SVGSVGElement | null>, ground: RefObject<HTMLElement | null>, stage: RefObject<HTMLElement | null>,
+  overview: View, scale: number,
 ) {
   // A null position is the whole map, fitted between the controls. It follows resizes and the drawer.
   const [position, setPosition] = useState<View | null>(null);
@@ -54,17 +55,19 @@ export function usePanZoom(
   /** Moves the finished picture from where it was drawn to where the camera is. */
   const place = useCallback(() => {
     const board = svg.current;
-    if (!board) return;
+    if (!board || !ground.current) return;
     const live = moving.current;
+    const { view: base, scale } = drawn.current;
+    const { x, y, k } = live ?? base;
+    const zoom = scale * k;
+    ground.current.style.transform = `translate3d(${-x * zoom}px, ${-y * zoom}px, 0) scale(${zoom})`;
     if (!live) {
       board.style.transform = '';
       return;
     }
-    const { view: base, scale } = drawn.current;
-    const zoom = scale * live.k;
     board.style.transform =
       `translate3d(${(base.x - live.x) * zoom}px, ${(base.y - live.y) * zoom}px, 0) scale(${live.k / base.k})`;
-  }, [svg]);
+  }, [svg, ground]);
 
   const stopGlide = useCallback(() => {
     if (glide.current !== null) cancelAnimationFrame(glide.current);

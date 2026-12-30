@@ -3,7 +3,7 @@ import {
   brassBirminghamGame as game, COAL_MARKET, IRON_MARKET, projectState,
   type BrassAction, type BrassState,
 } from '@boardgame/game-brass-birmingham';
-import { LINK_SHAPES } from '../components/board/geometry';
+import { BOXES, LINK_SHAPES, SLOT } from '../components/board/geometry';
 import { boardMatrix, boardPoint, marketCenter, projectPoint, slotCenter } from './fxTypes';
 import { diffStateToFx, isForwardStep } from './stateDiffFx';
 import { hydrateView } from './view';
@@ -250,14 +250,31 @@ describe('FX positions', () => {
   });
 
   it('uses the printed centers of slots, links, merchant beer and both columns of market cubes', () => {
-    expect(slotCenter({ locationId: 'birmingham', slotIndex: 2 })).toEqual({ x: 1019.5, y: 956 });
+    expect(slotCenter({ locationId: 'birmingham', slotIndex: 2 })).toEqual({ x: 748, y: 749 });
     expect(boardPoint({ kind: 'link', linkId: oxford.id })).toEqual(LINK_SHAPES.find((l) => l.id === oxford.id)!.mid);
     const beer = boardPoint({ kind: 'merchant', locationId: 'oxford', slotIndex: 1 });
-    expect(beer.x).toBeCloseTo(1198.06, 2);
-    expect(beer.y).toBeCloseTo(1193.82, 2);
-    expect(marketCenter('coal', 0)).toEqual({ x: 1537, y: 98 });
-    expect(marketCenter('iron', 3)).toEqual({ x: 1583, y: 476 });
-    expect(marketCenter('iron', IRON_MARKET.prices.length)).toEqual({ x: 1548, y: 604 });
+    expect(beer.x).toBeCloseTo(930.82, 2);
+    expect(beer.y).toBeCloseTo(963.53, 2);
+    expect(marketCenter('coal', 0)).toEqual({ x: 1177, y: 98 });
+    expect(marketCenter('iron', 3)).toEqual({ x: 1223, y: 476 });
+    expect(marketCenter('iron', IRON_MARKET.prices.length)).toEqual({ x: 1188, y: 604 });
+  });
+
+  it.each([
+    ['stoke-on-trent', 0, 1, 2], ['belper', 2, 0, 1], ['derby', 2, 0, 1], ['coalbrookdale', 2, 0, 1], ['coventry', 2, 0, 1],
+  ] as const)('stacks the three slots of %s one over two', (locationId, top, left, right) => {
+    const at = (slotIndex: number) => slotCenter({ locationId, slotIndex });
+    expect(at(left).y).toBe(at(right).y);
+    expect(at(right).x - at(left).x).toBeGreaterThanOrEqual(SLOT);
+    expect(at(left).y - at(top).y).toBeGreaterThanOrEqual(SLOT);
+    expect(at(top).x).toBe((at(left).x + at(right).x) / 2);
+  });
+
+  it('keeps every town clear of the others', () => {
+    const boxes = Object.entries(BOXES);
+    const touching = boxes.flatMap(([a, p], i) => boxes.slice(i + 1).flatMap(([b, q]) =>
+      p.x < q.x + q.width && q.x < p.x + p.width && p.y < q.y + q.height && q.y < p.y + p.height ? [`${a} and ${b}`] : []));
+    expect(touching).toEqual([]);
   });
 
   it('projects through the nested pan and zoom transform, with a root SVG fallback', () => {

@@ -14,7 +14,7 @@ React client for the platform hub and the Brass: Birmingham table. All rules run
 - `src/components/game/CardFace.tsx` lays an oil painting from `public/assets/cards/` under a prerendered frame (`frame-{location,industry,wild}.webp`). The frames replace SVG lighting filters, so nothing on a card is filtered while it moves.
 - `src/components/ui/SteamModal.tsx` is the brass-framed dialog, in parchment or iron. The drawer and the income ledger share its `.steam-ledger` surface.
 - The table shows only what the Steam client shows. Before adding a label or button to it, consider the game menu (`GameMenuModal.tsx`) or a tooltip.
-- `src/components/board/Terrain.tsx` lays the painted map of the current theme under the routes, trimmed of its printed border. The map is graded once on a canvas and the cloud around it is made there too, so the live board only moves two pictures.
+- `src/components/board/Terrain.tsx` lays the painted countryside of the current theme under the routes, with a ring of cloud over it. Those pictures (`county-night`, `county-day` and `mist` in `public/assets`) come from `tools/paint_county.py`, which reads the town positions from `geometry.ts`. Run it again after moving a town.
 - `src/lib/tabletopAudio.ts` picks the sound for each move. Call `playTabletopCue` rather than `playCue`.
 - In `styles.css`, `.tabletop` recolors panels to walnut or oak; `.rail` and `.plaque` are the brass-edged surfaces on it.
 
@@ -55,7 +55,7 @@ Notes for tests:
 - A card has to move more than 8 px to become a drag. Only the topmost element under the pointer accepts it: a legal slot builds, and an action's medallion starts that action. While an action is under way its arch takes the card.
 - Every name is shown in the chosen language only. Names on the map grow when the whole map is in view (`.board-far` in `styles.css`).
 - While the map moves, `usePanZoom` slides the finished picture with a CSS transform. The `viewBox` is written, and the map redrawn, only when it stops.
-- The map and the drawn industry pictures are drawn once to a bitmap (`lib/bakedArt.ts`), because their SVG filters are too slow to run on every redraw.
+- The drawn industry pictures are drawn once to a bitmap (`lib/bakedArt.ts`), because their SVG filters are too slow to run on every redraw.
 - The curtain is on by default. Uncheck `hotseat-curtain-toggle` for faster runs.
 - A fixed `hotseat-seed` gives the same deal every time.
 - The hand, markets and player mat sections of the sandbox editor may be collapsed; click their `summary` first.

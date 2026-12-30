@@ -7,7 +7,7 @@
 main.tabletop-world {
   /* The tucked cards reach past the bottom edge. Clipped rather than hidden, focus cannot scroll them into view. */
   overflow: clip;
-  --arc-w: clamp(20rem, 22vw, 26rem);
+  --arc-w: clamp(17.5rem, 22vw, 26rem);
   --arc-h: calc(var(--arc-w) * 0.46);
   --card-w: clamp(6.875rem, 7.6vw, 9rem);
   --card-h: calc(var(--card-w) * 1.44);

@@ -247,7 +247,7 @@ test('the camera slides one finished picture and redraws it only when it stops',
     const slot = svg.querySelector<SVGGElement>('[data-testid="slot-walsall-0"] rect')!;
     const box = slot.getBoundingClientRect();
     // The middle of Walsall in map units, as in BOXES.walsall.
-    const point = new DOMPoint(817, 825).matrixTransform(svg.getScreenCTM()!);
+    const point = new DOMPoint(591, 648).matrixTransform(svg.getScreenCTM()!);
     return { x: box.x, y: box.y, width: box.width, mapX: point.x, mapY: point.y, viewBox: svg.getAttribute('viewBox'), transform: svg.style.transform };
   });
   const settled = () => expect.poll(async () => (await place()).transform).toBe('');

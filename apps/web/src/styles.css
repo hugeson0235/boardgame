@@ -24,14 +24,14 @@
   --contour: #2a323c;
   --river: #1d3444;
   --grid: rgb(197 155 82 / 0.07);
-  --canal-edge: #2b2721;
-  --canal-bank: #4a443b;
-  --canal-water: #1b2e37;
-  --canal-sheen: #6d8f9b;
-  --rail-edge: #1a1816;
-  --rail-bed: #2f2b27;
-  --rail-tie: #453b30;
-  --rail-steel: #979289;
+  --canal-edge: #24221f;
+  --canal-bank: #5d574c;
+  --canal-water: #34474f;
+  --canal-sheen: #93a9ad;
+  --rail-edge: #1b1a18;
+  --rail-bed: #3a3631;
+  --rail-tie: #5a4c3c;
+  --rail-steel: #b9b4a9;
   --slot: #2a313c;
   --slot-ink: #d8d0bd;
   --slot-edge: #55606f;
@@ -73,13 +73,13 @@
   --contour: #d3c6a9;
   --river: #b4cbd2;
   --grid: rgb(138 97 33 / 0.09);
-  --canal-edge: #4d4636;
-  --canal-bank: #7c7260;
-  --canal-water: #58717a;
+  --canal-edge: #3f3a2f;
+  --canal-bank: #8d836f;
+  --canal-water: #536a72;
   --canal-sheen: #b9ccd0;
-  --rail-edge: #39332b;
-  --rail-bed: #5e5648;
-  --rail-tie: #453b2f;
+  --rail-edge: #332e27;
+  --rail-bed: #575044;
+  --rail-tie: #7a6a53;
   --rail-steel: #cbc4b4;
   --slot: #dccfb3;
   --slot-ink: #3a3529;
@@ -377,8 +377,33 @@ dialog::backdrop {
 }
 
 /* Only the overview fits between controls. The root SVG always fills the world. */
-.tabletop-world, .board-svg {
+.tabletop-world {
   background-color: var(--world);
+}
+/* A point in the middle of the table. The land hangs from it, each picture a layer of its own. */
+.board-ground {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+.board-ground > img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.board-mist {
+  opacity: 0.82;
+}
+:root[data-theme='day'] .board-mist {
+  opacity: 0.96;
 }
 /* The camera moves the drawing as one GPU layer. What lies past the edge has to be drawn to slide into view. */
 .board-svg {

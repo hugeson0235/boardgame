@@ -9,26 +9,36 @@ const bitmaps = new Map<string, string>();
 const listeners = new Set<() => void>();
 /** Holding the decoded images keeps the swap from showing an empty frame. */
 const decoded: HTMLImageElement[] = [];
-const queue: { shown: string; painted: string; size: number }[] = [];
+interface Job {
+  shown: string;
+  width: number;
+  height: number;
+  /** The file type to keep it in. Large pictures are far quicker to store as WebP. */
+  type?: string;
+  paint(context: CanvasRenderingContext2D): Promise<void> | void;
+}
+const queue: Job[] = [];
 let working = false;
 
-const load = async (src: string) => {
+export const loadImage = async (src: string) => {
   const image = new Image();
   image.src = src;
   await image.decode();
   return image;
 };
 
-async function bake({ shown, painted, size }: typeof queue[number]) {
+async function bake({ shown, width, height, type, paint }: Job) {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const context = canvas.getContext('2d');
+  canvas.width = width;
+  canvas.height = height;
+  // Kept in memory rather than on the graphics card, which would stall the page to hand the finished picture back.
+  const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) return;
-  context.drawImage(await load(painted), 0, 0, size, size);
-  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done));
+  await paint(context);
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.94));
   if (!blob) return;
   const url = URL.createObjectURL(blob);
-  decoded.push(await load(url));
+  decoded.push(await loadImage(url));
   bitmaps.set(shown, url);
   for (const notify of listeners) notify();
 }
@@ -45,18 +55,27 @@ function schedule() {
   else window.setTimeout(next, 16);
 }
 
-/**
- * Registers a painting and returns its key for `useBakedArt`. `painted` is the version to bake, for
- * when it uses filters that are too expensive to show live. Safe to call while modules load.
- */
-export function bakeArt(shown: string, size: number, painted = shown): string {
-  if (typeof document === 'undefined' || typeof HTMLCanvasElement === 'undefined' || typeof URL.createObjectURL !== 'function') return shown;
-  queue.push({ shown, painted, size });
-  if (!working) {
-    working = true;
-    schedule();
+const canBake = () =>
+  typeof document !== 'undefined' && typeof HTMLCanvasElement !== 'undefined' && typeof URL.createObjectURL === 'function';
+
+/** Registers a picture that is composed on a canvas. `shown` is its key for `useBakedArt`, and what stands in for it until it is ready. */
+export function bakePicture(job: Job): string {
+  if (canBake()) {
+    queue.push(job);
+    if (!working) {
+      working = true;
+      schedule();
+    }
   }
-  return shown;
+  return job.shown;
+}
+
+/** Registers an SVG painting and returns its key for `useBakedArt`. Safe to call while modules load. */
+export function bakeArt(shown: string, size: number): string {
+  return bakePicture({
+    shown, width: size, height: size,
+    async paint(context) { context.drawImage(await loadImage(shown), 0, 0, size, size); },
+  });
 }
 
 const subscribe = (notify: () => void) => {

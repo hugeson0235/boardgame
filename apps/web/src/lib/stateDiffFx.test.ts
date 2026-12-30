@@ -250,12 +250,14 @@ describe('FX positions', () => {
   });
 
   it('uses the printed centers of slots, links, merchant beer and both columns of market cubes', () => {
-    expect(slotCenter({ locationId: 'birmingham', slotIndex: 2 })).toEqual({ x: 750, y: 717 });
+    expect(slotCenter({ locationId: 'birmingham', slotIndex: 2 })).toEqual({ x: 1019.5, y: 956 });
     expect(boardPoint({ kind: 'link', linkId: oxford.id })).toEqual(LINK_SHAPES.find((l) => l.id === oxford.id)!.mid);
-    expect(boardPoint({ kind: 'merchant', locationId: 'oxford', slotIndex: 1 })).toEqual({ x: 914, y: 894 });
-    expect(marketCenter('coal', 0)).toEqual({ x: 1173, y: 98 });
-    expect(marketCenter('iron', 3)).toEqual({ x: 1219, y: 476 });
-    expect(marketCenter('iron', IRON_MARKET.prices.length)).toEqual({ x: 1184, y: 604 });
+    const beer = boardPoint({ kind: 'merchant', locationId: 'oxford', slotIndex: 1 });
+    expect(beer.x).toBeCloseTo(1198.06, 2);
+    expect(beer.y).toBeCloseTo(1193.82, 2);
+    expect(marketCenter('coal', 0)).toEqual({ x: 1537, y: 98 });
+    expect(marketCenter('iron', 3)).toEqual({ x: 1583, y: 476 });
+    expect(marketCenter('iron', IRON_MARKET.prices.length)).toEqual({ x: 1548, y: 604 });
   });
 
   it('projects through the nested pan and zoom transform, with a root SVG fallback', () => {

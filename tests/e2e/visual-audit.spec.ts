@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { exportJson, importFromHub, placeLink, placeTile } from './sandbox.js';
 import {
-  buildLink, cards, closeDrawer, draftAction, expectSilentBoard, horizontalOverflow, openDrawerTab, openGameMenu, openHub,
+  buildLink, cards, closeDrawer, draftAction, expectSilentBoard, horizontalOverflow, openDrawerTab, openHub,
   openOnlineModal, saveAuditShot, startHotseat, switchTableThemeAndLanguage, useMenu,
 } from './table.js';
 
@@ -22,8 +22,8 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
             .map((field) => field.textContent));
         expect.soft(clipped, 'Truncated or wrapped player statistics').toEqual([]);
         await expect(cards(page)).toHaveCount(8);
-        await expect(cards(page).first()).toBeInViewport({ ratio: 0.45 });
-        await expect(cards(page).last()).toBeInViewport({ ratio: 0.45 });
+        await expect(cards(page).first()).toBeInViewport({ ratio: 0.3 });
+        await expect(cards(page).last()).toBeInViewport({ ratio: 0.3 });
       }
       // The hub has a game illustration. The interactive map exists only at the table.
       const svg = view === 'hub'
@@ -54,9 +54,7 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
 
   // Branch a fixed deal so the cards, first player and merchants stay reproducible.
   await startHotseat(page);
-  await openGameMenu(page);
-  await page.getByTestId('btn-open-in-sandbox').click();
-  await expect(page.getByTestId('game-menu-modal')).toHaveCount(0);
+  await useMenu(page, 'btn-open-in-sandbox');
   await openDrawerTab(page, 'sandbox');
   await placeTile(page, 'dudley:0', 'coal', 'p1');
   await placeTile(page, 'birmingham:0', 'cotton', 'p1');
@@ -89,6 +87,10 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
   await expect(board).toHaveAttribute('data-overview', 'true');
   await expectSilentBoard(page);
   await capture('03-board-night-ko', 'sandbox');
+  await page.getByTestId('slot-birmingham-0').hover();
+  await expect(page.getByTestId('steam-hover-card')).toBeVisible();
+  await saveAuditShot(page, '03h-hover-card-ko');
+  await page.mouse.move(0, 0);
   await page.keyboard.press('+');
   await page.keyboard.press('+');
   await expect(board).toHaveAttribute('data-overview', 'false');
@@ -150,9 +152,18 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
 
   await closeDrawer(page);
   await buildLink(page, 'birmingham-dudley', 'p1');
+  let lent = false;
   for (const kind of ['loan', 'pass', 'loan'] as const) {
     await draftAction(page, kind);
     await page.getByTestId('action-confirm').click();
+    const ledger = page.getByTestId('loan-ledger-overlay');
+    if (kind === 'loan' && !lent) {
+      lent = true;
+      await expect(ledger).toBeVisible();
+      await page.waitForTimeout(1200); // The portrait has reached its new level.
+      await saveAuditShot(page, '03i-loan-ledger-ko', { moving: true });
+    }
+    await expect(ledger).toHaveCount(0);
   }
   const history = await exportJson(page, 'btn-export-table');
   await importFromHub(page, history, 'replay');

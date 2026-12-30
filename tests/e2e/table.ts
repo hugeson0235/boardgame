@@ -51,16 +51,26 @@ export async function switchTableThemeAndLanguage(page: Page) {
   await closeGameMenu(page);
 }
 
+/** Unfolds the menu's "Table tools", unless the control is outside them or they are already open. */
+export async function revealInMenu(menu: Locator, testId: string) {
+  const tools = menu.getByTestId('menu-tools-disclosure');
+  if (!await tools.getByTestId(testId).count() || await tools.getAttribute('open') !== null) return;
+  await tools.locator('summary').click();
+  await expect(tools).toHaveAttribute('open');
+}
 /** Presses a control that lives in the game menu and returns to the table. Switches leave the menu open; moves close it. */
 export async function useMenu(page: Page, testId: string) {
   const menu = await openGameMenu(page);
+  await revealInMenu(menu, testId);
   await menu.getByTestId(testId).click();
   if (/^btn-(toggle|network)-/.test(testId)) await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
 }
-/** Looks into the menu without changing anything. */
+/** Looks into the whole menu, tools included, without changing anything. */
 export async function inMenu(page: Page, check: (menu: Locator) => Promise<void>) {
   const menu = await openGameMenu(page);
+  const tools = menu.getByTestId('menu-tools-disclosure');
+  if (await tools.count() && await tools.getAttribute('open') === null) await tools.locator('summary').click();
   await check(menu);
   await closeGameMenu(page);
 }
@@ -80,7 +90,8 @@ export async function closeDrawer(page: Page) {
   await expect(page.getByTestId('drawer')).toHaveAttribute('data-open', 'false');
 }
 
-export async function saveAuditShot(page: Page, name: string) {
+/** `moving` keeps an animation where it is. Otherwise every animation is shown finished, which hides what fades out by itself. */
+export async function saveAuditShot(page: Page, name: string, { moving = false } = {}) {
   await page.evaluate(async () => {
     await document.fonts.ready;
     const image = new Image();
@@ -90,7 +101,7 @@ export async function saveAuditShot(page: Page, name: string) {
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   });
   const path = fileURLToPath(new URL(`../../test-results/visual-audit/${name}.png`, import.meta.url));
-  await page.screenshot({ path, animations: 'disabled', scale: 'css' });
+  await page.screenshot({ path, animations: moving ? 'allow' : 'disabled', scale: 'css' });
 }
 export const horizontalOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

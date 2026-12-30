@@ -5,14 +5,14 @@
  * The ornaments are drawn once as images, so the browser never lays them out again.
  */
 :root {
-  --steam-scroll: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 42'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cg stroke='%23120c06' stroke-width='6'%3E%3Cg%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3Cg transform='matrix(-1 0 0 1 260 0)'%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%238a6430' stroke-width='3.4'%3E%3Cg%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3Cg transform='matrix(-1 0 0 1 260 0)'%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23e0bd78' stroke-width='1.2'%3E%3Cg%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3Cg transform='matrix(-1 0 0 1 260 0)'%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-  --steam-tracery: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='%238d6f43' stroke-opacity='.3' stroke-width='1.3'%3E%3Ccircle cx='16' cy='16' r='15'/%3E%3Ccircle r='15'/%3E%3Ccircle cx='32' r='15'/%3E%3Ccircle cy='32' r='15'/%3E%3Ccircle cx='32' cy='32' r='15'/%3E%3C/g%3E%3C/svg%3E");
+  --steam-scroll: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 42'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cg stroke='%23120c06' stroke-width='6'%3E%3Cg%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3Cg transform='matrix(-1 0 0 1 260 0)'%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%236f5632' stroke-width='3.4'%3E%3Cg%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3Cg transform='matrix(-1 0 0 1 260 0)'%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23b49660' stroke-width='1.2'%3E%3Cg%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3Cg transform='matrix(-1 0 0 1 260 0)'%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --steam-tracery: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='%238d6f43' stroke-opacity='.13' stroke-width='1.3'%3E%3Ccircle cx='16' cy='16' r='15'/%3E%3Ccircle r='15'/%3E%3Ccircle cx='32' r='15'/%3E%3Ccircle cy='32' r='15'/%3E%3Ccircle cx='32' cy='32' r='15'/%3E%3C/g%3E%3C/svg%3E");
   --steam-corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 70'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cg stroke='%230c1a18' stroke-width='6.5'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3Cg transform='matrix(0 1 1 0 0 0)'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%234f8d80' stroke-width='3.6'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3Cg transform='matrix(0 1 1 0 0 0)'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23a5d2c2' stroke-opacity='.7' stroke-width='1'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3Cg transform='matrix(0 1 1 0 0 0)'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-  --steam-tab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d9c49b'/%3E%3Cstop offset='.35' stop-color='%23f4e8cd'/%3E%3Cstop offset='.8' stop-color='%23fdf6e4'/%3E%3Cstop offset='1' stop-color='%23d8c194'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C7 6 9 14 10 24 12 45 26 60 48 60H112C134 60 148 45 150 24 151 14 153 6 160 0Z' fill='%232a1a0e'/%3E%3Cpath d='M7 -4C13 6 14 14 15 23 17 42 29 54 49 54H111C131 54 143 42 145 23 146 14 147 6 153 -4Z' fill='url(%23f)' stroke='%23a57c3f' stroke-width='1.6'/%3E%3C/svg%3E");
-  --steam-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231b1714'/%3E%3Cstop offset='.6' stop-color='%230f0d0c'/%3E%3Cstop offset='1' stop-color='%231d1813'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C10 4 14 12 20 24L34 48C39 56 44 60 54 60H106C116 60 121 56 126 48L140 24C146 12 150 4 160 0Z' fill='%230a0806'/%3E%3Cpath d='M8 -4C17 6 20 12 26 24L39 45C43 52 47 55 55 55H105C113 55 117 52 121 45L134 24C140 12 143 6 152 -4Z' fill='url(%23f)' stroke='%23a57c3f' stroke-width='1.6'/%3E%3C/svg%3E");
+  --steam-tab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d9c49b'/%3E%3Cstop offset='.35' stop-color='%23f4e8cd'/%3E%3Cstop offset='.8' stop-color='%23fdf6e4'/%3E%3Cstop offset='1' stop-color='%23d8c194'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C7 6 9 14 10 24 12 45 26 60 48 60H112C134 60 148 45 150 24 151 14 153 6 160 0Z' fill='%232a1a0e'/%3E%3Cpath d='M7 -4C13 6 14 14 15 23 17 42 29 54 49 54H111C131 54 143 42 145 23 146 14 147 6 153 -4Z' fill='url(%23f)' stroke='%237d6238' stroke-width='1.6'/%3E%3C/svg%3E");
+  --steam-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231b1714'/%3E%3Cstop offset='.6' stop-color='%230f0d0c'/%3E%3Cstop offset='1' stop-color='%231d1813'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C10 4 14 12 20 24L34 48C39 56 44 60 54 60H106C116 60 121 56 126 48L140 24C146 12 150 4 160 0Z' fill='%230a0806'/%3E%3Cpath d='M8 -4C17 6 20 12 26 24L39 45C43 52 47 55 55 55H105C113 55 117 52 121 45L134 24C140 12 143 6 152 -4Z' fill='url(%23f)' stroke='%237d6238' stroke-width='1.6'/%3E%3C/svg%3E");
 }
 :root[data-theme='day'] {
-  --steam-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233a2c1f'/%3E%3Cstop offset='.6' stop-color='%23231a13'/%3E%3Cstop offset='1' stop-color='%2335281b'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C10 4 14 12 20 24L34 48C39 56 44 60 54 60H106C116 60 121 56 126 48L140 24C146 12 150 4 160 0Z' fill='%23130d08'/%3E%3Cpath d='M8 -4C17 6 20 12 26 24L39 45C43 52 47 55 55 55H105C113 55 117 52 121 45L134 24C140 12 143 6 152 -4Z' fill='url(%23f)' stroke='%23c79a52' stroke-width='1.6'/%3E%3C/svg%3E");
+  --steam-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233a2c1f'/%3E%3Cstop offset='.6' stop-color='%23231a13'/%3E%3Cstop offset='1' stop-color='%2335281b'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C10 4 14 12 20 24L34 48C39 56 44 60 54 60H106C116 60 121 56 126 48L140 24C146 12 150 4 160 0Z' fill='%23130d08'/%3E%3Cpath d='M8 -4C17 6 20 12 26 24L39 45C43 52 47 55 55 55H105C113 55 117 52 121 45L134 24C140 12 143 6 152 -4Z' fill='url(%23f)' stroke='%2386693c' stroke-width='1.6'/%3E%3C/svg%3E");
 }
 
 /*
@@ -26,27 +26,27 @@
   --steam-tower-w: calc(190 * var(--u));
   --steam-rail-w: calc(170 * var(--u));
   --steam-serif: 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif KR', Georgia, serif;
-  --steam-gold: #c69a54;
-  --steam-gold-hi: #f0d595;
-  --steam-iron: linear-gradient(165deg, #25201b, #100e0d 55%, #1a1613);
+  --steam-gold: #9a7a46;
+  --steam-gold-hi: #d8ba7c;
+  --steam-iron: linear-gradient(165deg, #1e1b18, #0e0d0c 55%, #161412);
 }
 :root[data-theme='day'] {
-  --steam-gold: #d3a65c;
-  --steam-gold-hi: #ffe3a3;
-  --steam-iron: linear-gradient(165deg, #44352a, #251c15 55%, #33271d);
+  --steam-gold: #a2814b;
+  --steam-gold-hi: #dcc083;
+  --steam-iron: linear-gradient(165deg, #2a2420, #171311 55%, #211b17);
 }
 
 /* Cast iron stays dark by day as well: the light tokens of the page would vanish on it. */
 .steam-iron {
-  --ink: #fff3d7;
+  --ink: #f0e6d0;
   --muted: #cdbfa3;
-  --accent-text: #f4ca7c;
+  --accent-text: #dcbc82;
   --danger-text: #ffb99c;
   --line: #685337;
   --raised: #393029;
   --surface: #211b16;
-  --brass: #c69a54;
-  --accent: #edbb63;
+  --brass: #9a7a46;
+  --accent: #cfa662;
   --cube-coal: #475261;
   --cube-coal-edge: #bcc7d6;
   --cube-iron: #e2702c;
@@ -56,8 +56,8 @@
 }
 .steam-frame {
   background: var(--steam-tracery), var(--steam-iron);
-  border: 2px solid var(--steam-gold);
-  box-shadow: 0 0 0 2px #0d0906, inset 0 0 0 1px #0d0906, inset 0 0 0 2px #f0d59533, 0 5px 14px #0009;
+  border: 1.5px solid var(--steam-gold);
+  box-shadow: 0 0 0 1.5px #0d0906, inset 0 0 0 1px #0d0906, inset 0 0 0 2px #d8ba7c1f, 0 5px 16px #0009;
 }
 
 /* Marks shared by the rail and the mat. */
@@ -69,7 +69,7 @@
   height: var(--mark, calc(30 * var(--u)));
   border-radius: 50%;
   border: 1px solid #3a230c;
-  background: radial-gradient(circle at 36% 28%, #fbe9ad, #d5a546 58%, #8f6420);
+  background: radial-gradient(circle at 36% 28%, #e9d8a8, #b9954f 58%, #735429);
   box-shadow: inset 0 0 0 1.5px #7c551b99, 0 1px 2px #000a;
   color: #2a1706;
   font: 700 max(10.5px, calc(16 * var(--u))) / 1 var(--steam-serif);
@@ -271,7 +271,7 @@
 }
 .steam-tab[aria-expanded='true'] {
   text-decoration: underline;
-  text-decoration-color: #b98a3f;
+  text-decoration-color: #8f7040;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
@@ -305,7 +305,7 @@
   --line: #ab9468;
   --raised: #efe5cd;
   --surface: #e6dabd;
-  --brass: #8a6430;
+  --brass: #6f5632;
   --accent: #8a5a1a;
   --accent-strong: #6f450c;
   --accent-ink: #fff6e0;
@@ -318,7 +318,7 @@
     radial-gradient(circle at 0 100%, #5d9c8dd9, transparent 5rem) padding-box,
     radial-gradient(circle at 100% 100%, #5d9c8dd9, transparent 5rem) padding-box,
     radial-gradient(ellipse at 50% 42%, #e3d8be, #d8caaa 62%, #c4ac86) padding-box,
-    linear-gradient(135deg, #f0d595, #a57c3f 22%, #6d4c1d 48%, #d8b46a 72%, #7a5727) border-box;
+    linear-gradient(135deg, #d8ba7c, #7d6238 22%, #4a3821 48%, #b3945a 72%, #574226) border-box;
   box-shadow: 0 0 0 2px #0d0906, inset 0 0 0 1px #0d0906, inset 0 0 0 4px #4b8577, inset 0 0 0 5px #17302b,
     inset 0 0 1.75rem #a06a5073, 0 14px 40px #000b;
 }
@@ -331,7 +331,7 @@
     linear-gradient(#171310e0, #171310e0) padding-box,
     var(--steam-tracery) padding-box,
     linear-gradient(165deg, #25201b, #100e0d 55%, #1a1613) padding-box,
-    linear-gradient(135deg, #f0d595, #a57c3f 22%, #6d4c1d 48%, #d8b46a 72%, #7a5727) border-box;
+    linear-gradient(135deg, #d8ba7c, #7d6238 22%, #4a3821 48%, #b3945a 72%, #574226) border-box;
   box-shadow: 0 0 0 2px #0d0906, inset 0 0 0 1px #0d0906, inset 0 0 0 4px #3c6b60, inset 0 0 0 5px #0d0906,
     0 18px 50px #000c;
 }
@@ -349,7 +349,7 @@
     radial-gradient(circle at 4px 4px, #ffeab4 0.5px, #3a230c 2.4px, transparent 2.8px),
     radial-gradient(circle at 13px 4px, #ffeab4 0.5px, #3a230c 2.4px, transparent 2.8px),
     radial-gradient(circle at 4px 13px, #ffeab4 0.5px, #3a230c 2.4px, transparent 2.8px),
-    linear-gradient(135deg, #d8b46a, #8a6430 60%, #a57c3f);
+    linear-gradient(135deg, #b3945a, #6f5632 60%, #7d6238);
 }
 :is(.steam-ledger, .steam-ironwork) > .steam-close {
   position: absolute;
@@ -575,8 +575,8 @@
   margin-left: 0.3125rem;
   border: 1.5px solid #1a0f05;
   border-radius: 50%;
-  background: radial-gradient(circle at 36% 28%, #f8e2a0, #cf9f45 52%, #8a5f1e);
-  box-shadow: 0 0 0 1.5px #c69a54, 0 0 0 2.5px #1a0f05, inset 0 0 0 2px #6d4a1a8c, 0 2px 4px 2px #0007;
+  background: radial-gradient(circle at 36% 28%, #ead6a0, #b9954f 52%, #735429);
+  box-shadow: 0 0 0 1.5px #9a7a46, 0 0 0 2.5px #1a0f05, inset 0 0 0 2px #6d4a1a8c, 0 2px 4px 2px #0007;
   color: #2a1706;
   font: italic 700 0.9375rem / 1 var(--steam-serif);
   font-variant-numeric: lining-nums tabular-nums;
@@ -645,7 +645,7 @@
   font-weight: 600;
 }
 .score-table .total td {
-  border-block: 2px double #8a6430;
+  border-block: 2px double #6f5632;
   color: var(--accent-text);
   font-size: 1.0625rem;
   font-weight: 700;
@@ -691,15 +691,16 @@
   gap: calc(9 * var(--u));
   pointer-events: none;
 }
+/* Every plaque is let into the left edge of the table. Whoever is to act reaches further out over the map. */
 .steam-plaque {
   position: relative;
   pointer-events: auto;
   width: calc(212 * var(--u));
   min-width: 9.125rem;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .steam-plaque[aria-current='true'] {
-  transform: translateX(calc(24 * var(--u)));
+  width: calc(236 * var(--u));
+  min-width: 10.625rem;
 }
 .steam-plaque-name {
   display: flex;
@@ -715,7 +716,7 @@
   background: linear-gradient(90deg, #0b0a0999 50%, transparent);
 }
 .steam-plaque[aria-current='true'] .steam-plaque-name {
-  color: #ffdf94;
+  color: #e2c78c;
 }
 .steam-plaque-body {
   display: flex;
@@ -727,13 +728,18 @@
   border-radius: 0 calc(10 * var(--u)) calc(26 * var(--u)) 0 / 0 calc(26 * var(--u)) calc(26 * var(--u)) 0;
 }
 .steam-plaque[aria-current='true'] .steam-plaque-body {
-  border-left: 2px solid #ffdf94;
-  border-color: #ffdf94;
-  border-radius: calc(10 * var(--u)) calc(10 * var(--u)) calc(26 * var(--u)) calc(10 * var(--u)) / calc(10 * var(--u)) calc(26 * var(--u)) calc(26 * var(--u)) calc(10 * var(--u));
-  box-shadow: 0 0 0 2px #0d0906, inset 0 0 0 1px #50340b, inset 0 0 0 2px #e4b052, 0 0 14px #efaa4d80, 0 6px 14px #000a;
+  min-height: calc(114 * var(--u));
+  padding-left: calc(16 * var(--u));
+  border-color: #b8965a;
+  background:
+    radial-gradient(circle at calc(43 * var(--u)) 50%, rgb(232 160 74 / 0.3), rgb(214 132 48 / 0.1) 45%, transparent 68%) 0 0 / calc(150 * var(--u)) 100% no-repeat,
+    linear-gradient(90deg, transparent 72%, rgb(216 186 124 / 0.13)),
+    var(--steam-tracery), var(--steam-iron);
+  /* A bevel of old gold on the outer edge, and none against the edge of the screen. */
+  box-shadow: 0 0 0 1.5px #0d0906, inset -1px 0 0 #0d0906, inset -3px 0 0 #cfae70, inset 0 1px 0 #d8ba7c40, 0 6px 18px #000a;
 }
 .steam-plaque:is(:hover, :focus-within) .steam-plaque-body {
-  border-color: #ffe9bb;
+  border-color: #dcc490;
 }
 .steam-portrait {
   position: relative;
@@ -741,7 +747,7 @@
   place-items: center;
   flex: none;
   border-radius: 50%;
-  box-shadow: 0 0 0 3px #0d0906, 0 0 0 4px #8a643088;
+  box-shadow: 0 0 0 2px #0d0906, 0 0 0 3px #6f563288;
 }
 .steam-stats {
   --line: max(15px, calc(23 * var(--u)));
@@ -792,6 +798,10 @@
 .steam-spent .steam-coin {
   width: calc(40 * var(--u));
   height: calc(40 * var(--u));
+}
+/* A lantern behind the portrait. */
+.steam-plaque[aria-current='true'] .steam-portrait {
+  box-shadow: 0 0 0 2px #0d0906, 0 0 0 3px #cfae70, 0 0 calc(20 * var(--u)) calc(4 * var(--u)) rgb(236 164 78 / 0.5);
 }
 .steam-plaque > button {
   position: absolute;
@@ -859,11 +869,11 @@
   position: absolute;
   inset: 1px -1px;
   border-radius: 999px;
-  border: 1.5px solid #ffd47c;
+  border: 1.5px solid #d9b36c;
   background: #f2ae4133;
 }
 .steam-column [aria-current='true'] > .steam-coin, .steam-column .cap[aria-current='true'] {
-  outline: 2px solid #ffd47c;
+  outline: 2px solid #d9b36c;
   outline-offset: 1px;
 }
 .steam-socket {
@@ -928,14 +938,14 @@
   height: calc(99 * var(--u));
 }
 .steam-rail-open:hover .steam-tile {
-  border-color: #ffe9bb;
+  border-color: #dcc490;
 }
 /* While developing, a tile that can go glows and takes the press itself. */
 .steam-rail-tile[data-develop='open'] .steam-tile {
   box-shadow: 0 0 0 2px #58ff8a, 0 0 10px 2px #3ce86ca6;
 }
 .steam-rail-tile[data-develop='picked'] .steam-tile {
-  box-shadow: 0 0 0 2px #ffe49c, 0 0 12px 3px #f0b23fb3;
+  box-shadow: 0 0 0 2px #e6cd96, 0 0 12px 3px #f0b23fb3;
 }
 .steam-rail-tile > button {
   position: absolute;
@@ -1095,7 +1105,7 @@
   border: 3px solid var(--steam-gold);
   border-radius: 4px;
   background: #14110e;
-  box-shadow: 0 0 0 3px #0d0906, 0 0 0 4px #8a6430, inset 0 0 0 2px #0d0906, 0 16px 50px #000c;
+  box-shadow: 0 0 0 3px #0d0906, 0 0 0 4px #6f5632, inset 0 0 0 2px #0d0906, 0 16px 50px #000c;
 }
 .steam-mat-title {
   position: sticky;
@@ -1159,7 +1169,7 @@
   align-content: start;
   gap: 0.25rem;
   padding: 0.25rem 0.25rem 0.5rem;
-  border: 1px solid #8a643099;
+  border: 1px solid #6f563299;
   border-radius: 3px;
   background: linear-gradient(#161412e0, #0f0e0dd1);
   box-shadow: inset 0 0 12px #000a, 0 2px 6px #0008;
@@ -1183,7 +1193,7 @@
   color: inherit;
 }
 .steam-stack:enabled:hover {
-  background: #ffd47c2b;
+  background: #d9b36c2b;
 }
 .steam-stack .steam-tile {
   transition: transform 140ms ease-out;
@@ -1253,11 +1263,11 @@
   text-align: left;
 }
 .steam-seat:hover {
-  border-color: #ffe9bb;
+  border-color: #dcc490;
 }
 .steam-seat[aria-selected='true'] {
-  border-color: #ffdf94;
-  box-shadow: 0 0 0 2px #0d0906, inset 0 0 0 1px #50340b, inset 0 0 0 2px #e4b052, 0 0 14px #efaa4d80;
+  border-color: #b8965a;
+  box-shadow: 0 0 0 1.5px #0d0906, inset -1px 0 0 #0d0906, inset -3px 0 0 #cfae70, 0 4px 14px #0008;
 }
 .steam-seat .who {
   display: block;
@@ -1377,7 +1387,7 @@
     content: '';
     position: absolute;
     inset: 0 -0.3125rem -0.125rem;
-    border: 1px solid rgba(198, 154, 84, 0.65);
+    border: 1px solid rgb(154 122 70 / 0.5);
     border-radius: 4px;
     background: rgba(16, 15, 14, 0.72);
     box-shadow: inset 0 0 18px #0009, 0 3px 10px #0008;
@@ -1436,7 +1446,7 @@
     z-index: 0;
     grid-area: 1 / 2 / 2 / 3;
     margin: 0 -0.3125rem;
-    border: 1px solid rgba(198, 154, 84, 0.65);
+    border: 1px solid rgb(154 122 70 / 0.5);
     border-left: 0;
     border-radius: 0 4px 4px 0;
     background: rgba(16, 15, 14, 0.72);
@@ -1473,11 +1483,11 @@
     min-height: calc(112 * var(--u));
     border-left-width: 0;
     border-radius: 0 calc(12 * var(--u)) calc(26 * var(--u)) 0;
-    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    width: calc(100% - 24 * var(--u));
   }
   .steam-seat[aria-selected='true'] {
-    transform: translateX(0.5rem);
-    border-left-width: 2px;
+    width: 100%;
+    padding-left: 0.75rem;
   }
 }
 
@@ -1573,18 +1583,17 @@
   .steam-plaque, .steam-plaque[aria-current='true'] {
     flex: none;
     width: 9.5rem;
-    transform: none;
+    min-width: 0;
   }
   .steam-plaque-body, .steam-plaque[aria-current='true'] .steam-plaque-body {
     min-height: 0;
     gap: 0.375rem;
     padding: 0.1875rem 0.75rem 0.1875rem 0.375rem;
-    border-left: 2px solid;
-    border-color: var(--steam-gold);
+    border: 1.5px solid var(--steam-gold);
     border-radius: 0.5rem;
   }
   .steam-plaque[aria-current='true'] .steam-plaque-body {
-    border-color: #ffdf94;
+    border-color: #e2c78c;
   }
   .steam-stats {
     --line: 15px;
@@ -1622,7 +1631,7 @@
     padding: 0.25rem 0.625rem;
   }
   .steam-column + .steam-column {
-    border-left: 1px solid #8a643099;
+    border-left: 1px solid #6f563299;
   }
   .steam-quote {
     display: flex;

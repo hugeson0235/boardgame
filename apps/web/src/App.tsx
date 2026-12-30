@@ -5,6 +5,7 @@ import { NetworkOverlay } from './components/board/NetworkOverlay';
 import type { CameraHandle } from './components/board/usePanZoom';
 import { AmbientCanvas } from './components/fx/AmbientCanvas';
 import { CinematicBanner } from './components/fx/CinematicBanner';
+import { LoanLedgerOverlay } from './components/fx/LoanLedgerOverlay';
 import { TableEffectsLayer } from './components/fx/TableEffectsLayer';
 import { GameMenuModal } from './components/game/GameMenuModal';
 import { useTurnPlayback } from './components/game/useTurnPlayback';
@@ -73,7 +74,7 @@ function WiredPlayPage({ table }: { table: Table }) {
       <TableEffectsLayer {...props} />
     ),
     renderBanner: (props: Parameters<NonNullable<Parameters<typeof PlayPage>[0]['renderBanner']>>[0]) => (
-      <CinematicBanner {...props} />
+      <><CinematicBanner {...props} /><LoanLedgerOverlay {...props} /></>
     ),
     renderGameMenu: (props: Parameters<NonNullable<Parameters<typeof PlayPage>[0]['renderGameMenu']>>[0]) => (
       <GameMenuModal {...props} networkMode={networkMode} onCycleNetwork={cycleNetwork}

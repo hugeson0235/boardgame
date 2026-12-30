@@ -30,7 +30,7 @@ const ArchFrame = memo(function ArchFrame() {
     <svg className="steam-arc-frame" viewBox="0 0 400 184" preserveAspectRatio="none" aria-hidden>
       <defs>
         <linearGradient id="arc-gold" x2="1" y2="1">
-          <stop offset="0" stopColor="#f3dca0" /><stop offset="0.35" stopColor="#a87b38" /><stop offset="0.65" stopColor="#6d4c1d" /><stop offset="1" stopColor="#d8b46a" />
+          <stop offset="0" stopColor="#cdb27a" /><stop offset="0.35" stopColor="#7f6236" /><stop offset="0.65" stopColor="#4a3821" /><stop offset="1" stopColor="#b3945a" />
         </linearGradient>
         <radialGradient id="arc-iron" cx="0.5" cy="1" r="0.95">
           <stop offset="0" stopColor="#0b0a0a" /><stop offset="0.6" stopColor="#121112" /><stop offset="1" stopColor="#2a2623" />
@@ -38,7 +38,7 @@ const ArchFrame = memo(function ArchFrame() {
         <clipPath id="arc-shape"><path d={BAND} /></clipPath>
       </defs>
       <path d={BAND} fill="url(#arc-iron)" fillOpacity="0.96" />
-      <g clipPath="url(#arc-shape)" fill="none" stroke="#b98c43">
+      <g clipPath="url(#arc-shape)" fill="none" stroke="#8f7040">
         {TRACERY.map(({ x, y }) => (
           <g key={x} strokeOpacity="0.42">
             <circle cx={x} cy={y} r="35" strokeWidth="1.4" />
@@ -50,7 +50,7 @@ const ArchFrame = memo(function ArchFrame() {
       <path d="M73 184V150A127 71 0 0 1 327 150V184z" fill="#0c0b0b" stroke="url(#arc-gold)" strokeWidth="1.6" />
       <path d={BAND} fill="none" stroke="#0b0907" strokeWidth="7" />
       <path d={BAND} fill="none" stroke="url(#arc-gold)" strokeWidth="3" />
-      <path d="M11 184V150A189 139 0 0 1 389 150V184" fill="none" stroke="#d8b46a" strokeOpacity="0.5" strokeWidth="0.9" />
+      <path d="M11 184V150A189 139 0 0 1 389 150V184" fill="none" stroke="#b3945a" strokeOpacity="0.5" strokeWidth="0.9" />
       <path d="M186 6q7 0 14-5 7 5 14 5-6 5-14 11-8-6-14-11z" fill="url(#arc-gold)" stroke="#0b0907" strokeWidth="1.2" />
     </svg>
   );

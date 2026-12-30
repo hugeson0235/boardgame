@@ -24,10 +24,14 @@
   --contour: #2a323c;
   --river: #1d3444;
   --grid: rgb(197 155 82 / 0.07);
-  --route-canal: #5a9cc0;
-  --route-canal-bed: #223b4b;
-  --route-rail: #8d8674;
-  --route-rail-bed: #343a42;
+  --canal-edge: #2b2721;
+  --canal-bank: #4a443b;
+  --canal-water: #1b2e37;
+  --canal-sheen: #6d8f9b;
+  --rail-edge: #1a1816;
+  --rail-bed: #2f2b27;
+  --rail-tie: #453b30;
+  --rail-steel: #979289;
   --slot: #2a313c;
   --slot-ink: #d8d0bd;
   --slot-edge: #55606f;
@@ -42,7 +46,6 @@
   --shadow: rgb(0 0 0 / 0.5);
   --brass-hi: #f0d595;
   --brass-lo: #6f5023;
-  --scrim: rgb(13 17 23 / 0.08);
   --table-top: #35261a;
   --table-deep: #120c08;
   --wood-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .11' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .04 0 0 0 0 .025 0 0 0 0 .01 0 0 0 -2.2 1.35'/%3E%3C/filter%3E%3Crect width='900' height='420' filter='url(%23g)'/%3E%3C/svg%3E");
@@ -70,10 +73,14 @@
   --contour: #d3c6a9;
   --river: #b4cbd2;
   --grid: rgb(138 97 33 / 0.09);
-  --route-canal: #2f6c90;
-  --route-canal-bed: #a9c5cf;
-  --route-rail: #5b5548;
-  --route-rail-bed: #cdc2ab;
+  --canal-edge: #4d4636;
+  --canal-bank: #7c7260;
+  --canal-water: #58717a;
+  --canal-sheen: #b9ccd0;
+  --rail-edge: #39332b;
+  --rail-bed: #5e5648;
+  --rail-tie: #453b2f;
+  --rail-steel: #cbc4b4;
   --slot: #dccfb3;
   --slot-ink: #3a3529;
   --slot-edge: #a3906a;
@@ -88,7 +95,6 @@
   --shadow: rgb(74 56 24 / 0.25);
   --brass-hi: #d9b36a;
   --brass-lo: #5e4012;
-  --scrim: rgb(246 238 220 / 0.12);
   --table-top: #c9a470;
   --table-deep: #94703f;
   --wood-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .11' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .23 0 0 0 0 .09 0 0 0 -2.2 1.35'/%3E%3C/filter%3E%3Crect width='900' height='420' filter='url(%23g)'/%3E%3C/svg%3E");
@@ -397,7 +403,12 @@ dialog::backdrop {
   --safe-bottom: 1rem;
 }
 .tabletop-world[data-mode='replay'] {
-  --safe-bottom: calc(var(--dock-h) + 4.5rem);
+  /* The scrubber lies right over the tucked hand, and a hand that is raised to be read covers it. */
+  --safe-bottom: calc(var(--peek) + 6rem);
+}
+.tabletop-world[data-mode='replay'] .table-commands {
+  bottom: calc(var(--peek) + 0.75rem);
+  left: calc(var(--steam-tower-w, 0px) + 0.75rem);
 }
 .tabletop-world:has(.reference-drawer[data-open='true']) {
   --drawer-space: 24.25rem;
@@ -406,12 +417,12 @@ dialog::backdrop {
   inset: min(var(--safe-top), 28dvh) calc(var(--drawer-space) + var(--steam-rail-w, 8rem) + 0.5rem)
     min(var(--safe-bottom), 44dvh) calc(max(var(--steam-plaque-w, 13rem), var(--steam-tower-w, 9rem)) + 0.5rem);
 }
-.board-far .place-name {
-  transform: translateY(var(--far-shift));
-  font-size: var(--far-size);
-}
-.board-far .place-name:lang(ko) {
-  font-family: var(--font-sans);
+/* A dark edge under the ink instead of a blurred shadow, which the map would have to redraw at every zoom. */
+.place-name {
+  paint-order: stroke;
+  stroke: rgb(0 0 0 / 0.42);
+  stroke-width: 1.6px;
+  stroke-linejoin: round;
 }
 .board-svg:focus-visible {
   outline-offset: -3px;
@@ -559,8 +570,6 @@ dialog::backdrop {
 }
 .fan-card[aria-pressed='true'] {
   transform: translateY(-3px);
-  outline: 3px solid #f6ba50;
-  outline-offset: 1px;
 }
 .fan-slot:hover .fan-card, .fan-card:focus-visible {
   transform: translateY(-22px) rotate(0deg) scale(1.1);
@@ -574,12 +583,12 @@ dialog::backdrop {
   visibility: hidden;
 }
 .drag-ghost {
-  width: 104px;
-  height: 151px;
+  width: 118px;
+  height: 170px;
 }
 .drag-face {
   border-radius: 6px;
-  box-shadow: 0 0 14px #ffcb5a66, 0 24px 32px #000a;
+  box-shadow: 0 0 20px rgb(222 168 88 / 0.35), 0 24px 32px #000a;
   transition: transform 90ms ease-out;
 }
 
@@ -639,7 +648,7 @@ dialog::backdrop {
 /* Two industries share the window, either side of a gold seam. */
 .card-window[data-split='true'] {
   gap: 1.4cqw;
-  background: linear-gradient(#ffe7ae, #b98742 40%, #e6c078);
+  background: linear-gradient(#cdb27a, #7d6238 40%, #b3945a);
 }
 .card-window[data-split='true'] .card-painting {
   object-position: 42% 50%;
@@ -650,6 +659,8 @@ dialog::backdrop {
   width: 100%;
   height: 100%;
   max-width: none;
+  /* The frame was painted in bright gold. Aged, it leaves the light to the painting. */
+  filter: brightness(0.88) saturate(0.72);
 }
 .card-banner {
   position: absolute;
@@ -660,9 +671,9 @@ dialog::backdrop {
   height: 17cqw;
   display: grid;
   place-content: center;
-  border-block: 0.9cqw solid #ffe3a599;
-  color: #fff8e8;
-  background: linear-gradient(#ffffff38, transparent 42%, #00000047), var(--enamel);
+  border-block: 0.7cqw solid #cdb27a73;
+  color: #efe4cc;
+  background: linear-gradient(#ffffff1c, transparent 42%, #00000040), var(--enamel);
   box-shadow: 0 1.5cqw 2.5cqw #000a;
 }
 /* The swallowtails, folded back behind the ribbon. */
@@ -694,8 +705,8 @@ dialog::backdrop {
 }
 .card-frame[data-frame='wild'] .card-banner {
   color: #3a2305;
-  border-color: #fff3c8;
-  background: linear-gradient(#fff1be, #e2b557 48%, #b57f2c);
+  border-color: #ecdcb0;
+  background: linear-gradient(#e6d5a6, #bf9a58 48%, #8f6c39);
 }
 .card-frame[data-frame='wild'] .card-banner > span {
   text-shadow: 0 0.5cqw 0 #fff3c88c;
@@ -716,8 +727,8 @@ dialog::backdrop {
   height: 31cqw;
   padding: 2.7cqw;
   border-radius: 50%;
-  background: conic-gradient(from 215deg, #6f4a17, #ffe9b0 14%, #b98742 30%, #5f3e12 50%, #f3d28c 66%, #a87431 82%, #6f4a17);
-  box-shadow: 0 0 0 1.2cqw #0b0907, 0 0 0 1.9cqw #c69a54, 0 2.4cqw 3.4cqw 1cqw #000c;
+  background: conic-gradient(from 215deg, #4f3a1e, #cdb27a 14%, #86693c 30%, #45331a 50%, #b99b62 66%, #7a5f36 82%, #4f3a1e);
+  box-shadow: 0 0 0 1.2cqw #0b0907, 0 0 0 1.7cqw #8f7040, 0 2.4cqw 3.4cqw 1cqw #000c;
 }
 .card-medallion + .card-medallion {
   margin-left: -3cqw;
@@ -735,7 +746,7 @@ dialog::backdrop {
 
 @media (width < 80rem) {
   .tabletop-world:has(.reference-drawer[data-open='true']) .table-commands {
-    left: 0.5rem;
+    left: calc(var(--steam-tower-w, 0px) + 0.5rem);
   }
 }
 @media (width < 64rem) {
@@ -787,12 +798,6 @@ dialog::backdrop {
     pointer-events: none;
     width: var(--card-w);
     box-shadow: 0 4px 8px #000b;
-  }
-  .fan-card[aria-pressed='true'] {
-    outline: none;
-  }
-  .fan-card[aria-pressed='true'] > .card-frame {
-    outline: 3px solid #f6ba50;
   }
 }
 @media (prefers-reduced-motion: reduce) {

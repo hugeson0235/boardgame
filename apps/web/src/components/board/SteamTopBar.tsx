@@ -19,8 +19,8 @@ function Cogwheel() {
   return (
     <svg viewBox="0 0 100 100" aria-hidden>
       <circle cx="50" cy="50" r="49" fill="#0d0906" />
-      <circle cx="50" cy="50" r="45.5" fill="#8a6430" />
-      <circle cx="50" cy="50" r="42.5" fill="none" stroke="#f0d595" strokeWidth="1.4" />
+      <circle cx="50" cy="50" r="45.5" fill="#6f5632" />
+      <circle cx="50" cy="50" r="42.5" fill="none" stroke="#d8ba7c" strokeWidth="1.4" />
       <circle cx="50" cy="50" r="39" fill="#17110c" stroke="#0d0906" strokeWidth="2" />
       {EIGHTHS.map((turn) => (
         <circle key={turn} cx="50" cy="8" r="2.6" fill="#f6dda0" stroke="#3a230c" strokeWidth="0.9" transform={`rotate(${turn + 22.5} 50 50)`} />
@@ -30,7 +30,7 @@ function Cogwheel() {
           <path key={turn} d="M44.5 27 46 16.5h8L55.5 27z" fill="#dfcba0" stroke="#4a3216" strokeWidth="1" transform={`rotate(${turn} 50 50)`} />
         ))}
         <circle cx="50" cy="50" r="24.5" fill="#e8d7b0" stroke="#4a3216" strokeWidth="1.2" />
-        <circle cx="50" cy="50" r="17.5" fill="#2a1d12" stroke="#a57c3f" strokeWidth="1.2" />
+        <circle cx="50" cy="50" r="17.5" fill="#2a1d12" stroke="#7d6238" strokeWidth="1.2" />
         {EIGHTHS.filter((turn) => turn % 90 === 0).map((turn) => (
           <path key={turn} d="M47.6 33h4.8v12h-4.8z" fill="#e8d7b0" transform={`rotate(${turn + 45} 50 50)`} />
         ))}
@@ -42,7 +42,7 @@ function Cogwheel() {
 }
 
 const PILES = {
-  deck: <><rect x="4.5" y="3" width="13" height="18" rx="1.6" transform="rotate(-9 11 12)" fill="#8a6430" /><rect x="7" y="3.5" width="13" height="18" rx="1.6" fill="#c99b4e" /><path d="M9.6 6.2h7.8v12.6H9.6z" fill="none" stroke="#4a3216" strokeWidth="1" /></>,
+  deck: <><rect x="4.5" y="3" width="13" height="18" rx="1.6" transform="rotate(-9 11 12)" fill="#6f5632" /><rect x="7" y="3.5" width="13" height="18" rx="1.6" fill="#c99b4e" /><path d="M9.6 6.2h7.8v12.6H9.6z" fill="none" stroke="#4a3216" strokeWidth="1" /></>,
   place: <><rect x="5" y="2.5" width="14.5" height="19" rx="1.6" fill="#efe3c8" /><path d="M12.2 6a4 4 0 0 0-4 4c0 3 4 7.6 4 7.6s4-4.6 4-7.6a4 4 0 0 0-4-4z" fill="#22180e" /><circle cx="12.2" cy="10" r="1.6" fill="#efe3c8" /></>,
   works: <><rect x="5" y="2.5" width="14.5" height="19" rx="1.6" fill="#efe3c8" /><path d="M7.6 17.5v-7l3 2v-2l3 2V6.5h3.200v11z" fill="#22180e" /></>,
 };

@@ -53,6 +53,9 @@ export function useHoverCard(delayMs = 200) {
   const pointer = useRef({ x: 0, y: 0, pressed: false });
   const shown = useRef(false);
   const closedAt = useRef(-Infinity);
+  /** True until the pointer itself moves: a map that slides under a resting hand explains nothing. */
+  const resting = useRef(true);
+  const under = useRef<SteamHoverInfo | null>(null);
 
   const clear = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -62,7 +65,9 @@ export function useHoverCard(delayMs = 200) {
     setInfo(null);
   }, []);
   const onHover = useCallback<OnHover>((next) => {
+    under.current = resting.current ? next : null;
     if (!next || pointer.current.pressed) return clear();
+    if (resting.current) return;
     window.clearTimeout(timer.current);
     pointer.current.x = next.x;
     pointer.current.y = next.y;
@@ -76,15 +81,23 @@ export function useHoverCard(delayMs = 200) {
 
   useEffect(() => {
     const move = (event: globalThis.PointerEvent) => {
+      const moved = event.clientX !== pointer.current.x || event.clientY !== pointer.current.y;
       pointer.current.x = event.clientX;
       pointer.current.y = event.clientY;
       pointer.current.pressed = event.buttons !== 0;
+      if (!moved || !resting.current) return;
+      resting.current = false;
+      if (under.current) onHover({ ...under.current, x: event.clientX, y: event.clientY });
+    };
+    /** The player asked for something else, so the next card waits its full turn. */
+    const dismiss = () => {
+      clear();
+      closedAt.current = -Infinity;
+      resting.current = true;
     };
     const press = () => {
       pointer.current.pressed = true;
-      clear();
-      // A press asks for something else, so the next card waits its full turn.
-      closedAt.current = -Infinity;
+      dismiss();
     };
     const release = () => { pointer.current.pressed = false; };
     const options = { capture: true, passive: true };
@@ -93,7 +106,7 @@ export function useHoverCard(delayMs = 200) {
     window.addEventListener('pointerdown', press, options);
     window.addEventListener('pointerup', release, options);
     window.addEventListener('pointercancel', release, options);
-    for (const type of dismissals) window.addEventListener(type, clear, options);
+    for (const type of dismissals) window.addEventListener(type, dismiss, options);
     document.documentElement.addEventListener('pointerleave', clear);
     return () => {
       window.clearTimeout(timer.current);
@@ -101,10 +114,10 @@ export function useHoverCard(delayMs = 200) {
       window.removeEventListener('pointerdown', press, options);
       window.removeEventListener('pointerup', release, options);
       window.removeEventListener('pointercancel', release, options);
-      for (const type of dismissals) window.removeEventListener(type, clear, options);
+      for (const type of dismissals) window.removeEventListener(type, dismiss, options);
       document.documentElement.removeEventListener('pointerleave', clear);
     };
-  }, [clear]);
+  }, [clear, onHover]);
 
   return { info, onHover };
 }

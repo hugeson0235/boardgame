@@ -272,7 +272,7 @@
   border: 3px solid #0d0906;
   border-radius: 50%;
   background: linear-gradient(90deg, #2f6f86 50%, #f3e8cf 50%);
-  box-shadow: 0 0 0 2.5px #c69a54, 0 0 0 4px #0d0906, 0 0 0 5px #8a6430, inset 0 2px 5px #0009, 0 0 34px #f0d5954d;
+  box-shadow: 0 0 0 2.5px #9a7a46, 0 0 0 4px #0d0906, 0 0 0 5px #6f5632, inset 0 2px 5px #0009, 0 0 34px #d8ba7c4d;
 }
 .fx-moon[data-era='rail'] {
   background: linear-gradient(90deg, #6d7884 50%, #e0b052 50%);
@@ -283,7 +283,7 @@
   justify-content: center;
   gap: clamp(0.5rem, 2.5vw, 2.25rem);
   max-width: 100%;
-  color: #c69a54;
+  color: #9a7a46;
 }
 .fx-proclaim > strong {
   color: #f8e9c6;

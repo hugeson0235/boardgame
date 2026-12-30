@@ -7,10 +7,9 @@ import {
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { industryName, locationName, roman, useLocale, useT, type Locale, type StringKey } from '../../i18n';
-import { inkOn, playerColor } from '../../lib/colors';
+import { FARM_COLOR, REGION_COLORS, inkOn, playerColor } from '../../lib/colors';
 import { EMPTY_DRAFT, resolveDraft, type ActionKind, type BuildTarget } from '../../lib/draft';
 import { useDraftStore } from '../../store/draftStore';
-import { REGION_COLORS } from '../board/BoardSvg';
 import { IndustryCutout, IndustryThumb } from '../board/IndustryArt';
 import { Barrel, Cube } from '../board/icons';
 import { useFlow } from './ActionFlow';
@@ -292,7 +291,7 @@ export function BuildPicker() {
               </span>
             ))}
           </span>
-          <h2 className="steam-picker-name" style={{ backgroundColor: 'region' in place ? REGION_COLORS[place.region] : '#4b4a22' }}>{locationName(build.locationId, locale)}</h2>
+          <h2 className="steam-picker-name" style={{ backgroundColor: 'region' in place ? REGION_COLORS[place.region] : FARM_COLOR }}>{locationName(build.locationId, locale)}</h2>
         </li>
       </ul>
     </div>

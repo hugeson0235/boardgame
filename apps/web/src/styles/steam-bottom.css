@@ -9,9 +9,13 @@ main.tabletop-world {
   overflow: clip;
   --arc-w: clamp(20rem, 22vw, 26rem);
   --arc-h: calc(var(--arc-w) * 0.46);
-  /* How much of a tucked card shows. Always past its middle, so that it can be pressed there. */
-  --peek: calc(var(--card-h) * 0.54);
-  --hand-gap: 0.5rem;
+  --card-w: clamp(6.875rem, 7.6vw, 9rem);
+  --card-h: calc(var(--card-w) * 1.44);
+  /* How much of a tucked card shows: its name or its industries, and no more of the map than that takes. */
+  --peek: clamp(3.25rem, var(--card-h) * 0.3, 4.125rem);
+  /* The card that was chosen: a hairline of old gold and the warmth of a lamp. */
+  --card-chosen: 0 0 0 1.5px #c9a76a, 0 0 26px 3px rgb(222 168 88 / 0.5), 0 14px 26px rgb(20 10 2 / 0.6);
+  --hand-gap: 0.875rem;
   /* Height of the raised hand. Anything that floats above the hand stands on it. */
   --dock-h: calc(var(--card-h) + var(--hand-gap) + 0.5rem);
   --safe-bottom: calc(var(--peek) + 0.5rem);
@@ -22,29 +26,29 @@ main.tabletop-world {
   --corner-h: 0.75rem;
 }
 .tabletop-world[data-mode='replay'] {
-  --corner-h: calc(var(--dock-h) + 0.5rem);
+  --corner-h: calc(var(--peek) + 0.75rem);
 }
 
 /* The dark metal keeps its own inks on either painting. */
 .steam-iron {
-  --ink: #fff3d7;
+  --ink: #f0e6d0;
   --muted: #d4c6ab;
-  --accent-text: #f4ca7c;
+  --accent-text: #dcbc82;
   --danger-text: #ff9d86;
   --line: #685337;
   --raised: #393634;
-  --brass: #c69a54;
-  --accent: #edbb63;
+  --brass: #9a7a46;
+  --accent: #cfa662;
   color: var(--ink);
   color-scheme: dark;
 }
 .steam-panel {
-  border: 1px solid #a67e43;
+  border: 1px solid #86693c;
   border-radius: 0.75rem;
   background:
-    linear-gradient(90deg, #d8b46a59, transparent 12% 88%, #d8b46a59) 0 3px / 100% 1px no-repeat,
-    linear-gradient(90deg, #d8b46a59, transparent 12% 88%, #d8b46a59) 0 calc(100% - 3px) / 100% 1px no-repeat,
-    linear-gradient(180deg, rgb(36 34 33 / 0.98), rgb(14 13 14 / 0.97));
+    linear-gradient(90deg, #b3945a59, transparent 12% 88%, #b3945a59) 0 3px / 100% 1px no-repeat,
+    linear-gradient(90deg, #b3945a59, transparent 12% 88%, #b3945a59) 0 calc(100% - 3px) / 100% 1px no-repeat,
+    linear-gradient(180deg, rgb(29 27 26 / 0.98), rgb(13 12 12 / 0.97));
   box-shadow: inset 0 0 0 2px #100d0a, inset 0 0 0 3px rgb(253 212 137 / 0.16), 0 6px 16px #0008;
 }
 
@@ -54,18 +58,21 @@ main.tabletop-world {
   inset: auto 0 0;
   height: var(--dock-h);
   display: grid;
-  grid-template-columns: minmax(var(--arc-w), 1fr) minmax(0, auto) minmax(var(--arc-w), 1fr);
+  /* The hand has everything between the market towers and the arch, less the picker of whose hand it is. */
+  grid-template-columns: var(--steam-tower-w) auto minmax(0, 1fr) var(--arc-w);
   align-items: end;
   pointer-events: none;
 }
+.tabletop-world[data-mode='replay'] .steam-dock {
+  grid-template-columns: var(--steam-tower-w) auto minmax(0, 1fr) var(--steam-tower-w);
+}
 .steam-hand-aside {
-  grid-area: 1 / 1;
-  justify-self: end;
+  grid-area: 1 / 2;
   z-index: 21;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin: 0 0.75rem 0.5rem 0;
+  margin: 0 0.25rem 0.5rem 0.75rem;
   pointer-events: auto;
 }
 
@@ -76,10 +83,10 @@ main.tabletop-world {
   min-height: 1.75rem;
   padding: 0 0.375rem;
   font-size: 0.8125rem;
-  border-color: #a67e43;
+  border-color: #86693c;
 }
 .tabletop-world .hand-fan {
-  grid-area: 1 / 2;
+  grid-area: 1 / 3;
   position: relative;
   z-index: 20;
   display: flex;
@@ -87,9 +94,9 @@ main.tabletop-world {
   justify-content: center;
   min-width: 0;
   height: calc(var(--card-h) + var(--hand-gap));
-  padding: 0;
+  padding: 0 0.75rem;
   transform: translate3d(0, calc(100% - var(--peek)), 0);
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 .tabletop-world .hand-fan:is([data-raised='true'], :hover, :has(:focus-visible)) {
@@ -119,8 +126,15 @@ main.tabletop-world {
   border-radius: 7px;
   transform: none;
   transform-origin: 50% 100%;
-  box-shadow: 0 2px 0 #090706, 0 4px 10px #000b;
+  box-shadow: 0 1px 0 #090706, 0 4px 14px #0009;
   transition: transform 210ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease-out;
+}
+.tabletop-world .fan-slot:hover .fan-card[aria-pressed='true'] {
+  box-shadow: var(--card-chosen);
+}
+.tabletop-world .fan-card:focus-visible {
+  outline: 2px solid #e6cd96;
+  outline-offset: 2px;
 }
 /* A lifted card keeps hold of the pointer that lifted it, all the way down to the table's edge. */
 .tabletop-world .fan-card::after {
@@ -130,13 +144,13 @@ main.tabletop-world {
   height: 3rem;
 }
 .tabletop-world .fan-card[aria-pressed='true'] {
-  transform: translateY(-0.375rem);
-  outline: 3px solid #ffe49c;
-  outline-offset: 1px;
+  transform: translateY(-0.5rem);
+  outline: none;
+  box-shadow: var(--card-chosen);
 }
 .tabletop-world .fan-slot:hover .fan-card, .tabletop-world .fan-card:is(:focus-visible, [data-spent='true']) {
-  transform: translateY(-1rem) scale(1.08);
-  box-shadow: 0 14px 20px #000b, 0 0 12px #f7c4664d;
+  transform: translateY(-0.875rem) scale(1.05);
+  box-shadow: 0 18px 30px rgb(20 10 2 / 0.7), 0 0 22px rgb(214 168 96 / 0.22);
 }
 .tabletop-world .fan-card[data-held='true'] {
   opacity: 0.25;
@@ -198,9 +212,9 @@ main.tabletop-world {
   border: 1px solid #2c1c08;
   border-radius: 50%;
   color: #2b1a0a;
-  background: radial-gradient(circle at 36% 26%, #fffaea, #f0dfb6 46%, #c39d5c 100%);
-  box-shadow: inset 0 0 0 2px #7a56239c, inset 0 -3px 5px #6d4a1c80, 0 0 0 2.5px #17110b, 0 0 0 4px #b98c43,
-    0 0 0 5px #17110b, 0 4px 8px #000b;
+  background: radial-gradient(circle at 40% 30%, #f3ead3, #dccaa3 55%, #a98b58 100%);
+  box-shadow: inset 0 0 0 1.5px #6d512c80, inset 0 -2px 5px #5a401f66, 0 0 0 2px #14100c, 0 0 0 3px #8f7040,
+    0 0 0 4px #14100c, 0 4px 10px #000a;
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .steam-medallion svg {
@@ -209,7 +223,7 @@ main.tabletop-world {
 }
 .steam-medallion button:hover:not(:disabled) {
   transform: translateY(-2px) scale(1.07);
-  background: radial-gradient(circle at 36% 26%, #fffdf4, #ffe9b0 46%, #dcae5c 100%);
+  background: radial-gradient(circle at 40% 30%, #fbf4e2, #ead9b2 55%, #bd9c64 100%);
 }
 .steam-medallion button:active:not(:disabled) {
   transform: scale(0.97);
@@ -224,7 +238,7 @@ main.tabletop-world {
 }
 /* What the card picked first, or the one being held, can pay for. */
 .steam-medallion[data-lit='true'] button {
-  box-shadow: inset 0 0 0 2px #7a56239c, 0 0 0 2.5px #17110b, 0 0 0 4px #ffe49c, 0 0 14px 5px #ffc65aa6;
+  box-shadow: inset 0 0 0 2px #7a56239c, 0 0 0 2.5px #17110b, 0 0 0 3.5px #d9bd84, 0 0 16px 3px rgb(222 168 88 / 0.5);
 }
 .steam-medallion[data-target='true'] button {
   box-shadow: inset 0 0 0 2px #2f7d4a9c, 0 0 0 2.5px #17110b, 0 0 0 4.5px #58ff8a, 0 0 20px 7px #3ce86ca6;
@@ -232,7 +246,7 @@ main.tabletop-world {
 .steam-medallion button:disabled {
   cursor: not-allowed;
   color: #37332e;
-  background: radial-gradient(circle at 36% 26%, #a8a299, #7d776e 50%, #56514a);
+  background: radial-gradient(circle at 40% 30%, #8a857c, #67625a 55%, #474239);
 }
 .steam-pass-word {
   color: #a3231a;
@@ -249,7 +263,7 @@ main.tabletop-world {
   bottom: calc(100% + 0.375rem);
   z-index: 1;
   padding: 0.0625rem 0.5rem;
-  border: 1px solid #a67e43;
+  border: 1px solid #86693c;
   border-radius: 1rem;
   color: #ffdf97;
   background: #14110ef5;
@@ -276,7 +290,7 @@ main.tabletop-world {
   justify-content: center;
   align-items: center;
   gap: 0.6em;
-  color: #e9a94f;
+  color: #cba468;
   font-family: var(--font-display);
   font-size: 1.3em;
   font-style: italic;
@@ -296,9 +310,9 @@ main.tabletop-world {
 }
 .steam-bead[data-lit='true'] {
   color: #2a1906;
-  border-color: #ffe7ad;
-  background: radial-gradient(circle at 40% 30%, #fff6d8, #f2c25f 60%, #b97a25);
-  box-shadow: 0 0 0 2px #17110b, 0 0 11px 2px #ffb84ab3;
+  border-color: #dcc693;
+  background: radial-gradient(circle at 40% 30%, #f3e4bd, #cfa65c 60%, #8f6a34);
+  box-shadow: 0 0 0 2px #17110b, 0 0 9px 1px rgb(222 160 78 / 0.5);
 }
 
 /* ---- Execution arch ---- */
@@ -316,7 +330,7 @@ main.tabletop-world {
   transform-origin: 50% 100%;
 }
 .steam-arch-head {
-  color: #eda24b;
+  color: #d0a86a;
   font-family: var(--font-display);
   font-size: 1.45em;
   font-style: italic;
@@ -325,7 +339,7 @@ main.tabletop-world {
   text-transform: uppercase;
 }
 .steam-arch-head span {
-  color: #fff3d7;
+  color: #f0e6d0;
 }
 .steam-arch-step {
   font-family: var(--font-display);
@@ -354,8 +368,8 @@ main.tabletop-world {
   border: 1px solid #2c1c08;
   border-radius: 1.25rem;
   color: #2c2013;
-  background: linear-gradient(#fffaf0, #f2e3c4 45%, #d9c094);
-  box-shadow: inset 0 0 0 2px #8a642c80, 0 0 0 2px #17110b, 0 0 0 3px #b98c43, 0 4px 9px #000a;
+  background: linear-gradient(#f4ecd9, #e6d8b9 55%, #cdb78d);
+  box-shadow: inset 0 0 0 1.5px #7a5f3866, 0 0 0 1.5px #17110b, 0 0 0 2.5px #8f7040, 0 4px 10px #0009;
   font-family: var(--font-display);
   font-size: 1rem;
   font-weight: 700;
@@ -369,7 +383,7 @@ main.tabletop-world {
 }
 .steam-pill:hover:not(:disabled) {
   transform: translateY(-2px);
-  background: linear-gradient(#fffdf8, #fff0cf 45%, #ecd19f);
+  background: linear-gradient(#fbf5e6, #efe3c8 55%, #dac59b);
 }
 .steam-pill:active:not(:disabled) {
   transform: translateY(1px);
@@ -380,7 +394,7 @@ main.tabletop-world {
   background: linear-gradient(#a59d8c, #847b69);
 }
 .steam-pill[data-testid='action-confirm']:not(:disabled) {
-  box-shadow: inset 0 0 0 2px #8a642c80, 0 0 0 2px #17110b, 0 0 0 3px #ffd98b, 0 0 14px #ffc65aa6;
+  box-shadow: inset 0 0 0 2px #8a642c80, 0 0 0 2px #17110b, 0 0 0 3px #d9bd84, 0 0 16px rgb(222 168 88 / 0.5);
 }
 
 /* ---- Build picker ---- */
@@ -428,8 +442,8 @@ main.tabletop-world {
   width: 7px;
   min-height: 1.5rem;
   background:
-    radial-gradient(circle at 50% 50%, #ffe7ad 0 1.5px, #a67e43 2px 3px, transparent 3.5px) 50% 0 / 7px 7px no-repeat,
-    linear-gradient(#d8b46a, #d8b46a) 50% 0 / 1px 100% no-repeat;
+    radial-gradient(circle at 50% 50%, #dcc693 0 1.5px, #86693c 2px 3px, transparent 3.5px) 50% 0 / 7px 7px no-repeat,
+    linear-gradient(#b3945a, #b3945a) 50% 0 / 1px 100% no-repeat;
 }
 .steam-picker-city::before {
   margin-bottom: 0.625rem;
@@ -461,7 +475,7 @@ main.tabletop-world {
   transition: opacity 140ms ease-out;
 }
 .steam-picker-socket[data-current='true'] {
-  border-color: #ffe49c;
+  border-color: #e6cd96;
   box-shadow: 0 0 10px #ffce6b80;
   opacity: 1;
 }
@@ -497,7 +511,7 @@ main.tabletop-world {
 }
 .steam-build-card h3 {
   margin-bottom: 0.5rem;
-  color: #f0c419;
+  color: #d8ba7c;
   font-family: var(--font-display);
   font-size: 1.1875rem;
   font-weight: 700;
@@ -524,7 +538,7 @@ main.tabletop-world {
   border: 1px solid #5a3a10;
   border-radius: 50%;
   color: #2f1c08;
-  background: radial-gradient(circle at 36% 28%, #fff2bd, #e0b158 55%, #a06f28);
+  background: radial-gradient(circle at 36% 28%, #ead9a8, #b9954f 55%, #735429);
   box-shadow: inset 0 0 0 2px #7a531f80, 0 2px 4px #000a;
   font-size: 0.875rem;
   font-weight: 800;
@@ -567,9 +581,9 @@ main.tabletop-world {
 .steam-build-level {
   min-width: 3.5rem;
   margin-top: 0.4375rem;
-  border: 1px solid #b98c43;
+  border: 1px solid #8f7040;
   border-top: 0;
-  color: #fff3d7;
+  color: #f0e6d0;
   background: #0c0b0b;
   font-family: var(--font-display);
   font-size: 1rem;
@@ -613,7 +627,7 @@ main.tabletop-world {
   border-radius: 0.375rem;
   color: #ddd3e2;
   background: linear-gradient(180deg, rgb(36 28 44 / 0.96), rgb(20 16 26 / 0.96));
-  box-shadow: inset 0 0 0 2px #17121d, inset 0 0 0 3px #c69a5444, 0 6px 16px #000a;
+  box-shadow: inset 0 0 0 2px #17121d, inset 0 0 0 3px #9a7a4644, 0 6px 16px #000a;
   font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif KR', Georgia, serif;
   font-size: 0.8125rem;
   line-height: 1.45;
@@ -648,7 +662,7 @@ main.tabletop-world {
   height: 1px;
   margin: 0.3125rem 0.25rem 0.375rem;
   border: 0;
-  background: linear-gradient(90deg, transparent, #9d8ca8 22%, #d8b46a 50%, #9d8ca8 78%, transparent);
+  background: linear-gradient(90deg, transparent, #9d8ca8 22%, #b3945a 50%, #9d8ca8 78%, transparent);
 }
 .steam-hover-title {
   color: #f1e4c8;
@@ -679,6 +693,7 @@ main.tabletop-world {
 @media (width < 64rem) {
   main.tabletop-world {
     --bar-h: 4.5rem;
+    --card-w: clamp(4rem, 18vw, 4.875rem);
     --peek: 3.75rem;
     --hand-gap: 0.625rem;
     --dock-h: calc(var(--bar-h) + var(--card-h) + var(--hand-gap) + 0.5rem + env(safe-area-inset-bottom));
@@ -687,11 +702,15 @@ main.tabletop-world {
   }
   .tabletop-world[data-mode='replay'] {
     --bar-h: 2.75rem;
+    --safe-bottom: calc(var(--bar-h) + var(--peek) + 7rem + env(safe-area-inset-bottom));
+  }
+  .tabletop-world[data-mode='replay'] .table-commands {
+    bottom: calc(var(--bar-h) + var(--peek) + 0.5rem + env(safe-area-inset-bottom));
   }
   .tabletop-world[data-mode='spectator'] {
     --corner-h: 0.75rem;
   }
-  .steam-dock {
+  .tabletop-world .steam-dock {
     grid-template-columns: minmax(0, 1fr);
     padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom));
   }
@@ -719,9 +738,9 @@ main.tabletop-world {
   .steam-arc {
     width: 100%;
     height: calc(var(--bar-h) + env(safe-area-inset-bottom));
-    border-top: 2px solid #a67e43;
+    border-top: 2px solid #86693c;
     background: linear-gradient(#2a2624, #0f0e0e);
-    box-shadow: inset 0 3px 0 #100d0a, inset 0 4px 0 #d8b46a4d, 0 -6px 14px #0009;
+    box-shadow: inset 0 3px 0 #100d0a, inset 0 4px 0 #b3945a4d, 0 -6px 14px #0009;
     font-size: 0.8125rem;
     pointer-events: auto;
   }
@@ -843,6 +862,6 @@ main.tabletop-world {
     outline: none;
   }
   .tabletop-world .fan-card[aria-pressed='true'] > .card-frame {
-    outline: 3px solid #ffe49c;
+    box-shadow: var(--card-chosen);
   }
 }

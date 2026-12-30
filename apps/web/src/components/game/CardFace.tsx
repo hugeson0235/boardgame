@@ -1,12 +1,8 @@
 import { memo, type CSSProperties } from 'react';
-import { CITIES, cardName, type Card, type Industry, type Region } from '@boardgame/game-brass-birmingham';
+import { CITIES, cardName, type Card, type Industry } from '@boardgame/game-brass-birmingham';
 import { useLocale } from '../../i18n';
+import { REGION_COLORS } from '../../lib/colors';
 import { IndustryThumb } from '../board/IndustryArt';
-
-/** The enamel of each region: the map's ribbon colors, a little brighter against the black iron. */
-const REGION_ENAMEL: Record<Region, string> = {
-  teal: '#25857d', blue: '#2c62a4', red: '#a83328', brown: '#a0661f', purple: '#6b428f',
-};
 
 /** Neighboring towns share their region's painting, every other one of them seen from the opposite bank. */
 const TOWNS = new Map(CITIES.map((city) => {
@@ -55,7 +51,7 @@ export const CardFace = memo(function CardFace({ card }: { card: Card }) {
   const paintings = card.type === 'industry' ? card.industries.map((industry) => `ind-${industry}`)
     : [town ? `region-${town.region}` : card.type];
   return (
-    <span className="card-frame" data-frame={frame} style={{ '--enamel': town ? REGION_ENAMEL[town.region] : '#a87722' } as CSSProperties}>
+    <span className="card-frame" data-frame={frame} style={{ '--enamel': town ? REGION_COLORS[town.region] : '#7a5c30' } as CSSProperties}>
       <span className="card-window" data-split={paintings.length > 1}>
         {paintings.map((name) => <Painting key={name} name={name} mirrored={town?.mirrored} />)}
       </span>

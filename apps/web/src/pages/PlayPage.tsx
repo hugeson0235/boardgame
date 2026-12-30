@@ -5,6 +5,7 @@ import { BoardSvg } from '../components/board/BoardSvg';
 import { CardPreview } from '../components/board/CardPreview';
 import { MarketDock } from '../components/board/MarketDock';
 import { RightIndustryDock } from '../components/board/RightIndustryDock';
+import { SteamHoverCard, useHoverCard, type OnHover } from '../components/board/SteamHoverCard';
 import { SteamTopBar } from '../components/board/SteamTopBar';
 import type { CameraHandle } from '../components/board/usePanZoom';
 import { TurnOrderTrack } from '../components/board/TurnOrderTrack';
@@ -52,15 +53,15 @@ function ConnectionNotice() {
   return text && <p role="status" className="hud-glass rounded-lg px-4 py-1.5 text-center text-danger-text" data-testid="connection-notice">{text}</p>;
 }
 
-function BoardArea({ svgRef, cameraRef, networkOverlay }: {
-  svgRef: RefObject<SVGSVGElement | null>; cameraRef: RefObject<CameraHandle | null>; networkOverlay?: ReactNode;
+function BoardArea({ svgRef, cameraRef, networkOverlay, onHover }: {
+  svgRef: RefObject<SVGSVGElement | null>; cameraRef: RefObject<CameraHandle | null>; networkOverlay?: ReactNode; onHover: OnHover;
 }) {
   const { table, marks, onSlot, onLink, onMerchant } = useFlow();
   return (
     <div className="board-stage absolute inset-0">
       <BoardSvg fullBleed svgRef={svgRef} cameraRef={cameraRef} networkOverlay={networkOverlay}
         state={table.state} marks={marks} onSlot={onSlot} onLink={onLink}
-        onMerchant={onMerchant} overlay={<CardPreview table={table} />} />
+        onMerchant={onMerchant} onHover={onHover} overlay={<CardPreview table={table} />} />
     </div>
   );
 }
@@ -80,6 +81,7 @@ export function PlayPage({
   const newMessages = open && tab === 'chat' ? 0 : Math.max(0, unread - seen);
   const tabs: Tab[] = mode === 'sandbox' ? ['log', 'sandbox'] : mode === 'online' || mode === 'spectator' ? ['log', 'chat'] : ['log'];
 
+  const { info, onHover } = useHoverCard();
   const [inspected, setInspected] = useState<string>();
   const matModalOpen = useUiStore((s) => s.matModalOpen);
   const setMatModalOpen = useUiStore((s) => s.setMatModalOpen);
@@ -160,13 +162,13 @@ export function PlayPage({
   return (
     <ActionFlowProvider table={table} editing={editing}>
       <main className="tabletop-world relative h-dvh w-screen overflow-hidden select-none" data-testid="page-play" data-mode={mode} inert={curtained}>
-        <BoardArea svgRef={svgRef} cameraRef={cameraRef}
+        <BoardArea svgRef={svgRef} cameraRef={cameraRef} onHover={onHover}
           networkOverlay={renderNetworkOverlay?.({ state, playerId: table.handOwnerId ?? table.currentId })} />
         {renderAmbient?.({ state, svgRef })}
         <SteamTopBar table={table} drawerOpen={open} onToggleDrawer={() => open ? setOpen(false) : show(tab)}
           onMenu={() => setMenuOpen(true)} newMessages={newMessages} />
-        <TurnOrderTrack state={state} currentId={table.currentId} onInspectPlayer={inspect} />
-        <MarketDock coal={state.coalMarket} iron={state.ironMarket} drawerOpen={open} />
+        <TurnOrderTrack state={state} currentId={table.currentId} onInspectPlayer={inspect} onHover={onHover} />
+        <MarketDock coal={state.coalMarket} iron={state.ironMarket} drawerOpen={open} onHover={onHover} />
         <RightIndustryDock state={state} playerId={defaultPlayer} drawerOpen={open} onOpenMat={inspect} />
         <div className="table-notices pointer-events-none absolute z-24">
           <ConnectionNotice />
@@ -218,6 +220,7 @@ export function PlayPage({
         {renderEffects?.({ state, positionKey, mode, svgRef, suppress: editing || curtained })}
         {renderBanner?.({ state, positionKey, curtained, mode })}
       </main>
+      <SteamHoverCard info={info} />
       {renderGameMenu({ open: menuOpen, onClose: closeMenu, table })}
       <PhysicalMatModal open={matModalOpen} onClose={() => setMatModalOpen(false)} initialPlayerId={inspected ?? defaultPlayer} />
       <ScoreBreakdownModal table={table} />

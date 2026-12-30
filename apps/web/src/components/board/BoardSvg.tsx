@@ -1,4 +1,4 @@
-import { memo, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { memo, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import {
   BUILD_LOCATIONS,
   LINKS,
@@ -13,14 +13,15 @@ import {
   type MerchantBonus,
   type MerchantSpace,
   type MerchantType,
-  type Region,
 } from '@boardgame/game-brass-birmingham';
 import type { LocalizedText } from '@boardgame/platform-core';
 import {
   bilingual, bilingualLocation, industryName, linkName, locationName, roman, tileName, useLocale, useT, type Locale,
 } from '../../i18n';
-import { playerColor } from '../../lib/colors';
-import { BOXES, LINK_SHAPES, MAP_CENTER, MAP_HEIGHT, MAP_WIDTH, MERCHANT_WIDTH, RIBBON, SLOT, TAIL, slotOffset } from './geometry';
+import { FARM_COLOR, REGION_COLORS, playerColor } from '../../lib/colors';
+import {
+  BOXES, LINK_SHAPES, MAP_CENTER, MAP_EXTENT, MAP_HEIGHT, MAP_WIDTH, MERCHANT_PITCH, MERCHANT_SCALE, RIBBON, SLOT, TAIL, slotOffset,
+} from './geometry';
 import { Barrel, Cube } from './icons';
 import { CanalBargeArt, IndustryArt, IndustryCutout, MerchantHandshakeArt, SteamLocoArt } from './IndustryArt';
 import { hoverTarget, hoverText, type OnHover, type SteamHoverInfo } from './SteamHoverCard';
@@ -56,10 +57,8 @@ export interface BoardProps {
   onHover?: OnHover;
 }
 
-export const REGION_COLORS: Record<Region, string> = {
-  teal: '#1c6b66', blue: '#2b5a8f', red: '#9a3327', brown: '#6d4a2b', purple: '#5d3a77',
-};
 const DISPLAY = 'var(--font-display)';
+const NAME_INK = '#efe4cc';
 
 const isLit = (mark: Mark) => mark !== 'edit' && mark !== 'quiet';
 const isGlowing = (mark: Mark) => mark !== 'selected' && isLit(mark);
@@ -67,8 +66,8 @@ const isGlowing = (mark: Mark) => mark !== 'selected' && isLit(mark);
 const shownMark = (mark: Mark | undefined) => (mark === 'quiet' ? undefined : mark);
 /** Emerald for what can be chosen, warm ivory for what has been. The glow is a second, wider stroke that never moves. */
 export const LEGAL = { ring: '#58ff8a', halo: '#3ce86c' };
-const markColor = (mark: Mark) => (mark === 'demolish' ? 'var(--rust)' : mark === 'selected' ? '#ffe49c' : LEGAL.ring);
-const haloColor = (mark: Mark) => (mark === 'demolish' ? 'var(--rust)' : mark === 'selected' ? '#e9a93c' : LEGAL.halo);
+const markColor = (mark: Mark) => (mark === 'demolish' ? 'var(--rust)' : mark === 'selected' ? '#ecd39a' : LEGAL.ring);
+const haloColor = (mark: Mark) => (mark === 'demolish' ? 'var(--rust)' : mark === 'selected' ? '#c99a4c' : LEGAL.halo);
 
 function buttonProps(mark: Mark | undefined, label: string, onActivate: () => void) {
   if (!mark) return {};
@@ -95,26 +94,17 @@ const SHORT_NAMES: Record<string, LocalizedText> = {
   'farm-north': { ko: '북부 양조장', en: 'Farm North' },
   'farm-south': { ko: '남부 양조장', en: 'Farm South' },
 };
-/** Cinzel is wide and Hangul is square; long names shrink to stay inside their ribbon. */
+/** Hangul is square and Latin about half as wide; long names shrink to stay inside their ribbon. */
 const fit = (text: string, width: number, max: number) =>
-  Math.min(max, (width - 12) / [...text].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 0.95 : c === ' ' ? 0.4 : 0.72), 0));
+  Math.min(max, (width - 12) / [...text].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 0.95 : c === ' ' ? 0.28 : 0.53), 0));
 
-/**
- * One centered line. The overview sets it larger, on the same optical center: a third of the size
- * lies above the baseline for capitals, a little more for the taller Hangul.
- */
-function PlaceName({ text, locale, x, middle, width, size, farSize }: {
-  text: string; locale: Locale; x: number; middle: number; width: number; size: number; farSize: number;
+/** One line, centered by eye: a third of its size lies above the middle for capitals, a little more for the taller Hangul. */
+function PlaceName({ text, locale, x, middle, width, size }: {
+  text: string; locale: Locale; x: number; middle: number; width: number; size: number;
 }) {
-  const rise = locale === 'ko' ? 0.37 : 0.35;
   const fontSize = fit(text, width, size);
-  const far = fit(text, width + 4, farSize);
-  return (
-    <text className="place-name" x={x} y={middle + fontSize * rise} fontSize={fontSize} fontWeight="700"
-      style={{ '--far-size': `${far}px`, '--far-shift': `${(far - fontSize) * rise}px` } as CSSProperties}>{text}</text>
-  );
+  return <text className="place-name" textAnchor="middle" fill={NAME_INK} fontFamily="var(--steam-serif)" fontWeight="600" x={x} y={middle + fontSize * (locale === 'ko' ? 0.35 : 0.33)} fontSize={fontSize}>{text}</text>;
 }
-const FAR_BELOW = 0.95;
 
 const placeName = (id: string, locale: Locale) => {
   const short = SHORT_NAMES[id];
@@ -124,26 +114,25 @@ const placeName = (id: string, locale: Locale) => {
 /** Shared by every socket and shield, in each one's own coordinates. */
 const SHIELD = 'M0 3Q0 0 3 0H43Q46 0 46 3V26Q46 50 23 50Q0 50 0 26z';
 const SHIELD_WINDOW = 'M4.5 5.5Q4.5 4.5 5.5 4.5H40.5Q41.5 4.5 41.5 5.5V26Q41.5 45.5 23 45.5Q4.5 45.5 4.5 26z';
-const INSET = 4.5;
-const WINDOW = SLOT - INSET * 2;
+/** Sockets and tiles are drawn on a square of this size, then set down at the size of a slot. */
+const FACE = 58;
+const ON_SLOT = `scale(${SLOT / FACE})`;
 const BoardDefs = () => (
   <defs>
-    <clipPath id="half-first"><path d={`M${INSET} ${INSET}H${SLOT - INSET}L${INSET} ${SLOT - INSET}z`} /></clipPath>
-    <clipPath id="half-second"><path d={`M${SLOT - INSET} ${SLOT - INSET}V${INSET}L${INSET} ${SLOT - INSET}z`} /></clipPath>
     <clipPath id="shield-window"><path d={SHIELD_WINDOW} /></clipPath>
     <linearGradient id="burnished" x2="1" y2="1">
-      <stop offset="0" stopColor="#f3dca0" /><stop offset="0.35" stopColor="#b98c43" /><stop offset="0.65" stopColor="#7a5722" /><stop offset="1" stopColor="#d8b46a" />
+      <stop offset="0" stopColor="#c9ae78" /><stop offset="0.35" stopColor="#8a6c3e" /><stop offset="0.65" stopColor="#5a4325" /><stop offset="1" stopColor="#a48651" />
     </linearGradient>
     <linearGradient id="emblem" x2="0" y2="1">
-      <stop offset="0" stopColor="#f6e2ac" /><stop offset="0.5" stopColor="#d5ab5a" /><stop offset="1" stopColor="#a87b2f" />
+      <stop offset="0" stopColor="#e2cd98" /><stop offset="0.5" stopColor="#b3925a" /><stop offset="1" stopColor="#7d5f33" />
     </linearGradient>
     <linearGradient id="wrought" x2="0" y2="1">
-      <stop offset="0" stopColor="#3d444c" /><stop offset="1" stopColor="#15181c" />
+      <stop offset="0" stopColor="#33363a" /><stop offset="1" stopColor="#131518" />
     </linearGradient>
-    <linearGradient id="umber" x2="0" y2="1"><stop offset="0" stopColor="#d2a45a" /><stop offset="1" stopColor="#6b4519" /></linearGradient>
+    <linearGradient id="umber" x2="0" y2="1"><stop offset="0" stopColor="#8f7145" /><stop offset="1" stopColor="#453019" /></linearGradient>
     <linearGradient id="pewter" x2="0" y2="1"><stop offset="0" stopColor="#7c848b" /><stop offset="1" stopColor="#2f353a" /></linearGradient>
     <linearGradient id="ribbon-sheen" x2="0" y2="1">
-      <stop offset="0" stopColor="#fff" stopOpacity="0.2" /><stop offset="0.45" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.28" />
+      <stop offset="0" stopColor="#fff" stopOpacity="0.13" /><stop offset="0.4" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.3" />
     </linearGradient>
     <linearGradient id="tile-band" x2="0" y2="1">
       <stop offset="0" stopColor="#fff" stopOpacity="0.26" /><stop offset="0.3" stopColor="#fff" stopOpacity="0.05" /><stop offset="1" stopColor="#000" stopOpacity="0.12" />
@@ -157,33 +146,35 @@ const BoardDefs = () => (
     <linearGradient id="token-bevel" x2="0" y2="1">
       <stop offset="0" stopColor="#fff" stopOpacity="0.42" /><stop offset="0.12" stopColor="#fff" stopOpacity="0.1" /><stop offset="0.3" stopColor="#fff" stopOpacity="0" /><stop offset="0.62" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.44" />
     </linearGradient>
-    <radialGradient id="socket-depth" r="0.74">
-      <stop offset="0.5" stopColor="#0b0d10" stopOpacity="0" /><stop offset="1" stopColor="#0b0d10" stopOpacity="0.5" />
+    <linearGradient id="socket-rim" x2="0.6" y2="1">
+      <stop offset="0" stopColor="#77716a" /><stop offset="0.5" stopColor="#3b3937" /><stop offset="1" stopColor="#5d5852" />
+    </linearGradient>
+    <radialGradient id="socket-floor" cy="0.42" r="0.75">
+      <stop offset="0" stopColor="#26282b" /><stop offset="0.62" stopColor="#17191b" /><stop offset="1" stopColor="#0b0c0e" />
     </radialGradient>
   </defs>
 );
 
-const BAND = RIBBON - 4;
-/** A swallowtail ribbon: notched tails behind, folded under a flat band that carries the name. */
+const BAND = RIBBON - 3;
+/** A slender swallowtail ribbon: notched tails behind, folded under a flat band that carries the name. */
 function Ribbon({ id, width, color, locale }: { id: string; width: number; color: string; locale: Locale }) {
+  const outline = `M7 3.5H${-TAIL}l5 ${BAND / 2}-5 ${BAND / 2}H7z`;
   const tail = (
     <>
-      <path d={`M12 4.5H${-TAIL}l7.5 12.7-7.5 12.8H12z`} fill={color} stroke="#0b0d10" strokeWidth="1.2" strokeLinejoin="round" />
-      <path d={`M12 4.5H${-TAIL}l7.5 12.7-7.5 12.8H12z`} fill="#000" opacity="0.3" />
-      <path d={`M9 6.7H${-TAIL + 4}l6.1 10.5-6.1 10.6H9`} fill="none" stroke="#d8b46a" strokeWidth="0.8" opacity="0.85" />
-      <path d={`M0 ${BAND}h10v4z`} fill="#0b0d10" />
+      <path d={outline} fill={color} stroke="#0b0d10" strokeWidth="0.9" strokeLinejoin="round" />
+      <path d={outline} fill="#000" opacity="0.36" />
+      <path d={`M0 ${BAND}h7v3z`} fill="#0b0d10" />
     </>
   );
   return (
-    <g textAnchor="middle" fill="#fdf8ec" fontFamily={DISPLAY}>
-      <path d={`M${-TAIL} 8H${width + TAIL}V33H${-TAIL}z`} fill="#000" opacity="0.28" />
+    <g>
+      <path d={`M${-TAIL + 3} ${BAND - 6}H${width + TAIL - 3}V${BAND + 5.5}H${-TAIL + 3}z`} fill="#000" opacity="0.24" />
       {tail}
       <g transform={`translate(${width} 0) scale(-1 1)`}>{tail}</g>
-      <rect width={width} height={BAND} rx="1" fill={color} stroke="#0b0d10" strokeWidth="1.2" />
-      <rect width={width} height={BAND} rx="1" fill="url(#ribbon-sheen)" />
-      <path d={`M1.5 2h${width - 3}M1.5 ${BAND - 2}h${width - 3}`} stroke="#e3c37e" strokeWidth="0.9" />
-      <PlaceName text={placeName(id, locale)} locale={locale} x={width / 2} middle={BAND / 2} width={width + 4}
-        size={locale === 'ko' ? 18 : 15} farSize={locale === 'ko' ? 21 : 19} />
+      <rect width={width} height={BAND} fill={color} stroke="#0b0d10" strokeWidth="0.9" />
+      <rect width={width} height={BAND} fill="url(#ribbon-sheen)" />
+      <path d={`M1 1.4h${width - 2}M1 ${BAND - 1.4}h${width - 2}`} stroke="#c2a873" strokeOpacity="0.42" strokeWidth="0.6" />
+      <PlaceName text={placeName(id, locale)} locale={locale} x={width / 2} middle={BAND / 2} width={width + 2} size={16} />
     </g>
   );
 }
@@ -203,30 +194,23 @@ export function Pips({ count, x, y, r = 4.6 }: { count: number; x: number; y: nu
   );
 }
 
-/** A space printed on the board: an iron rim, a brass bead, and the industries it takes, sunk below. */
+/** A space printed on the board: a dark well in an iron rim, and the miniatures of what can stand there. */
 function Socket({ industries }: { industries: Industry[] }) {
   const [first, second] = industries;
   return (
-    <>
-      <rect width={SLOT} height={SLOT} rx="4" fill="#0b0d10" />
-      <rect x="1.8" y="1.8" width={SLOT - 3.6} height={SLOT - 3.6} rx="3" fill="#2c3339" stroke="url(#burnished)" strokeWidth="1.7" />
-      <rect x="3.6" y="3.6" width={SLOT - 7.2} height={SLOT - 7.2} rx="2" fill="#232a30" stroke="#0b0d10" strokeWidth="1.2" />
-      {second ? (
-        <>
-          <g clipPath="url(#half-first)"><IndustryArt industry={first!} x={INSET - 2} y={INSET - 2} size={36} opacity={0.94} /></g>
-          <g clipPath="url(#half-second)"><IndustryArt industry={second} x={SLOT - INSET - 34} y={SLOT - INSET - 34} size={36} opacity={0.94} /></g>
-        </>
-      ) : <IndustryArt industry={first!} x={INSET} y={INSET} size={WINDOW} opacity={0.88} />}
-      <rect x={INSET} y={INSET} width={WINDOW} height={WINDOW} fill="url(#socket-depth)" opacity={second ? 0.55 : 1} />
-      {second && (
-        <>
-          <path d={`M${SLOT - INSET} ${INSET}L${INSET} ${SLOT - INSET}`} stroke="#0b0d10" strokeWidth="3.4" />
-          <path d={`M${SLOT - INSET} ${INSET}L${INSET} ${SLOT - INSET}`} stroke="#d8b46a" strokeWidth="1.3" />
-        </>
-      )}
-      <path d={`M${INSET + 0.8} ${SLOT - INSET}V${INSET + 0.8}H${SLOT - INSET}`} fill="none" stroke="#000" strokeOpacity="0.6" strokeWidth="2.4" />
-      <path d={`M${INSET} ${SLOT - INSET}H${SLOT - INSET}V${INSET}`} fill="none" stroke="#fff" strokeOpacity="0.16" strokeWidth="0.9" />
-    </>
+    <g transform={ON_SLOT}>
+      <rect width={FACE} height={FACE} rx="4" fill="#08090a" />
+      <rect x="1.6" y="1.6" width={FACE - 3.2} height={FACE - 3.2} rx="3" fill="url(#socket-floor)" stroke="url(#socket-rim)" strokeWidth="1.8" />
+      <g opacity="0.92">
+        {second ? (
+          <>
+            <IndustryCutout industry={first!} x={3.5} y={3} size={35} />
+            <IndustryCutout industry={second} x={20} y={20} size={35} />
+          </>
+        ) : <IndustryCutout industry={first!} x={7} y={6} size={45} />}
+      </g>
+      <path d={`M4 ${FACE - 5}V4H${FACE - 5}`} fill="none" stroke="#000" strokeOpacity="0.55" strokeWidth="2.2" />
+    </g>
   );
 }
 
@@ -246,7 +230,7 @@ const Hex = ({ x, y, r, children }: { x: number; y: number; r: number; children:
   <g transform={`translate(${x} ${y})`}>
     <path d={hexagon(r)} transform="translate(0.6 1.4)" fill="#000" opacity="0.5" />
     <path d={hexagon(r)} fill="#1c3068" stroke="#0b0d10" strokeWidth="2.6" strokeLinejoin="round" />
-    <path d={hexagon(r)} fill="none" stroke="#e8c578" strokeWidth="1.3" strokeLinejoin="round" />
+    <path d={hexagon(r)} fill="none" stroke="#d2b272" strokeWidth="1.3" strokeLinejoin="round" />
     {children}
   </g>
 );
@@ -269,20 +253,20 @@ function PlacedTile({ tile, color }: { tile: BoardTile; color: string }) {
     </>
   );
   return (
-    <g key={String(tile.flipped)} className={tile.flipped ? 'tile-flip' : 'tile-land'}>
-      <rect x="-1.5" y="6" width={SLOT + 3} height={SLOT} rx="5" fill="#000" opacity="0.46" />
-      <rect y="3" width={SLOT} height={SLOT} rx="4" fill={paint} stroke="#0b0d10" strokeWidth="1.5" />
-      <rect y="3" width={SLOT} height={SLOT} rx="4" fill="#000" opacity="0.58" />
-      <rect y="-0.5" width={SLOT} height={SLOT} rx="4" fill={paint} stroke="#0b0d10" strokeWidth="1.4" />
+    <g transform={ON_SLOT}><g key={String(tile.flipped)} className={tile.flipped ? 'tile-flip' : 'tile-land'}>
+      <rect x="-2" y="6" width={FACE + 4} height={FACE} rx="5" fill="#000" opacity="0.5" />
+      <rect y="3" width={FACE} height={FACE} rx="4" fill={paint} stroke="#0b0d10" strokeWidth="1.5" />
+      <rect y="3" width={FACE} height={FACE} rx="4" fill="#000" opacity="0.58" />
+      <rect y="-0.5" width={FACE} height={FACE} rx="4" fill={paint} stroke="#0b0d10" strokeWidth="1.4" />
       {tile.flipped ? (
         <>
-          <rect y="-0.5" width={SLOT} height={SLOT} rx="4" fill="url(#tile-field)" />
-          <rect x="2.6" y="2.1" width={SLOT - 5.2} height={SLOT - 5.2} rx="2.5" fill="none" stroke="#0b0d10" strokeOpacity="0.5" strokeWidth="2.2" />
-          <rect x="2.6" y="2.1" width={SLOT - 5.2} height={SLOT - 5.2} rx="2.5" fill="none" stroke="#e8c578" strokeWidth="1" />
-          <g fill="none" stroke="#f3d894" strokeWidth="1.1" strokeLinecap="round" opacity="0.9">
-            <path d={CORNER} transform={`matrix(-1 0 0 1 ${SLOT} -0.5)`} />
-            <path d={CORNER} transform={`matrix(1 0 0 -1 0 ${SLOT - 0.5})`} />
-            <path d={CORNER} transform={`matrix(-1 0 0 -1 ${SLOT} ${SLOT - 0.5})`} />
+          <rect y="-0.5" width={FACE} height={FACE} rx="4" fill="url(#tile-field)" />
+          <rect x="2.6" y="2.1" width={FACE - 5.2} height={FACE - 5.2} rx="2.5" fill="none" stroke="#0b0d10" strokeOpacity="0.5" strokeWidth="2.2" />
+          <rect x="2.6" y="2.1" width={FACE - 5.2} height={FACE - 5.2} rx="2.5" fill="none" stroke="#d2b272" strokeWidth="1" />
+          <g fill="none" stroke="#e2c88c" strokeWidth="1.1" strokeLinecap="round" opacity="0.9">
+            <path d={CORNER} transform={`matrix(-1 0 0 1 ${FACE} -0.5)`} />
+            <path d={CORNER} transform={`matrix(1 0 0 -1 0 ${FACE - 0.5})`} />
+            <path d={CORNER} transform={`matrix(-1 0 0 -1 ${FACE} ${FACE - 0.5})`} />
           </g>
           <ellipse cx="31" cy="36" rx="18" ry="6" fill="#000" opacity="0.34" />
           <IndustryCutout industry={tile.industry} x={11.5} y={2.5} size={39} />
@@ -291,34 +275,34 @@ function PlacedTile({ tile, color }: { tile: BoardTile; color: string }) {
             <text y="4.7" fontSize="13.5" fontWeight="700" textAnchor="middle" fill="#fff">{def.vp}</text>
           </Hex>
           {Array.from({ length: def.linkIcons }, (_, i) => (
-            <Hex key={i} x={SLOT - 11.5 - i * 14.5} y={45.5} r={8}>
+            <Hex key={i} x={FACE - 11.5 - i * 14.5} y={45.5} r={8}>
               <path d="M-3.4 0h6.8" stroke="#dfe9ff" strokeWidth="1.7" />
               <circle cx="-3.4" r="2" fill="#dfe9ff" /><circle cx="3.4" r="2" fill="#dfe9ff" />
             </Hex>
           ))}
-          <rect className="tile-shimmer" width={SLOT} height={SLOT} rx="4" fill="#ffd778" pointerEvents="none" />
+          <rect className="tile-shimmer" width={FACE} height={FACE} rx="4" fill="#ffd778" pointerEvents="none" />
         </>
       ) : (
         <>
-          <rect x="3.6" y="3.1" width={SLOT - 7.2} height={SLOT - 7.2} rx="2" fill="#111418" stroke="#0b0d10" strokeWidth="1.4" />
-          <path d={`M4.3 26H${SLOT - 4.3}V${SLOT - 6.1}q0 1.3-1.3 1.3H5.6q-1.3 0-1.3-1.3z`} fill={paint} />
-          <path d={`M4.3 26H${SLOT - 4.3}V${SLOT - 6.1}q0 1.3-1.3 1.3H5.6q-1.3 0-1.3-1.3z`} fill="url(#tile-band)" />
-          <ellipse cx={SLOT / 2} cy="43" rx="19" ry="5.5" fill="#000" opacity="0.3" />
+          <rect x="3.6" y="3.1" width={FACE - 7.2} height={FACE - 7.2} rx="2" fill="#111418" stroke="#0b0d10" strokeWidth="1.4" />
+          <path d={`M4.3 26H${FACE - 4.3}V${FACE - 6.1}q0 1.3-1.3 1.3H5.6q-1.3 0-1.3-1.3z`} fill={paint} />
+          <path d={`M4.3 26H${FACE - 4.3}V${FACE - 6.1}q0 1.3-1.3 1.3H5.6q-1.3 0-1.3-1.3z`} fill="url(#tile-band)" />
+          <ellipse cx={FACE / 2} cy="43" rx="19" ry="5.5" fill="#000" opacity="0.3" />
           <IndustryCutout industry={tile.industry} x={5.5} y={2.5} size={47} />
           {numeral}
           {mineral && Array.from({ length: tile.resources }, (_, i) => {
             const size = tile.resources > 3 ? 12.5 : 14;
             const row = Math.floor(i / perRow);
-            return <TileCube key={i} kind={mineral} size={size} x={(SLOT - perRow * (size + 1.2)) / 2 + 0.6 + (i % perRow) * (size + 1.2)} y={tile.resources > 3 ? 27.5 + row * 13 : 38.5} />;
+            return <TileCube key={i} kind={mineral} size={size} x={(FACE - perRow * (size + 1.2)) / 2 + 0.6 + (i % perRow) * (size + 1.2)} y={tile.resources > 3 ? 27.5 + row * 13 : 38.5} />;
           })}
           {tile.industry === 'brewery' && Array.from({ length: tile.resources }, (_, i) => (
-            <Barrel key={i} size={17} x={(SLOT - tile.resources * 19) / 2 + 1 + i * 19} y={31.5} />
+            <Barrel key={i} size={17} x={(FACE - tile.resources * 19) / 2 + 1 + i * 19} y={31.5} />
           ))}
         </>
       )}
-      <path d={`M1.8 ${SLOT - 7}V5q0-3.7 3.7-3.7H${SLOT - 6}`} fill="none" stroke="#fff" strokeOpacity="0.6" strokeWidth="1.3" strokeLinecap="round" />
-      <path d={`M${SLOT - 1.6} 6V${SLOT - 6}q0 3.7-3.7 3.7H6`} fill="none" stroke="#000" strokeOpacity="0.4" strokeWidth="1.3" strokeLinecap="round" />
-    </g>
+      <path d={`M1.8 ${FACE - 7}V5q0-3.7 3.7-3.7H${FACE - 6}`} fill="none" stroke="#fff" strokeOpacity="0.6" strokeWidth="1.3" strokeLinecap="round" />
+      <path d={`M${FACE - 1.6} 6V${FACE - 6}q0 3.7-3.7 3.7H6`} fill="none" stroke="#000" strokeOpacity="0.4" strokeWidth="1.3" strokeLinecap="round" />
+    </g></g>
   );
 }
 
@@ -347,11 +331,11 @@ function City({ location, board, marks, onSlot, onHover, locale }: LocationProps
   const id = location.id as BuildLocationId;
   const box = BOXES[id];
   const first = slotOffset(id, 0, location.slots.length);
-  const color = 'region' in location ? REGION_COLORS[location.region] : '#4b4a22';
+  const color = 'region' in location ? REGION_COLORS[location.region] : FARM_COLOR;
   return (
     <g transform={`translate(${box.x} ${box.y})`} data-testid={`city-${id}`}>
-      <g transform={`translate(0 ${box.height - RIBBON})`}><Ribbon id={id} width={box.width} color={color} locale={locale} /></g>
-      <rect x={first.x - 3} y="-2" width={box.width - first.x * 2 + 6} height={box.height - RIBBON + 4} rx="5" fill="#000" opacity="0.5" />
+      <g transform={`translate(0 ${box.height - BAND})`}><Ribbon id={id} width={box.width} color={color} locale={locale} /></g>
+      <rect x={first.x - 2.5} y="-1.5" width={box.width - first.x * 2 + 5} height={box.height - RIBBON + 3} rx="4.5" fill="#000" opacity="0.42" />
       {location.slots.map((industries, index) => {
         const slotId = `${id}:${index}`;
         const tile = board.tiles.get(slotId);
@@ -393,12 +377,12 @@ function City({ location, board, marks, onSlot, onHover, locale }: LocationProps
               : <Socket industries={industries} />}
             {mark && isLit(mark) && (
               <g className={isGlowing(mark) ? 'gaslight' : ''} fill="none">
-                <rect x="-4" y="-4" width={SLOT + 8} height={SLOT + 8} rx="8" stroke={haloColor(mark)} strokeOpacity="0.45" strokeWidth="6.5" />
-                <rect x="-1" y="-1" width={SLOT + 2} height={SLOT + 2} rx="5" stroke="#04210f" strokeOpacity="0.7" strokeWidth="5.5" />
+                <rect x="-4" y="-4" width={SLOT + 8} height={SLOT + 8} rx="7" stroke={haloColor(mark)} strokeOpacity="0.4" strokeWidth="6" />
+                <rect x="-1" y="-1" width={SLOT + 2} height={SLOT + 2} rx="4.5" stroke="#04210f" strokeOpacity="0.7" strokeWidth="4.5" />
               </g>
             )}
             {mark && (
-              <rect opacity={isLit(mark) ? undefined : 0} className={`focus-ring ${isGlowing(mark) ? 'gaslight' : ''}`} x="-1" y="-1" width={SLOT + 2} height={SLOT + 2} rx="5" fill="none" stroke={markColor(mark)} strokeWidth="3.5" />
+              <rect opacity={isLit(mark) ? undefined : 0} className={`focus-ring ${isGlowing(mark) ? 'gaslight' : ''}`} x="-1" y="-1" width={SLOT + 2} height={SLOT + 2} rx="4.5" fill="none" stroke={markColor(mark)} strokeWidth="2.6" />
             )}
           </g>
         );
@@ -457,16 +441,19 @@ function BonusIcon({ bonus }: { bonus: MerchantBonus }) {
   }
 }
 
-const PITCH = 64;
 const GOODS = ['cotton', 'manufacturer', 'pottery'] as const;
+
+/** The nameplate of a trading post, in the units it is drawn in. */
+const PLATE = 136;
 
 /** What a merchant buys, painted inside a brass-bound shield. */
 function MerchantShield({ type }: { type: MerchantType | undefined }) {
   if (!type) {
     return (
       <>
-        <path d={SHIELD} fill="#0b0d10" fillOpacity="0.55" stroke="#0b0d10" strokeWidth="3.5" />
-        <path d={SHIELD} fill="none" stroke="var(--brass)" strokeWidth="1.6" strokeDasharray="5 4" />
+        <path d={SHIELD} fill="#131517" stroke="#08090a" strokeWidth="3.2" />
+        <path d={SHIELD} fill="none" stroke="#5f574b" strokeWidth="1.4" />
+        <path d={SHIELD_WINDOW} fill="#0c0d0f" stroke="#000" strokeOpacity="0.6" strokeWidth="1.6" />
       </>
     );
   }
@@ -483,12 +470,12 @@ function MerchantShield({ type }: { type: MerchantType | undefined }) {
               <IndustryArt industry={GOODS[0]} x={3.5} y={4} size={20} />
               <IndustryArt industry={GOODS[1]} x={22.5} y={4} size={20} />
               <IndustryArt industry={GOODS[2]} x={11.5} y={23} size={23} />
-              <path d="M23 4v19.5M4 23.5h38" stroke="#0b0d10" strokeWidth="2.4" /><path d="M23 4v19.5M4 23.5h38" stroke="#d8b46a" strokeWidth="0.9" />
+              <path d="M23 4v19.5M4 23.5h38" stroke="#0b0d10" strokeWidth="2.4" /><path d="M23 4v19.5M4 23.5h38" stroke="#9a7f50" strokeWidth="0.9" />
             </>
           ) : <IndustryArt industry={type} x={2} y={3} size={42} />}
       </g>
       <path d={SHIELD_WINDOW} fill="none" stroke="#0b0d10" strokeWidth="2.4" />
-      <path d={SHIELD_WINDOW} fill="none" stroke="#f0d595" strokeWidth="1" />
+      <path d={SHIELD_WINDOW} fill="none" stroke="#a88c5a" strokeWidth="0.9" />
     </>
   );
 }
@@ -499,12 +486,12 @@ function Merchant({ location, board, marks, onMerchant, onHover, locale }: {
 } & Pick<BoardProps, 'marks' | 'onMerchant' | 'onHover'>) {
   const t = useT();
   const box = BOXES[location.id];
-  const left = (MERCHANT_WIDTH - (location.slotCount - 1) * PITCH - 60) / 2;
-  const center = MERCHANT_WIDTH / 2;
+  const left = (PLATE - (location.slotCount - 1) * MERCHANT_PITCH - 60) / 2;
+  const center = PLATE / 2;
   const bonus = bonusText(location.bonus, t);
   const plate = 'M2 34V12q0-5 5-5h27Q48 7 54 2.5q14-7 28 0Q88 7 102 7h27q5 0 5 5v22z';
   return (
-    <g transform={`translate(${box.x} ${box.y})`} data-testid={`merchant-city-${location.id}`}>
+    <g transform={`translate(${box.x} ${box.y}) scale(${MERCHANT_SCALE})`} data-testid={`merchant-city-${location.id}`}>
       {Array.from({ length: location.slotCount }, (_, i) => {
         const space = board.merchants.get(`${location.id}:${i}`);
         const mark = space && marks.merchants.get(space.id);
@@ -521,7 +508,7 @@ function Merchant({ location, board, marks, onMerchant, onHover, locale }: {
         return (
           <g
             key={i}
-            transform={`translate(${left + i * PITCH} 37)`}
+            transform={`translate(${left + i * MERCHANT_PITCH} 37)`}
             data-testid={`merchant-${location.id}-${i}`}
             data-type={space?.type}
             data-beer={space?.beer}
@@ -543,28 +530,28 @@ function Merchant({ location, board, marks, onMerchant, onHover, locale }: {
       <path d={plate} transform="translate(0 2.5)" fill="#000" opacity="0.5" />
       <path d={plate} fill="url(#wrought)" stroke="#0b0d10" strokeWidth="3.6" />
       <path d={plate} fill="none" stroke="url(#burnished)" strokeWidth="1.8" />
-      <path d="M5.5 31V13q0-2.5 2.5-2.5h27Q50 10.5 56 6q12-6 24 0 6 4.5 21 4.5h27q2.5 0 2.5 2.5v18z" fill="none" stroke="#d8b46a" strokeWidth="0.7" opacity="0.8" />
-      <g textAnchor="middle" fill="#fdf3d8" fontFamily={DISPLAY} fontWeight="700">
-        <PlaceName text={placeName(location.id, locale)} locale={locale} x={center} middle={locale === 'ko' ? 20.6 : 19.4} width={130}
-          size={locale === 'ko' ? 19 : 16} farSize={locale === 'ko' ? 21 : 19} />
+      <path d="M5.5 31V13q0-2.5 2.5-2.5h27Q50 10.5 56 6q12-6 24 0 6 4.5 21 4.5h27q2.5 0 2.5 2.5v18z" fill="none" stroke="#9a7f50" strokeWidth="0.7" opacity="0.8" />
+      <g>
+        <PlaceName text={placeName(location.id, locale)} locale={locale} x={center} middle={locale === 'ko' ? 20.6 : 19.4} width={126}
+          size={19} />
       </g>
       {/* Market access and link points flank the bonus, leaving the nameplate to the name. */}
-      {[-6, 114].map((x) => <rect key={x} x={x} y="88.5" width="28" height="19" rx="4" fill="url(#wrought)" stroke="#d8b46a" strokeWidth="1.2" />)}
-      <path aria-hidden d="M0 95h15m-3.3-3 3.3 3-3.3 3M16 101H1m3.3-3L1 101l3.3 3" fill="none" stroke="#f0d595" strokeWidth="1.6" strokeLinejoin="round" />
+      {[-6, 114].map((x) => <rect key={x} x={x} y="88.5" width="28" height="19" rx="4" fill="url(#wrought)" stroke="#9a7f50" strokeWidth="1.2" />)}
+      <path aria-hidden d="M0 95h15m-3.3-3 3.3 3-3.3 3M16 101H1m3.3-3L1 101l3.3 3" fill="none" stroke="#cbb486" strokeWidth="1.6" strokeLinejoin="round" />
       <Pips count={location.linkIcons} x={128 - (location.linkIcons - 1) * 5.5} y={98} r={4.8} />
       <g transform={`translate(${center} 100)`} role="img" aria-label={`${t('board.bonus')}: ${bonus}`}
         data-testid={`merchant-bonus-${location.id}`} data-bonus={location.bonus.type}
         {...hoverTarget(onHover, () => ({ title: locationName(location.id, locale), subtitle: `${t('board.bonus')}: ${bonus}` }))}>
         <Tooltip onHover={onHover}>{`${t('board.bonus')}: ${bonus}`}</Tooltip>
         <rect x="-19" y="-16.5" width="38" height="33" rx="6" fill="url(#wrought)" stroke="#0b0d10" strokeWidth="3" />
-        <rect x="-19" y="-16.5" width="38" height="33" rx="6" fill="none" stroke="#d8b46a" strokeWidth="1.2" />
+        <rect x="-19" y="-16.5" width="38" height="33" rx="6" fill="none" stroke="#9a7f50" strokeWidth="1.2" />
         <BonusIcon bonus={location.bonus} />
       </g>
     </g>
   );
 }
 
-const CAPSULE = { width: 68, height: 34 };
+const CAPSULE = { width: 62, height: 31 };
 const pill = (inset: number) => ({
   x: -CAPSULE.width / 2 + inset, y: -CAPSULE.height / 2 + inset, width: CAPSULE.width - inset * 2, height: CAPSULE.height - inset * 2, rx: CAPSULE.height / 2 - inset,
 });
@@ -576,15 +563,15 @@ function LinkToken({ era, color }: { era: BrassState['era']; color: string }) {
       <rect {...pill(-1)} transform="translate(1 4)" fill="#000" opacity="0.45" />
       <rect {...pill(0.8)} fill={playerColor(color)} stroke="#0a0c0e" strokeWidth="2" />
       <rect {...pill(1.8)} fill="url(#token-bevel)" />
-      <rect {...pill(7.4)} fill="url(#token-well)" stroke="#0a0c0e" strokeWidth="2.4" />
-      <rect {...pill(6.9)} fill="none" stroke="#e8c578" strokeWidth="0.9" />
-      <Art width={55} height={21} />
+      <rect {...pill(6.4)} fill="url(#token-well)" stroke="#0a0c0e" strokeWidth="2.2" />
+      <rect {...pill(5.9)} fill="none" stroke="#d2b272" strokeWidth="0.9" />
+      <Art width={51} height={19.5} />
     </>
   );
 }
 
 /** The two rails of a track: its center line, moved aside to either hand. */
-const GAUGE = 2.7;
+const GAUGE = 2.3;
 function railsOf(center: string): string {
   return center.split('M').filter(Boolean).flatMap((run) => {
     const points = run.split('L').map((p) => p.split(' ').map(Number) as [number, number]);
@@ -604,28 +591,26 @@ const ROUTES = LINK_SHAPES.map((shape) => {
  * Routes are drawn live, for they change with the era and the draft. Dashes are what they cost, so each
  * pattern is as coarse as it can be.
  */
-/** A cut between dressed stone quays, with the light lying along the middle of the water. */
+/** A dark cut between weathered stone banks, with a thread of light along the water. */
 const Canal = ({ lines }: { lines: string }) => (
   <>
-    <path d={lines} stroke="#0b0e11" strokeOpacity="0.62" strokeWidth="18" />
-    <path d={lines} stroke="#3e3a34" strokeWidth="15.5" />
-    <path d={lines} stroke="#8b826e" strokeWidth="13.5" />
-    <path d={lines} stroke="#4d483f" strokeWidth="13.5" strokeDasharray="1.1 7.4" />
-    <path d={lines} stroke="#12202b" strokeWidth="9.6" />
-    <path d={lines} stroke="#32617e" strokeWidth="7.6" />
-    <path d={lines} stroke="#b9dcec" strokeWidth="1.3" strokeDasharray="15 9" />
+    <path d={lines} stroke="#07090b" strokeOpacity="0.5" strokeWidth="15" />
+    <path d={lines} stroke="var(--canal-edge)" strokeWidth="12.6" />
+    <path d={lines} stroke="var(--canal-bank)" strokeWidth="10.8" />
+    <path d={lines} stroke="#0c1216" strokeWidth="7.4" />
+    <path d={lines} stroke="var(--canal-water)" strokeWidth="6" />
+    <path d={lines} stroke="var(--canal-sheen)" strokeOpacity="0.4" strokeWidth="0.9" />
   </>
 );
-/** Twin steel rails on timber sleepers in a bed of gravel. */
+/** Muted steel on smoked ballast. */
 const Railway = ({ lines, rails }: { lines: string; rails: string }) => (
   <>
-    <path d={lines} stroke="#0b0e11" strokeOpacity="0.62" strokeWidth="17" />
-    <path d={lines} stroke="#4c4740" strokeWidth="14.5" />
-    <path d={lines} stroke="#6b6458" strokeWidth="12.5" />
-    <path d={lines} stroke="#35230f" strokeWidth="11.4" strokeDasharray="3.2 4.3" />
-    <path d={lines} stroke="#86623e" strokeWidth="10.2" strokeDasharray="1.9 5.6" strokeDashoffset="-0.6" />
-    <path d={rails} stroke="#0b0e11" strokeWidth="2.6" />
-    <path d={rails} stroke="#c9d1d8" strokeWidth="1.2" />
+    <path d={lines} stroke="#07090b" strokeOpacity="0.5" strokeWidth="14.5" />
+    <path d={lines} stroke="var(--rail-edge)" strokeWidth="12" />
+    <path d={lines} stroke="var(--rail-bed)" strokeWidth="10" />
+    <path d={lines} stroke="var(--rail-tie)" strokeWidth="8.4" strokeDasharray="1.8 3.4" />
+    <path d={rails} stroke="#0b0d0f" strokeWidth="2" />
+    <path d={rails} stroke="var(--rail-steel)" strokeWidth="0.9" />
   </>
 );
 
@@ -663,10 +648,10 @@ function Links({ era, board, marks, onLink, onHover, locale }: Pick<BoardProps, 
             {...hoverTarget(onHover, describe)}
           >
             <Tooltip onHover={onHover}>{label}</Tooltip>
-            <g opacity={usable || placed ? 1 : 0.42}>
+            <g opacity={usable || placed ? 1 : 0.5}>
               {rail ? <Railway lines={lines} rails={rails} /> : <Canal lines={lines} />}
             </g>
-            {mark && isLit(mark) && <path className={isGlowing(mark) ? 'gaslight' : ''} d={lines} stroke={haloColor(mark)} strokeOpacity={mark === 'selected' ? 0.9 : 0.55} strokeWidth={mark === 'selected' ? 7 : 3.5} strokeLinecap="round" />}
+            {mark && isLit(mark) && <path className={isGlowing(mark) ? 'gaslight' : ''} d={lines} stroke={haloColor(mark)} strokeOpacity={mark === 'selected' ? 0.9 : 0.55} strokeWidth={mark === 'selected' ? 6 : 3} strokeLinecap="round" />}
             {owner && (
               <g transform={`translate(${shape.mid.x} ${shape.mid.y}) rotate(${shape.angle})`}>
                 <g className="token"><LinkToken era={era} color={owner.color} /></g>
@@ -677,12 +662,12 @@ function Links({ era, board, marks, onLink, onHover, locale }: Pick<BoardProps, 
               <g transform={`translate(${shape.mid.x} ${shape.mid.y}) rotate(${shape.angle})`} className={isLit(mark) ? undefined : 'quiet-capsule'}>
                 {isLit(mark) && (
                   <g className={isGlowing(mark) ? 'gaslight' : ''}>
-                    <rect {...pill(-3)} stroke={haloColor(mark)} strokeOpacity="0.45" strokeWidth="6.5" />
-                    <rect {...pill(0)} stroke="#04210f" strokeOpacity="0.7" strokeWidth="5.5" />
+                    <rect {...pill(-3)} stroke={haloColor(mark)} strokeOpacity="0.4" strokeWidth="6" />
+                    <rect {...pill(0)} stroke="#04210f" strokeOpacity="0.7" strokeWidth="4.5" />
                   </g>
                 )}
                 <rect className="focus-ring" {...pill(0)}
-                  fill={mark === 'selected' ? '#e9a93c' : LEGAL.halo} fillOpacity={mark === 'selected' ? 0.6 : 0.16} stroke={markColor(mark)} strokeWidth="3.5" />
+                  fill={mark === 'selected' ? '#c99a4c' : LEGAL.halo} fillOpacity={mark === 'selected' ? 0.6 : 0.16} stroke={markColor(mark)} strokeWidth="2.8" />
               </g>
             )}
             {mark && <path d={lines} stroke="transparent" strokeWidth="30" pointerEvents="stroke" />}
@@ -733,14 +718,14 @@ function useBoardFrame(fullBleed: boolean, svg: RefObject<SVGSVGElement | null>)
     const area = safeArea.current!;
     const measure = () => {
       const { clientWidth: w, clientHeight: h } = board;
-      const fit = Math.min(area.clientWidth / MAP_WIDTH, area.clientHeight / MAP_HEIGHT);
+      const fit = Math.min(area.clientWidth / MAP_EXTENT.width, area.clientHeight / MAP_EXTENT.height);
       if (!w || !h || !fit) return;
       const scale = fullBleed ? Math.max(w / MAP_WIDTH, h / MAP_HEIGHT) * 0.96 : fit;
       setFrame({
         width: w / scale, height: h / scale, scale,
         overview: {
-          x: MAP_WIDTH / 2 + ((w - area.clientWidth) / 2 - area.offsetLeft) / fit,
-          y: MAP_HEIGHT / 2 + ((h - area.clientHeight) / 2 - area.offsetTop) / fit,
+          x: MAP_EXTENT.x + MAP_EXTENT.width / 2 + ((w - area.clientWidth) / 2 - area.offsetLeft) / fit,
+          y: MAP_EXTENT.y + MAP_EXTENT.height / 2 + ((h - area.clientHeight) / 2 - area.offsetTop) / fit,
           k: fit / scale,
         },
       });
@@ -768,7 +753,6 @@ export function BoardSvg({
   useImperativeHandle(cameraRef, () => camera);
   const width = frame.width / view.k;
   const height = frame.height / view.k;
-  const far = isOverview && frame.scale * view.k < FAR_BELOW;
   return (
     <div className="relative h-full min-h-0 w-full overflow-hidden">
       <div ref={safeArea} aria-hidden className="board-safe pointer-events-none absolute inset-0" />
@@ -777,7 +761,7 @@ export function BoardSvg({
         <svg
           ref={svg}
           viewBox={`${view.x - width / 2} ${view.y - height / 2} ${width} ${height}`}
-          className={`board-svg block h-full w-full touch-none select-none ${far ? 'board-far' : ''}`}
+          className="board-svg block h-full w-full touch-none select-none"
           role="group"
           tabIndex={0}
           aria-label={t('board.label')}

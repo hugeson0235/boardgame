@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   cards, draftAction, horizontalOverflow, openGameMenu, openHub, openLocalModal, openOnlineModal, openSandboxModal,
-  closeDrawer, expectPainted, expectSilentBoard, inMenu, litPlaces, openDrawerTab, saveAuditShot, startHotseat, useMenu,
+  closeDrawer, expectPainted, expectSilentBoard, inMenu, litPlaces, openDrawerTab, revealInMenu, saveAuditShot, startHotseat, useMenu,
 } from './table.js';
 
 const DESKTOP = [{ width: 1440, height: 900 }, { width: 1280, height: 720 }];
@@ -28,6 +28,8 @@ async function centerOf(page: Page, testId: string) {
 /** Holds a card over a point without letting go. */
 async function dragCard(page: Page, testId: string, to: { x: number; y: number }) {
   const from = await centerOf(page, testId);
+  // Only the top of a tucked card is on the screen, so it is taken by its name.
+  from.y = Math.min(from.y, page.viewportSize()!.height - 24);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(from.x, from.y - 40, { steps: 4 });
@@ -52,7 +54,7 @@ function coveredPlaces(page: Page, panels: string[]) {
   }, panels);
 }
 const HUD = [
-  '.steam-crest', '.steam-tabs', '[data-testid^="turn-player-"]', '.steam-market-tower',
+  '.steam-cog', '.steam-ribbon', '.steam-swag', '.steam-counters', '.steam-tabs', '[data-testid^="turn-player-"]', '.steam-market-tower',
   '.steam-rail', '.steam-arc', '.fan-card',
 ];
 
@@ -244,7 +246,8 @@ test('the camera slides one finished picture and redraws it only when it stops',
     const svg = document.querySelector<SVGSVGElement>('[data-testid="svg-board"]')!;
     const slot = svg.querySelector<SVGGElement>('[data-testid="slot-walsall-0"] rect')!;
     const box = slot.getBoundingClientRect();
-    const point = new DOMPoint(610, 616).matrixTransform(svg.getScreenCTM()!);
+    // The middle of Walsall in map units, as in BOXES.walsall.
+    const point = new DOMPoint(817, 825).matrixTransform(svg.getScreenCTM()!);
     return { x: box.x, y: box.y, width: box.width, mapX: point.x, mapY: point.y, viewBox: svg.getAttribute('viewBox'), transform: svg.style.transform };
   });
   const settled = () => expect.poll(async () => (await place()).transform).toBe('');
@@ -505,8 +508,15 @@ for (const locale of ['ko', 'en']) test(`the map opens whole, pans freely and st
   await draftAction(page, 'loan');
   await page.getByTestId('action-confirm').click();
   await expect(page.getByTestId('money-p1')).toHaveText('47');
-  await expect(page.getByTestId('cinematic-banner')).toBeVisible();
   await expect(arch).toHaveCount(0);
+  // The ledger shows what the loan costs, and only then is the next turn announced.
+  const ledger = page.getByTestId('loan-ledger-overlay');
+  const banner = page.getByTestId('cinematic-banner');
+  await expect(ledger).toBeVisible();
+  await expect(ledger).toHaveAttribute('data-to-level', '-3');
+  await expect(banner).toHaveCount(0);
+  await expect(banner).toBeVisible();
+  await expect(ledger).toHaveCount(0);
   // The banner is decoration: it leaves by itself.
   await expect(page.getByTestId('cinematic-banner')).toHaveCount(0);
 });
@@ -592,6 +602,112 @@ test('a card dragged from the hand builds, borrows or returns without moving the
   });
 });
 
+test('the plaque of whoever is to act stays on the edge of the table and reaches further in', async ({ page }) => {
+  await startHotseat(page);
+  const box = async (id: string) => (await page.getByTestId(id).boundingBox())!;
+  const mat = page.getByTestId('physical-mat-modal');
+  for (const size of DESKTOP) {
+    await page.setViewportSize(size);
+    const [active, other] = [await box('turn-player-p1'), await box('turn-player-p2')];
+    await expect(page.getByTestId('turn-player-p1')).toHaveAttribute('aria-current', 'true');
+    for (const plaque of [active, other]) expect(Math.abs(plaque.x)).toBeLessThanOrEqual(1);
+    expect(active.width).toBeGreaterThan(other.width + 8);
+    for (const plaque of await page.locator('.steam-plaque-body').all()) await expect(plaque).toHaveCSS('border-left-width', '0px');
+
+    // The tucked hand and the raised one both stand between the towers and the arch.
+    for (const raised of [false, true]) {
+      if (raised) await page.getByTestId('action-pass').click();
+      const tower = await box('iron-market');
+      const arc = await box('action-arc');
+      const hand = await cards(page).evaluateAll((all) => all.map((card) => card.getBoundingClientRect()).map(({ left, right }) => ({ left, right })));
+      expect(Math.min(...hand.map(({ left }) => left))).toBeGreaterThanOrEqual(tower.x + tower.width);
+      expect(Math.max(...hand.map(({ right }) => right))).toBeLessThanOrEqual(arc.x);
+    }
+    await page.getByTestId('action-reset').click();
+  }
+  await page.setViewportSize(DESKTOP[0]!);
+  await page.getByTestId('turn-player-p1').click();
+  await expect(mat).toBeVisible();
+  const [open, closed] = [await box('fullmat-tab-p1'), await box('fullmat-tab-p2')];
+  for (const seat of [open, closed]) expect(Math.abs(seat.x)).toBeLessThanOrEqual(1);
+  expect(open.width).toBeGreaterThan(closed.width + 8);
+});
+
+test('a resting pointer brings up the hover card, and anything else puts it away', async ({ page }) => {
+  const card = page.getByTestId('steam-hover-card');
+  for (const locale of ['ko', 'en'] as const) {
+    if (locale === 'en') {
+      await page.getByTestId('btn-game-menu').click();
+      await page.getByTestId('btn-leave-table').click();
+      await page.getByTestId('nav-lang-toggle').click();
+    }
+    await startHotseat(page);
+    const foreign = locale === 'ko' ? /[A-Za-z]/ : /[가-힣]/;
+    await page.mouse.move(700, 60);
+    for (const id of ['coal-market', 'iron-market', 'slot-birmingham-0', 'merchant-bonus-oxford', 'turn-player-p2']) {
+      await page.getByTestId(id).hover();
+      await expect(card, id).toBeVisible();
+      expect((await card.innerText()).replace(/Ada|James/gi, ''), id).not.toMatch(foreign);
+      const box = (await card.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(DESKTOP[0]!.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(DESKTOP[0]!.height);
+      await page.mouse.move(700, 60);
+      await expect(card).toHaveCount(0, { timeout: 500 });
+    }
+    // Zooming, and pressing to pan, put it away at once. Nothing comes back until the pointer moves again.
+    const town = await centerOf(page, 'slot-birmingham-0');
+    const dismissals = [() => page.mouse.wheel(0, -100), () => page.keyboard.press('0'), () => page.mouse.down()];
+    for (const dismiss of dismissals) {
+      await page.mouse.move(town.x + 60, town.y + 60);
+      await page.mouse.move(town.x, town.y, { steps: 3 });
+      await expect(card).toBeVisible();
+      await dismiss();
+      await expect(card).toHaveCount(0, { timeout: 200 });
+      await page.waitForTimeout(500);
+      await expect(card).toHaveCount(0);
+      if (dismiss === dismissals[0]) await page.keyboard.press('0');
+      await expect(page.getByTestId('svg-board')).toHaveAttribute('data-overview', 'true');
+    }
+    await page.mouse.move(700, 60);
+    await page.mouse.up();
+  }
+});
+
+test('a city with four industries lays its cards out two by two around it', async ({ page }) => {
+  await startHotseat(page);
+  for (const size of DESKTOP) {
+    await page.setViewportSize(size);
+    await page.getByTestId('slot-derby-0').click();
+    const picker = page.getByTestId('action-wizard');
+    await expect(picker).toHaveAttribute('data-view', 'picker');
+    const offers = picker.getByTestId(/^build-card-/);
+    await expect(offers).toHaveCount(4);
+    const boxes = await offers.evaluateAll((all) => all.map((offer) => {
+      const { x, y, right, bottom } = offer.getBoundingClientRect();
+      return { side: offer.getAttribute('data-side'), x, y, right, bottom };
+    }));
+    const [left, right] = ['left', 'right'].map((side) => boxes.filter((box) => box.side === side));
+    expect(left).toHaveLength(2);
+    expect(right).toHaveLength(2);
+    for (const row of [0, 1]) expect(Math.abs(left![row]!.y - right![row]!.y)).toBeLessThanOrEqual(1);
+    const city = (await picker.locator('.steam-picker-city').boundingBox())!;
+    for (const box of left!) expect(box.right).toBeLessThanOrEqual(city.x);
+    for (const box of right!) expect(box.x).toBeGreaterThanOrEqual(city.x + city.width);
+    for (const box of boxes) {
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.bottom).toBeLessThanOrEqual(size.height);
+    }
+    if (size === DESKTOP[0]) await saveAuditShot(page, '03j-build-two-by-two-ko');
+    await page.keyboard.press('Escape');
+    await expect(picker).toHaveCount(0);
+  }
+  await page.getByTestId('slot-derby-0').click();
+  await page.getByTestId('build-industry-brewery').click();
+  await expect(page.getByTestId('slot-derby-0')).toHaveAttribute('data-tile', 'brewery-1');
+});
+
 test('a barrel opens its owner\'s mat and Escape opens a working game menu', async ({ page }) => {
   await startHotseat(page);
   const mat = page.getByTestId('physical-mat-modal');
@@ -622,6 +738,7 @@ test('a barrel opens its owner\'s mat and Escape opens a working game menu', asy
       getComputedStyle(part).overflowY === 'visible' ? 0 : part.scrollHeight - part.clientHeight))), `Scrolling at ${size.width}x${size.height}`).toBeLessThanOrEqual(1);
   }
 
+  await revealInMenu(menu, 'menu-ambient-toggle');
   for (const id of ['menu-music-toggle', 'nav-sound-toggle', 'menu-ambient-toggle', 'menu-camera-toggle', 'btn-toggle-curtain']) {
     const toggle = page.getByTestId(id);
     const before = await toggle.getAttribute('aria-checked');

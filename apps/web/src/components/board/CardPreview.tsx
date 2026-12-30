@@ -23,7 +23,7 @@ export function CardPreview({ table }: { table: Table }) {
   return (
     <g pointerEvents="none" aria-hidden className="card-preview" data-testid="hover-preview" data-slots={slots.size}>
       {city && (
-        <rect x={city.x - 5} y={city.y - 5} width={city.width + 10} height={city.height + 10} rx="10" fill="none" stroke="#ffe49c" strokeWidth="3" />
+        <rect x={city.x - 5} y={city.y - 5} width={city.width + 10} height={city.height + 10} rx="7" fill="none" stroke="#ecd39a" strokeWidth="2.2" />
       )}
       {[...slots.values()].map(({ locationId, slotIndex }) => {
         const box = BOXES[locationId];
@@ -32,8 +32,8 @@ export function CardPreview({ table }: { table: Table }) {
         const under = dropSlotId === `${locationId}:${slotIndex}`;
         return (
           <g key={`${locationId}:${slotIndex}`} transform={`translate(${box.x + at.x} ${box.y + at.y})`} className={dragging ? undefined : 'lantern'}>
-            <rect x="-5" y="-5" width={SLOT + 10} height={SLOT + 10} rx="9" fill="none" stroke={LEGAL.halo} strokeWidth="8" opacity="0.42" />
-            <rect x="-2" y="-2" width={SLOT + 4} height={SLOT + 4} rx="6" fill={LEGAL.halo} fillOpacity={under ? 0.34 : 0.1} stroke={LEGAL.ring} strokeWidth="3.5" />
+            <rect x="-5" y="-5" width={SLOT + 10} height={SLOT + 10} rx="9" fill="none" stroke={LEGAL.halo} strokeWidth="7" opacity="0.38" />
+            <rect x="-2" y="-2" width={SLOT + 4} height={SLOT + 4} rx="6" fill={LEGAL.halo} fillOpacity={under ? 0.34 : 0.1} stroke={LEGAL.ring} strokeWidth="2.6" />
             {under && (
               <g className="drop-ring" fill="none">
                 <rect x="-11" y="-11" width={SLOT + 22} height={SLOT + 22} rx="14" stroke={LEGAL.halo} strokeWidth="9" opacity="0.5" />

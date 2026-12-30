@@ -6,12 +6,12 @@
 /* ---------- Title screen ---------- */
 
 .title-screen {
-  --rule: #c59b52;
+  --rule: #86693c;
   --title-ink: #f0eadc;
   --title-muted: #cbc1aa;
-  --name-top: #fbebc0;
-  --name-mid: #dcb465;
-  --name-low: #a87b2f;
+  --name-top: #ecdcb4;
+  --name-mid: #c2a369;
+  --name-low: #86693c;
   --name-shadow: rgb(0 0 0 / 0.85);
   position: relative;
   isolation: isolate;
@@ -72,8 +72,8 @@
 /* Towns along the rivers, lit from their furnaces. They are painted on the map, so they drift with it. */
 .title-lights {
   background:
-    radial-gradient(circle at 62.5% 35%, rgb(255 222 140 / 0.95), rgb(255 146 40 / 0.34) 0.7%, transparent 5%),
-    radial-gradient(circle at 79% 25%, rgb(255 222 140 / 0.91), rgb(255 146 40 / 0.34) 0.6%, transparent 4.5%),
+    radial-gradient(circle at 62.5% 35%, rgb(255 214 140 / 0.6), rgb(255 146 40 / 0.34) 0.7%, transparent 5%),
+    radial-gradient(circle at 79% 25%, rgb(255 214 140 / 0.6), rgb(255 146 40 / 0.34) 0.6%, transparent 4.5%),
     radial-gradient(circle at 64% 43.5%, rgb(255 212 124 / 0.78), rgb(255 146 40 / 0.27) 0.5%, transparent 3.5%),
     radial-gradient(circle at 84.5% 38%, rgb(255 212 124 / 0.78), rgb(255 146 40 / 0.27) 0.5%, transparent 3.5%),
     radial-gradient(circle at 68% 27%, rgb(255 212 124 / 0.72), rgb(255 146 40 / 0.24) 0.4%, transparent 3%),
@@ -86,49 +86,26 @@
 }
 @keyframes title-lights {
   from {
-    opacity: 0.6;
+    opacity: 0.3;
   }
   to {
-    opacity: 1;
+    opacity: 0.5;
   }
 }
 .title-scrim {
   background:
-    radial-gradient(ellipse 62% 58% at 50% 44%, rgb(9 9 11 / 0.8), rgb(9 9 11 / 0.52) 55%, transparent),
-    radial-gradient(ellipse at 50% 46%, transparent 34%, rgb(5 5 7 / 0.88) 100%);
+    radial-gradient(ellipse 58% 62% at 50% 48%, rgb(8 8 9 / 0.72), rgb(8 8 9 / 0.42) 58%, transparent),
+    radial-gradient(ellipse at 50% 48%, transparent 30%, rgb(4 4 5 / 0.62) 72%, rgb(3 3 4 / 0.94) 100%);
 }
 :root[data-theme='day'] .title-scrim {
   background:
     radial-gradient(ellipse 62% 58% at 50% 44%, rgb(243 232 208 / 0.93), rgb(243 232 208 / 0.68) 55%, transparent),
     radial-gradient(ellipse at 50% 46%, transparent 42%, rgb(96 66 26 / 0.55) 100%);
 }
-/* The street in the lower half, fading into the map at the horizon. */
-.title-cobbles {
-  --lit: #a89c86;
-  --face: #4a443d;
-  --foot: #0c0b0c;
-  position: absolute;
-  inset: 48% 0 0;
-  width: 100%;
-  height: 52%;
-  background: #08080a;
-  mask-image: linear-gradient(transparent, #000 55%);
-  opacity: 0.9;
-}
-:root[data-theme='day'] .title-cobbles {
-  --lit: #fdf5e1;
-  --face: #cdb88f;
-  --foot: #8d7448;
-  background: #6f5a36;
-  opacity: 0.6;
-}
-.cobble-lit { stop-color: var(--lit); }
-.cobble-face { stop-color: var(--face); }
-.cobble-foot { stop-color: var(--foot); }
-/* Mist rising off the stones. Wider than the window, so its drift never shows an edge. */
+/* Mist over the valleys. Wider than the window, so its drift never shows an edge. */
 .title-mist {
   position: absolute;
-  inset: 40% -30% -12%;
+  inset: 30% -30% -12%;
   background:
     radial-gradient(ellipse 32% 26% at 22% 46%, rgb(196 190 176 / 0.2), transparent),
     radial-gradient(ellipse 38% 22% at 55% 34%, rgb(196 190 176 / 0.16), transparent),
@@ -149,7 +126,8 @@
 .title-frame {
   position: absolute;
   inset: 0.75rem;
-  border: 2px solid var(--rule);
+  border: 1px solid var(--rule);
+  opacity: 0.75;
   color: var(--rule);
   pointer-events: none;
 }
@@ -210,7 +188,7 @@
   margin: 0 auto clamp(0.125rem, 1vh, 0.625rem);
   filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.55));
 }
-/* Cut brass: a lit upper edge, a dark lower one, and the halo that keeps it off the street. */
+/* Cut brass: a lit upper edge, a dark lower one, and the halo that keeps it off the map. */
 .title-name {
   --track: 0.2em;
   font-family: var(--font-display);
@@ -294,12 +272,10 @@
   width: 100%;
   height: 3.25rem;
   padding: 0 1.25rem;
-  border: 1px solid #2c1c08;
+  border: 1px solid #5a4527;
   border-radius: 1.625rem;
-  background:
-    radial-gradient(ellipse at 50% 0, #fffdf6, transparent 70%),
-    linear-gradient(#fbf1dc, #f0dfbd 52%, #d3b886);
-  box-shadow: inset 0 0 0 2px #8a642c80, inset 0 -3px 6px #7a551f40, 0 0 0 2px #17110b, 0 0 0 3.5px #c69a54, 0 6px 14px rgb(0 0 0 / 0.6);
+  background: linear-gradient(#efe6d1, #e4d6b8 58%, #d3c19b);
+  box-shadow: inset 0 1px 0 #fffaf0b3, inset 0 -1px 0 #7a5f3866, 0 0 0 1.5px #1a1511, 0 0 0 2.5px #86693c, 0 10px 26px rgb(0 0 0 / 0.42);
   color: #2c1d0d;
   text-align: left;
   transition:
@@ -308,7 +284,7 @@
 }
 .title-pill:is(:hover, :focus-visible) {
   transform: translateY(-2px);
-  box-shadow: inset 0 0 0 2px #8a642c80, inset 0 -3px 6px #7a551f40, 0 0 0 2px #17110b, 0 0 0 3.5px #ffdf9a, 0 6px 26px rgb(255 190 84 / 0.5);
+  box-shadow: inset 0 1px 0 #fffaf0b3, inset 0 -1px 0 #7a5f3866, 0 0 0 1.5px #1a1511, 0 0 0 2.5px #cfae70, 0 12px 32px rgb(196 140 66 / 0.32);
 }
 .title-pill:active {
   transform: translateY(1px);
@@ -328,9 +304,10 @@
 }
 .title-pill-label {
   font-family: var(--font-display);
-  font-size: 1.125rem;
-  font-weight: 700;
+  font-size: 1.0625rem;
+  font-weight: 600;
   line-height: 1.25;
+  letter-spacing: 0.04em;
 }
 .title-pill-label:lang(en) {
   font-size: 1rem;
@@ -455,7 +432,7 @@ dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) > div > header h2 {
   width: 100%;
   min-height: 2.5rem;
   padding: 0.25rem 0.375rem;
-  border-bottom: 1px solid #8a643055;
+  border-bottom: 1px solid #6f563255;
   text-align: left;
 }
 button.menu-row:enabled:hover {
@@ -499,7 +476,7 @@ button.menu-row:disabled {
 /* What the Steam client has no menu entry for stays folded away under one line. */
 .menu-tools {
   margin-top: 1rem;
-  border-block: 1px solid #8a643055;
+  border-block: 1px solid #6f563255;
 }
 .menu-tools > summary {
   display: flex;
@@ -525,7 +502,7 @@ button.menu-row:disabled {
   transform: rotate(90deg);
 }
 .menu-tools > .menu-grid {
-  border-top: 1px solid #8a643055;
+  border-top: 1px solid #6f563255;
 }
 .steam-pill.menu-score {
   margin-top: 1.25rem;

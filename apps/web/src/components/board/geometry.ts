@@ -2,33 +2,31 @@ import {
   CITIES, FARMS, LINKS, MERCHANT_LOCATIONS, type LinkId, type LocationId,
 } from '@boardgame/game-brass-birmingham';
 
-export const BOARD_WIDTH = 1280;
-export const BOARD_HEIGHT = 960;
-/** Playable area in the original coordinate system, excluding the market column. */
-export const MAP_WIDTH = 1076;
-export const MAP_HEIGHT = 960;
-export const MAP_CENTER = { x: 540, y: 495 };
-export const WORLD_PAD_X = 620;
-export const WORLD_PAD_Y = 460;
+/** The county in its own units. Towns stand well apart on it, with open country between them. */
+export const MAP_WIDTH = 1440;
+export const MAP_HEIGHT = 1280;
+export const MAP_CENTER = { x: 720, y: 646 };
+export const WORLD_PAD_X = 830;
+export const WORLD_PAD_Y = 616;
 
-export const SLOT = 58;
+export const SLOT = 49;
 /** Neighboring sockets share one iron rim. */
 const GAP = 2;
-export const RIBBON = 30;
+export const RIBBON = 21;
 /** How far a ribbon's folded tails reach past its band. */
-export const TAIL = 13;
+export const TAIL = 9;
 
 /** Centers of each city's sockets and ribbon together, following the relative positions on the printed board. */
 const CENTERS: Record<LocationId, [number, number]> = {
-  warrington: [186, 74], leek: [586, 66], belper: [800, 66],
-  'stoke-on-trent': [392, 160], nottingham: [994, 112],
-  derby: [812, 250], uttoxeter: [614, 226], stone: [240, 270],
-  stafford: [414, 368], 'burton-on-trent': [732, 384],
-  shrewsbury: [84, 452], 'farm-north': [322, 484], cannock: [558, 486], tamworth: [888, 500],
-  coalbrookdale: [176, 596], wolverhampton: [396, 594], walsall: [610, 616], nuneaton: [986, 624],
-  dudley: [462, 716], birmingham: [780, 702], coventry: [972, 764],
-  kidderminster: [268, 738], 'farm-south': [96, 818], worcester: [268, 884],
-  redditch: [656, 846], gloucester: [482, 890], oxford: [860, 886],
+  warrington: [250, 98], leek: [785, 88], belper: [1072, 88],
+  'stoke-on-trent': [525, 212], nottingham: [1332, 150],
+  derby: [1090, 335], uttoxeter: [823, 303], stone: [322, 362],
+  stafford: [555, 493], 'burton-on-trent': [981, 515],
+  shrewsbury: [113, 606], 'farm-north': [431, 640], cannock: [748, 651], tamworth: [1190, 670],
+  coalbrookdale: [238, 799], wolverhampton: [531, 796], walsall: [817, 825], nuneaton: [1321, 836],
+  dudley: [619, 959], birmingham: [1045, 941], coventry: [1302, 1024],
+  kidderminster: [359, 989], 'farm-south': [129, 1084], worcester: [359, 1185],
+  redditch: [879, 1126], gloucester: [646, 1193], oxford: [1152, 1187],
 };
 
 export interface Box {
@@ -45,8 +43,12 @@ export interface Point {
 }
 
 /** Width of the ribbon band where the sockets alone would be too narrow for the name. */
-const BANDS: Partial<Record<LocationId, number>> = { 'burton-on-trent': 132, wolverhampton: 128, kidderminster: 126 };
-export const MERCHANT_WIDTH = 136;
+const BANDS: Partial<Record<LocationId, number>> = { 'burton-on-trent': 132, wolverhampton: 124, kidderminster: 122 };
+export const MERCHANT_WIDTH = 116;
+/** Trading posts are drawn 136 units wide and set down at this scale. */
+export const MERCHANT_SCALE = MERCHANT_WIDTH / 136;
+/** From one shield of a trading post to the next, as drawn. */
+export const MERCHANT_PITCH = 64;
 
 const grid = (count: number) => (count === 4 ? { columns: 2, rows: 2 } : { columns: count, rows: 1 });
 
@@ -55,10 +57,10 @@ function boxFor(id: LocationId): Box {
   const [cx, cy] = CENTERS[id];
   const slots = [...CITIES, ...FARMS].find((l) => l.id === id)?.slots.length ?? 0;
   let width = MERCHANT_WIDTH;
-  let height = 108;
+  let height = 108 * MERCHANT_SCALE;
   if (slots) {
     const { columns, rows } = grid(slots);
-    width = Math.max(columns * SLOT + (columns - 1) * GAP, BANDS[id] ?? (slots === 1 ? 88 : 112));
+    width = Math.max(columns * SLOT + (columns - 1) * GAP, BANDS[id] ?? (slots === 1 ? 78 : 104));
     height = rows * SLOT + (rows - 1) * GAP + RIBBON;
   }
   return { x: cx - width / 2, y: cy - height / 2, width, height, cx, cy };
@@ -77,24 +79,50 @@ export function slotOffset(id: LocationId, index: number, count: number): Point 
   };
 }
 
-/** Sideways bend in pixels, where a straight line would graze another city. */
+/** The rectangle that holds every town and trading post: what the overview has to show. */
+export const MAP_EXTENT = (() => {
+  const boxes = Object.values(BOXES);
+  const left = Math.min(...boxes.map((b) => b.x)) - TAIL;
+  const top = Math.min(...boxes.map((b) => b.y));
+  const right = Math.max(...boxes.map((b) => b.x + b.width)) + TAIL;
+  const bottom = Math.max(...boxes.map((b) => b.y + b.height));
+  return { x: left, y: top, width: right - left, height: bottom - top };
+})();
+
+/** Sideways bend in map units: an easy curve, and more where a straight line would graze another town. */
 const BENDS: Partial<Record<LinkId, number>> = {
-  'burton-on-trent-stone': -34,
-  'birmingham-worcester': -13,
-  'belper-derby': 10,
-  'cannock-walsall': -10,
-  'coalbrookdale-shrewsbury': -12,
-  'coalbrookdale-kidderminster': 12,
-  'birmingham-oxford': -14,
-  'birmingham-coventry': -10,
-  'nuneaton-tamworth': -12,
-  'burton-on-trent-tamworth': -12,
-  'burton-on-trent-walsall': 16,
-  'gloucester-redditch': 12,
-  'oxford-redditch': -14,
-  'stoke-on-trent-warrington': 10,
-  'derby-uttoxeter': 8,
-  'walsall-wolverhampton': 8,
+  'burton-on-trent-stone': -46,
+  'birmingham-worcester': -30,
+  'belper-derby': 16,
+  'cannock-walsall': -16,
+  'cannock-stafford': -14,
+  'cannock-farm-north': -8,
+  'cannock-wolverhampton': 18,
+  'coalbrookdale-shrewsbury': -16,
+  'coalbrookdale-kidderminster': 18,
+  'coalbrookdale-wolverhampton': -12,
+  'birmingham-oxford': -20,
+  'birmingham-coventry': -14,
+  'birmingham-dudley': -16,
+  'birmingham-tamworth': 16,
+  'birmingham-walsall': 14,
+  'nuneaton-tamworth': -18,
+  'burton-on-trent-derby': 12,
+  'burton-on-trent-tamworth': -18,
+  'burton-on-trent-walsall': 24,
+  'derby-nottingham': -16,
+  'dudley-kidderminster': 14,
+  'dudley-wolverhampton': 12,
+  'gloucester-redditch': 18,
+  'gloucester-worcester': 14,
+  'oxford-redditch': -20,
+  'stafford-stone': 16,
+  'stoke-on-trent-stone': 14,
+  'stoke-on-trent-warrington': 16,
+  'derby-uttoxeter': 12,
+  'stone-uttoxeter': -14,
+  'belper-leek': -10,
+  'walsall-wolverhampton': 14,
 };
 
 const inside = (p: Point, box: Box, pad = 0) =>

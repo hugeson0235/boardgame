@@ -9,53 +9,6 @@ import { useGameStore } from '../store/gameStore';
 import { useUiStore } from '../store/uiStore';
 import '../styles/title.css';
 
-const jitter = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x) - 0.5; };
-
-/** One worn stone: a rounded block whose edge wanders a little, drawn as curves through the middles of its sides. */
-function stone(cx: number, cy: number, rx: number, ry: number, seed: number) {
-  const points = Array.from({ length: 10 }, (_, i) => {
-    const angle = (i / 10) * Math.PI * 2 + 0.3;
-    // The fourth root squares the ellipse off into a block.
-    const reach = (Math.cos(angle) ** 4 + Math.sin(angle) ** 4) ** -0.25 * (1.04 + jitter(seed + i * 7.7) * 0.16);
-    return [cx + Math.cos(angle) * rx * reach, cy + Math.sin(angle) * ry * reach] as const;
-  });
-  const middle = (i: number) => {
-    const [a, b] = [points[i % 10]!, points[(i + 1) % 10]!];
-    return `${((a[0] + b[0]) / 2).toFixed(1)} ${((a[1] + b[1]) / 2).toFixed(1)}`;
-  };
-  return `M${middle(9)}${points.map(([x, y], i) => `Q${x.toFixed(1)} ${y.toFixed(1)} ${middle(i)}`).join('')}Z`;
-}
-
-/** A cobbled street seen from low down. Toward the horizon the stones narrow, and flatten twice as fast. */
-const COBBLES: { d: string; shade: number }[] = [];
-for (let y = 0, row = 0; y < 720; row++) {
-  const width = 46 + y * 0.2;
-  const height = width ** 2 * 0.0031;
-  const count = Math.ceil(1600 / width) + 2;
-  for (let i = 0; i < count; i++) {
-    const seed = row * 97 + i;
-    const x = 800 + (i - count / 2 + (row % 2) / 2 + jitter(seed) * 0.22) * width;
-    COBBLES.push({
-      d: stone(x, y + height * (0.5 + jitter(seed + 0.3) * 0.14), width * (0.455 + jitter(seed + 0.6) * 0.06), height * 0.44, seed),
-      shade: 0.68 + jitter(seed + 0.45) * 0.64,
-    });
-  }
-  y += height;
-}
-
-function Cobbles() {
-  return (
-    <svg viewBox="0 0 1600 700" className="title-cobbles" preserveAspectRatio="xMidYMax slice">
-      <defs>
-        <linearGradient id="cobble" x2="0" y2="1">
-          <stop className="cobble-lit" /><stop offset="0.34" className="cobble-face" /><stop offset="1" className="cobble-foot" />
-        </linearGradient>
-      </defs>
-      {COBBLES.map(({ d, shade }) => <path key={d} d={d} fill="url(#cobble)" opacity={shade} />)}
-    </svg>
-  );
-}
-
 const TEETH = Array.from({ length: 20 }, (_, i) => i * 18);
 
 /** The maker's mark: a brass cog around the initial. */
@@ -64,14 +17,14 @@ function Crest({ initial }: { initial: string }) {
     <svg viewBox="-50 -50 100 100" className="title-crest" aria-hidden>
       <defs>
         <linearGradient id="crest-brass" x2="0.6" y2="1">
-          <stop stopColor="#f6e2ac" /><stop offset="0.45" stopColor="#c59b52" /><stop offset="1" stopColor="#6f5023" />
+          <stop stopColor="#d9c08a" /><stop offset="0.45" stopColor="#94743f" /><stop offset="1" stopColor="#4a3821" />
         </linearGradient>
       </defs>
       {TEETH.map((angle) => <rect key={angle} x="-4.5" y="-49" width="9" height="12" rx="1.5" fill="url(#crest-brass)" transform={`rotate(${angle})`} />)}
       <circle r="41" fill="url(#crest-brass)" />
       <circle r="34" fill="#14171c" stroke="#3a270a" strokeWidth="1.5" />
-      <circle r="30" fill="none" stroke="#c59b52" strokeWidth="1" />
-      <path d="M-27-13h54M-27 13h54" stroke="#c59b52" strokeWidth="0.8" opacity="0.55" />
+      <circle r="30" fill="none" stroke="#94743f" strokeWidth="1" />
+      <path d="M-27-13h54M-27 13h54" stroke="#94743f" strokeWidth="0.8" opacity="0.55" />
       <text y="13.5" textAnchor="middle" fontSize="38" className="display" fill="url(#crest-brass)">{initial}</text>
     </svg>
   );
@@ -142,7 +95,6 @@ export function LobbyPage({ ambientSlot }: { ambientSlot?: ReactNode } = {}) {
     <main className="title-screen" data-testid="page-hub">
       <div className="title-stage" aria-hidden>
         <div className="title-map"><div className="title-lights" /></div>
-        <Cobbles />
         <div className="title-scrim" />
         {ambientSlot && <div className="title-ambient">{ambientSlot}</div>}
         <div className="title-mist" />

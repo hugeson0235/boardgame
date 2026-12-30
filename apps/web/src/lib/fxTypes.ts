@@ -2,7 +2,9 @@ import {
   BUILD_LOCATIONS, COAL_MARKET, IRON_MARKET, MERCHANT_LOCATIONS,
   type BuildLocationId, type Industry, type LinkId, type LocationId, type MerchantLocationId,
 } from '@boardgame/game-brass-birmingham';
-import { BOXES, LINK_SHAPES, SLOT, slotOffset, type Point } from '../components/board/geometry';
+import {
+  BOXES, LINK_SHAPES, MAP_WIDTH, MERCHANT_PITCH, MERCHANT_SCALE, SLOT, slotOffset, type Point,
+} from '../components/board/geometry';
 import type { LogEvent } from './log';
 
 type Slot = { locationId: BuildLocationId; slotIndex: number };
@@ -63,7 +65,7 @@ export function marketCenter(resource: Mineral, index: number): Point {
   const capacity = (resource === 'coal' ? COAL_MARKET : IRON_MARKET).prices.length;
   const y = resource === 'coal' ? 20 : 366;
   return {
-    x: 1088 + (index >= capacity ? 96 : 72 + (index % 2) * 46 + 13),
+    x: MAP_WIDTH + 12 + (index >= capacity ? 96 : 72 + (index % 2) * 46 + 13),
     y: y + 62 + Math.floor(Math.min(index, capacity) / 2) * 32 + 16,
   };
 }
@@ -76,8 +78,11 @@ export function boardPoint(ref: Exclude<FxPointRef, { kind: 'anchor' }>): Point 
     case 'merchant': {
       const box = BOXES[ref.locationId];
       const count = MERCHANT_LOCATIONS.find((location) => location.id === ref.locationId)!.slotCount;
-      // BoardSvg centers a row of shields at pitch 64. The beer sits right of each shield.
-      return { x: box.cx + (ref.slotIndex - (count - 1) / 2) * 64 + 22, y: box.y + 37 + 25 };
+      // The beer sits right of each shield.
+      return {
+        x: box.cx + ((ref.slotIndex - (count - 1) / 2) * MERCHANT_PITCH + 22) * MERCHANT_SCALE,
+        y: box.y + (37 + 25) * MERCHANT_SCALE,
+      };
     }
   }
 }

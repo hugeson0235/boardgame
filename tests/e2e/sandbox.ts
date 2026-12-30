@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page } from '@playwright/test';
 import type { Industry, LinkId } from '@boardgame/game-brass-birmingham';
-import { closeGameMenu, openGameMenu, openSandboxModal } from './table.js';
+import { closeGameMenu, openGameMenu, openSandboxModal, revealInMenu } from './table.js';
 
 export async function placeTile(page: Page, slot: string, industry: Industry, owner: string, level = 2) {
   await page.getByTestId('sandbox-slot').selectOption(slot);
@@ -22,7 +22,7 @@ export async function placeLink(page: Page, id: LinkId, owner: string) {
 
 export async function exportJson(page: Page, button: 'btn-export-table' | 'btn-export-json') {
   const inMenu = button === 'btn-export-table';
-  if (inMenu) await openGameMenu(page);
+  if (inMenu) await revealInMenu(await openGameMenu(page), button);
   const pending = page.waitForEvent('download');
   await page.getByTestId(button).click();
   const download = await pending;

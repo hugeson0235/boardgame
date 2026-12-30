@@ -2,7 +2,7 @@ import { memo, useId } from 'react';
 import type { BrassState, LinkId, LocationId } from '@boardgame/game-brass-birmingham';
 import { playerColor } from '../../lib/colors';
 import { computeNetworkOverlay, type NetworkOverlayMode } from '../../lib/networkReach';
-import { BOARD_HEIGHT, BOARD_WIDTH, BOXES, LINK_SHAPES } from './geometry';
+import { BOXES, LINK_SHAPES, MAP_HEIGHT, MAP_WIDTH } from './geometry';
 import '../../styles/network-playback.css';
 
 type FocusTarget = { kind: 'city'; locationId: LocationId } | { kind: 'link'; linkId: LinkId };
@@ -20,7 +20,7 @@ function FocusReticle({ target }: { target: FocusTarget }) {
   if (!box && !link) return null;
   const x = link ? link.mid.x : box!.cx;
   const y = link ? link.mid.y : box!.cy;
-  const w = link ? 32 : box!.width / 2 + 12;
+  const w = link ? 38 : box!.width / 2 + 12;
   const h = link ? 22 : box!.height / 2 + 12;
   return (
     <g transform={`translate(${x} ${y}) rotate(${link ? link.angle : 0})`} data-testid="turn-focus-reticle">
@@ -53,19 +53,19 @@ const Highlights = memo(function Highlights({ state, playerId, mode }: Omit<Netw
   return (
     <>
       <path fillRule="evenodd" fill="#09101b" opacity="0.23"
-        d={`M-4096 -4096H4096V4096H-4096Z${cutouts.join('')}`} />
+        d={`M-5000 -5000H6500V6500H-5000Z${cutouts.join('')}`} />
       {links.length > 0 && (
         <>
           {/* Keep the owner's transport token and the city sockets visible at every layer order. */}
-          <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={BOARD_WIDTH} height={BOARD_HEIGHT}>
-            <rect width={BOARD_WIDTH} height={BOARD_HEIGHT} fill="white" />
+          <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={MAP_WIDTH} height={MAP_HEIGHT}>
+            <rect width={MAP_WIDTH} height={MAP_HEIGHT} fill="white" />
             {locations.map((id) => {
               const { x, y, width, height } = BOXES[id];
               return <rect key={id} x={x} y={y} width={width} height={height} fill="black" />;
             })}
             {links.map(({ id, mid, angle }) => (
               <rect key={id} transform={`translate(${mid.x} ${mid.y}) rotate(${angle})`}
-                x="-24" y="-14" width="48" height="28" rx="5" fill="black" />
+                x="-32" y="-16" width="64" height="32" rx="16" fill="black" />
             ))}
           </mask>
           <g mask={`url(#${maskId})`} strokeLinecap="round" strokeLinejoin="round">
@@ -73,9 +73,9 @@ const Highlights = memo(function Highlights({ state, playerId, mode }: Omit<Netw
               const route = path + (branch ?? '');
               return (
                 <g key={id} data-network-link={id}>
-                  <path d={route} stroke={line} strokeWidth="25" opacity="0.35" />
-                  <path d={route} stroke="#ffdf88" strokeWidth="14" />
-                  <path d={route} stroke={line} strokeWidth="10" />
+                  <path d={route} stroke={line} strokeWidth="22" opacity="0.28" />
+                  <path d={route} stroke="#d9bd80" strokeWidth="11" />
+                  <path d={route} stroke={line} strokeWidth="8" />
                   {coal && <path className="network-coal-pulse" d={route} stroke="#fff3b7"
                     strokeWidth="4" strokeDasharray="9 20" />}
                 </g>
@@ -86,12 +86,12 @@ const Highlights = memo(function Highlights({ state, playerId, mode }: Omit<Netw
       )}
       {locations.map((id) => {
         const { x, y, width, height } = BOXES[id];
-        const frame = { x: x - 6, y: y - 6, width: width + 12, height: height + 12, rx: 12 };
+        const frame = { x: x - 6, y: y - 6, width: width + 12, height: height + 12, rx: 9 };
         return (
           <g key={id} className="network-halo" data-network-site={id} data-merchant={merchants.has(id)}>
-            <rect {...frame} stroke="currentColor" strokeWidth="15" opacity="0.24" />
-            <rect {...frame} stroke="#1c170e" strokeWidth="6.5" />
-            <rect {...frame} stroke="currentColor" strokeWidth="3.5" />
+            <rect {...frame} stroke="currentColor" strokeWidth="12" opacity="0.2" />
+            <rect {...frame} stroke="#1c170e" strokeWidth="5" />
+            <rect {...frame} stroke="currentColor" strokeWidth="2.4" />
           </g>
         );
       })}

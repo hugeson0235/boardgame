@@ -80,10 +80,31 @@ function buttonProps(mark: Mark | undefined, label: string, onActivate: () => vo
     onKeyDown: (event: KeyboardEvent) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
-      onActivate();
+      if (!event.repeat) onActivate();
     },
   };
 }
+
+/**
+ * Where the keyboard is, drawn dark under light so that it reads on any ground. It comes last inside its
+ * button, and is no part of the marks of the game, which the pointer sees as well.
+ */
+const KeyboardRing = ({ d, transform }: { d: string; transform?: string }) => (
+  <g className="kbd-ring" transform={transform} aria-hidden>
+    <path d={d} stroke="#15100c" strokeWidth="5" />
+    <path d={d} stroke="#ffe4a6" strokeWidth="2.5" />
+  </g>
+);
+/** Four corners around a site, which leave its edge to the game's own marks. */
+const SLOT_CORNERS = (() => {
+  const [near, far, bend, arm] = [-6, SLOT + 6, 9, 8];
+  return [
+    `M${near} ${near + bend + arm}v${-arm}q0 ${-bend} ${bend} ${-bend}h${arm}`,
+    `M${far - bend - arm} ${near}h${arm}q${bend} 0 ${bend} ${bend}v${arm}`,
+    `M${far} ${far - bend - arm}v${arm}q0 ${bend} ${-bend} ${bend}h${-arm}`,
+    `M${near + bend + arm} ${far}h${-arm}q${-bend} 0 ${-bend} ${-bend}v${-arm}`,
+  ].join('');
+})();
 
 /** Names a place: with the browser's tooltip, or for assistive technology alone once hover cards take its part. */
 const Tooltip = ({ onHover, children }: { onHover: OnHover | undefined; children: string }) => (onHover ? null : <title>{children}</title>);
@@ -99,10 +120,10 @@ function PlaceName({ text, locale, x, middle, width, size, ink = NAME_INK }: {
   text: string; locale: Locale; x: number; middle: number; width: number; size: number; ink?: string;
 }) {
   const fontSize = fit(text, width, size);
-  return <text className="place-name" data-ink={ink === NAME_INK ? 'light' : 'dark'} textAnchor="middle" fill={ink} fontFamily="var(--steam-serif)" fontWeight="500" x={x} y={middle + fontSize * (locale === 'ko' ? 0.35 : 0.33)} fontSize={fontSize}>{text}</text>;
+  return <text className="place-name" data-ink={ink === NAME_INK ? 'light' : 'dark'} textAnchor="middle" fill={ink} fontFamily="var(--steam-serif)" fontWeight={locale === 'ko' ? 600 : 500} x={x} y={middle + fontSize * (locale === 'ko' ? 0.34 : 0.33)} fontSize={fontSize}>{text}</text>;
 }
 /** Quiet enough to leave the light to the works. Hangul fills its square, so the same height reads larger. */
-const NAME_SIZE = { ko: 11.8, en: 11.5 };
+const NAME_SIZE = { ko: 12.5, en: 11.5 };
 
 const placeName = (id: string, locale: Locale) => bilingualLocation(id, locale).primary;
 
@@ -376,6 +397,7 @@ function City({ location, board, marks, onSlot, onHover, locale }: LocationProps
             {mark && (
               <rect opacity={isLit(mark) ? undefined : 0} className={`focus-ring ${isGlowing(mark) ? 'gaslight' : ''}`} x="-1" y="-1" width={SLOT + 2} height={SLOT + 2} rx="4.5" fill="none" stroke={markColor(mark)} strokeWidth="2.6" />
             )}
+            {mark && <KeyboardRing d={SLOT_CORNERS} />}
           </g>
         );
       })}
@@ -516,6 +538,7 @@ function Merchant({ location, board, marks, onMerchant, onHover, locale }: {
               : <ellipse cx="53" cy="35" rx="6" ry="3" fill="#0b0d10" fillOpacity="0.5" stroke="var(--brass)" strokeWidth="1" strokeDasharray="2.5 2" />)}
             {mark && <path className="gaslight" d={SHIELD} transform="translate(-4.6 -5) scale(1.2)" fill="none" stroke={haloColor(mark)} strokeOpacity="0.42" strokeWidth="6" />}
             {mark && <path className="focus-ring gaslight" d={SHIELD} transform="translate(-2.5 -2.7) scale(1.109)" fill="none" stroke={markColor(mark)} strokeWidth="3.5" />}
+            {mark && <KeyboardRing d={SHIELD} transform="translate(-6.4 -7) scale(1.28)" />}
           </g>
         );
       })}
@@ -547,6 +570,11 @@ function Merchant({ location, board, marks, onMerchant, onHover, locale }: {
 const pill = (inset: number) => ({
   x: -CAPSULE.width / 2 + inset, y: -CAPSULE.height / 2 + inset, width: CAPSULE.width - inset * 2, height: CAPSULE.height - inset * 2, rx: CAPSULE.height / 2 - inset,
 });
+/** The same capsule as an outline, a little outside the token. */
+const CAPSULE_RING = (() => {
+  const { x, y, width, height, rx } = pill(-3);
+  return `M${x + rx} ${y}h${width - rx * 2}a${rx} ${rx} 0 0 1 0 ${height}h${rx * 2 - width}a${rx} ${rx} 0 0 1 0 ${-height}z`;
+})();
 /** A bevelled oval in its owner's color, around a laden narrowboat or a locomotive. One dark line sets it off from the land. */
 function LinkToken({ era, color }: { era: BrassState['era']; color: string }) {
   const Art = era === 'canal' ? CanalBargeArt : SteamLocoArt;
@@ -590,7 +618,7 @@ const Canal = ({ lines }: { lines: string }) => (
     <path d={lines} stroke="var(--canal-bank)" strokeWidth="12" />
     <path d={lines} stroke="#151d21" strokeWidth="8.4" />
     <path d={lines} stroke="var(--canal-water)" strokeWidth="6.8" />
-    <path d={lines} stroke="var(--canal-sheen)" strokeOpacity="0.62" strokeWidth="1.3" strokeDasharray="15 24" />
+    <path d={lines} stroke="var(--canal-sheen)" strokeOpacity="0.45" strokeWidth="1.3" strokeDasharray="11 17 4 23" />
   </>
 );
 /** Bright steel on smoked ballast. */
@@ -662,6 +690,7 @@ function Links({ era, board, marks, onLink, onHover, locale }: Pick<BoardProps, 
               </g>
             )}
             {mark && <path d={lines} stroke="transparent" strokeWidth="30" pointerEvents="stroke" />}
+            {mark && <KeyboardRing d={CAPSULE_RING} transform={tokenTransform(shape)} />}
           </g>
         );
       })}
@@ -729,6 +758,9 @@ function useBoardFrame(fullBleed: boolean, svg: RefObject<SVGSVGElement | null>)
   return { safeArea, frame };
 }
 
+/** A circle with a point to each side: the arrow keys move the map. */
+const COMPASS = 'M-14 0a14 14 0 1 0 28 0a14 14 0 1 0-28 0M-3-5.5l3-3.5 3 3.5M-3 5.5l3 3.5 3-3.5M-5.5-3L-9 0l3.5 3M5.5-3L9 0 5.5 3';
+
 /** Both overlays and the exposed SVG screen matrix use the map's original coordinates. */
 export function BoardSvg({
   fullBleed = false, svgRef, cameraRef, networkOverlay, overlay, extraOverlay, state, marks, onSlot, onLink, onMerchant, onHover,
@@ -748,16 +780,23 @@ export function BoardSvg({
     <div className="relative h-full min-h-0 w-full overflow-hidden">
       <div ref={safeArea} aria-hidden className="board-safe pointer-events-none absolute inset-0" />
       <Terrain ground={ground} />
-      {/* The camera slides the whole drawing inside this box, which keeps receiving the pointer. */}
-      <div ref={stage} className="h-full w-full cursor-grab touch-none active:cursor-grabbing" {...handlers}>
+      {/*
+        * The camera slides the whole drawing inside this box, which keeps receiving the pointer. The box also
+        * takes the keyboard, so that nothing drawn around the focus can travel with the map.
+        */}
+      <div
+        ref={stage}
+        className="board-stage relative h-full w-full cursor-grab touch-none active:cursor-grabbing"
+        role="group"
+        tabIndex={0}
+        aria-label={t('board.label')}
+        aria-keyshortcuts="+ - 0 Home ArrowLeft ArrowRight ArrowUp ArrowDown"
+        {...handlers}
+      >
         <svg
           ref={svg}
           viewBox={`${view.x - width / 2} ${view.y - height / 2} ${width} ${height}`}
           className="board-svg block h-full w-full touch-none select-none"
-          role="group"
-          tabIndex={0}
-          aria-label={t('board.label')}
-          aria-keyshortcuts="+ - 0 Home ArrowLeft ArrowRight ArrowUp ArrowDown"
           data-testid="svg-board"
           data-overview={isOverview}
         >
@@ -769,6 +808,10 @@ export function BoardSvg({
             {overlay}
             {extraOverlay}
           </g>
+        </svg>
+        <svg className="board-nav-cue" viewBox="-20 -20 40 40" fill="none" aria-hidden>
+          <path d={COMPASS} stroke="#15100c" strokeWidth="4" />
+          <path d={COMPASS} stroke="#ffe4a6" strokeWidth="2" />
         </svg>
       </div>
     </div>

@@ -4,13 +4,24 @@ Run these commands from the repository root after installing dependencies and Pl
 
 ```powershell
 npm.cmd run build
-npx.cmd tsc -p tests/e2e
+npx.cmd tsc --noEmit -p tests/e2e/tsconfig.json
 npm.cmd run test:e2e
 ```
 
 Playwright starts the compiled server on `127.0.0.1:4173`. The same process serves the built web client, API and room sockets. Rebuild after changing any app or package. Each run starts with a fresh `test-results/e2e.db`, including fresh SQLite journal files, and disables Google OAuth. The online tests use separate browser contexts and check both the visible hands and incoming game state.
 
-Run `npm.cmd run test:e2e -- visual-audit` to regenerate screenshots 01 to 08, 14 (1920x1080) and 15 (2560x1440) in `test-results/visual-audit/`, except `03g-card-drag-no-bar` and `03j-build-two-by-two-ko`. `deluxe-mat` writes 09, and `steam-client-ux` writes 03g, 03j and 10 to 13, so a full run refreshes them all. The audit checks the hub's catalog illustration and the table's interactive SVG separately. Playwright keeps failure traces and screenshots under `test-results/playwright/`.
+Run `npm.cmd run test:e2e -- visual-audit` to take the audit pictures into `test-results/visual-audit/`. Five sizes are covered: 1920x1080, 2560x1440, 1440x900, 1280x720 and 390x844.
+
+| Pictures | What they show |
+|---|---|
+| 01 to 08 | the title and one populated table at 1440x900, down to the rail era and a replay |
+| 14 | the same language, deal, position and camera by night and by day, the title in both, and a lifted card |
+| 16 | every window: local setup (with and without a saved game), online, sandbox, sign-in, sign-up, Google, game menu, log |
+| 17 | the end of a game, its details, and a tie |
+
+`deluxe-mat` adds 09, and `steam-client-ux` adds 03g, 03j, 10 to 13 and 20, so only a full run refreshes them all. `manifest.json` beside the pictures gives the commit, when each one was taken and whether it is of the last run, with the lightness (CIE L*) measured by night and by day.
+
+The audit checks the hub's catalog illustration and the table's interactive SVG separately. Playwright keeps failure traces and screenshots under `test-results/playwright/`.
 
 ## What the table must and must not show
 
@@ -18,6 +29,9 @@ Run `npm.cmd run test:e2e -- visual-audit` to regenerate screenshots 01 to 08, 1
 - Dragging a card shows no drop bar. The slots and the medallions themselves take the card.
 - The income ledger lists levels +30 to -10 and all hundred spaces, with each player's portrait on their own space.
 - The mat's backdrop, its six works and every kind of card must load real pictures. `expectPainted` checks `naturalWidth`.
+
+- A pointer leaves no outline anywhere on the map, whatever it presses or pulls. The keyboard lights exactly one `.kbd-ring`.
+- A lifted card covers none of the names beside it, and a played one flies to the pile beside the deck. Others see only its back.
 
 ## Web regressions covered
 

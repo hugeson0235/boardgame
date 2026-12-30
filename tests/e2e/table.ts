@@ -18,13 +18,13 @@ async function openTitleModal(page: Page, item: string, modal: string) {
 }
 export const openLocalModal = (page: Page) => openTitleModal(page, 'menu-local', 'modal-local-setup');
 export const openOnlineModal = (page: Page) => openTitleModal(page, 'menu-online', 'modal-online');
+export const openAuthModal = (page: Page) => openTitleModal(page, 'btn-auth-open', 'auth-modal');
 export const openSandboxModal = (page: Page) => openTitleModal(page, 'menu-sandbox', 'modal-sandbox');
 
 /** Ada and James on the fixed deal, straight to the table. Ada acts first and holds a Birmingham card. */
 export async function startHotseat(page: Page, { curtain = false } = {}) {
   await openLocalModal(page);
   await page.getByTestId('hotseat-count-2').click();
-  await page.getByTestId('hotseat-variant-standard').click();
   await page.getByTestId('hotseat-name-0').fill('Ada');
   await page.getByTestId('hotseat-name-1').fill('James');
   await page.getByTestId('hotseat-seed').fill('canal-6');
@@ -51,28 +51,34 @@ export async function switchTableThemeAndLanguage(page: Page) {
   await closeGameMenu(page);
 }
 
-/** Unfolds the menu's "Table tools", unless the control is outside them or they are already open. */
-export async function revealInMenu(menu: Locator, testId: string) {
-  const tools = menu.getByTestId('menu-tools-disclosure');
-  if (!await tools.getByTestId(testId).count() || await tools.getAttribute('open') !== null) return;
-  await tools.locator('summary').click();
-  await expect(tools).toHaveAttribute('open');
-}
-/** Presses a control that lives in the game menu and returns to the table. Switches leave the menu open; moves close it. */
+/** Presses a control of the game menu and returns to the table. A vote closes the menu by itself. */
 export async function useMenu(page: Page, testId: string) {
   const menu = await openGameMenu(page);
-  await revealInMenu(menu, testId);
   await menu.getByTestId(testId).click();
-  if (/^btn-(toggle|network)-/.test(testId)) await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
 }
-/** Looks into the whole menu, tools included, without changing anything. */
+/** Looks into the menu without changing anything. */
 export async function inMenu(page: Page, check: (menu: Locator) => Promise<void>) {
   const menu = await openGameMenu(page);
-  const tools = menu.getByTestId('menu-tools-disclosure');
-  if (await tools.count() && await tools.getAttribute('open') === null) await tools.locator('summary').click();
   await check(menu);
   await closeGameMenu(page);
+}
+
+/** What works on the record of the game stands in the log. Leaves the drawer as it was found, on the log. */
+export async function inLog(page: Page, check: (log: Locator) => Promise<void>) {
+  const drawer = page.getByTestId('drawer');
+  const wasOpen = await drawer.getAttribute('data-open') === 'true';
+  await openDrawerTab(page, 'log');
+  await check(page.getByTestId('action-log'));
+  if (!wasOpen && await drawer.getAttribute('data-open') === 'true') await closeDrawer(page);
+}
+export const useLog = (page: Page, testId: string) => inLog(page, (log) => log.getByTestId(testId).click());
+/** Branches the hotseat game into the sandbox and opens the editor. */
+export async function openInSandbox(page: Page) {
+  await openDrawerTab(page, 'log');
+  await page.getByTestId('btn-open-in-sandbox').click();
+  await expect(page.getByTestId('page-play')).toHaveAttribute('data-mode', 'sandbox');
+  await openDrawerTab(page, 'sandbox');
 }
 
 /** Where there is only the log, the drawer has a title in place of tabs. */

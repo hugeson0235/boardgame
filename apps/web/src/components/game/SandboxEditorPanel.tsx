@@ -10,6 +10,7 @@ import { useDraftStore } from '../../store/draftStore';
 import { useGameStore, type Table } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
 import { ImportButton } from '../ui/ImportButton';
+import { UndoRedo } from './ActionLog';
 import { HandViewer } from './ReplayScrubber';
 
 const MERCHANT_TYPES: MerchantType[] = ['any', 'cotton', 'manufacturer', 'pottery', 'blank'];
@@ -96,6 +97,7 @@ export function SandboxEditorPanel({ table }: { table: Table }) {
         </Row>
         <Row label={t('replay.viewing')}><HandViewer table={table} /></Row>
         <button type="button" className="btn w-full" disabled={state.era === 'rail' && !state.gameOver} data-testid="sandbox-rail-jump" onClick={() => patch({ type: 'rail' })}>{t('sb.railJump')}</button>
+        <div className="grid grid-cols-2 gap-1.5"><UndoRedo /></div>
       </div>
 
       <Group title={t('sb.editPlayer')} open testId="sandbox-player">
@@ -169,7 +171,6 @@ export function SandboxEditorPanel({ table }: { table: Table }) {
       </Group>
 
       <Group title={t('sb.tile')} open testId="sandbox-tile">
-        <p className="text-[13px] text-muted">{t('sb.hint')}</p>
         <Row label={t('sb.location')}>
           <select className="field" value={slotId} data-testid="sandbox-slot" onChange={(e) => setEditTarget({ slot: e.target.value })}>
             {BUILD_LOCATIONS.flatMap((l) => l.slots.map((slot, i) => (

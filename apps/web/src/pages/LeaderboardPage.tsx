@@ -39,7 +39,7 @@ export function LeaderboardPage() {
   const { data, error, reload } = useAsync(useCallback(() => api.leaderboard({ gameId: BRASS_BIRMINGHAM_GAME_ID, limit: 100 }), []));
   return (
     <main className="tabletop subpage" data-testid="page-leaderboard">
-      <div className="subpage-body max-w-6xl items-start lg:grid-cols-[1fr_18rem]">
+      <div className={`subpage-body max-w-6xl items-start ${user ? 'lg:grid-cols-[1fr_18rem]' : ''}`}>
         <section className="plaque min-w-0">
           <h1 className="display border-b border-brass/50 px-5 py-4 text-2xl">{t('nav.leaderboard')}</h1>
           <div className="overflow-x-auto">
@@ -61,7 +61,7 @@ export function LeaderboardPage() {
                   {data.entries.map((e) => (
                     <tr key={e.userId} className={e.userId === user?.id ? 'text-accent-text' : ''}>
                       <td>{e.rank}</td>
-                      <td className="font-medium">{e.displayName} <span className="text-[13px] font-normal text-muted">{e.username}</span></td>
+                      <td className="font-medium">{e.displayName}</td>
                       <td className="text-right font-semibold">{Math.round(e.eloRating)}</td>
                       <td className="text-right">{e.rankedPlayed}</td>
                       <td className="text-right">{percent(e.winRate)}</td>
@@ -74,10 +74,12 @@ export function LeaderboardPage() {
             )}
           </div>
         </section>
-        <section className="plaque p-5">
-          <h2 className="display mb-2 text-lg">{t('lb.mine')}</h2>
-          {user ? <MyStats userId={user.id} /> : <p className="text-muted">{t('lb.mineSignIn')}</p>}
-        </section>
+        {user && (
+          <section className="plaque p-5">
+            <h2 className="display mb-2 text-lg">{t('lb.mine')}</h2>
+            <MyStats userId={user.id} />
+          </section>
+        )}
       </div>
     </main>
   );

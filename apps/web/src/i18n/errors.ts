@@ -1,12 +1,12 @@
 import type { Locale } from './index';
 
-/** Korean text for engine and server error codes. English falls back to the original message. */
+/** Korean text for engine and server error codes. English mostly falls back to the original message. */
 const KO: Record<string, string> = {
   NETWORK_ERROR: '서버에 연결할 수 없습니다',
   EMAIL_TAKEN: '이미 등록된 이메일입니다',
   USERNAME_TAKEN: '이미 사용 중인 사용자 이름입니다',
   ACCOUNT_EXISTS: '이미 사용 중인 이메일 또는 사용자 이름입니다',
-  INVALID_CREDENTIALS: '이메일/사용자 이름 또는 비밀번호가 올바르지 않습니다',
+  INVALID_CREDENTIALS: '이메일 또는 비밀번호가 올바르지 않습니다',
   UNAUTHENTICATED: '먼저 로그인하거나 게스트로 시작하세요',
   RANKED_REQUIRES_ACCOUNT: '랭크 방에는 계정이 필요합니다',
   ROOM_NOT_FOUND: '방을 찾을 수 없습니다',
@@ -99,6 +99,11 @@ const KO: Record<string, string> = {
   INTERNAL_ERROR: '서버에서 문제가 발생했습니다',
 };
 
+/** What the sign-in form of today asks for, whatever wording an older server still sends. */
+const EN: Record<string, string> = {
+  INVALID_CREDENTIALS: 'Incorrect email or password',
+};
+
 export function errorText(locale: Locale, code: string, message: string): string {
-  return locale === 'ko' ? (KO[code] ?? '요청을 처리하지 못했습니다') : message;
+  return locale === 'ko' ? (KO[code] ?? '요청을 처리하지 못했습니다') : (EN[code] ?? message);
 }

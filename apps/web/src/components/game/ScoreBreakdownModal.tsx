@@ -1,5 +1,6 @@
 import type { ScoreBreakdown } from '@boardgame/game-brass-birmingham';
 import { incomeLevel } from '@boardgame/game-brass-birmingham';
+import { ChevronRight, Crown } from 'lucide-react';
 import { useT } from '../../i18n';
 import { toastError } from '../../store/authStore';
 import { useGameStore, type Table } from '../../store/gameStore';
@@ -33,24 +34,33 @@ export function ScoreBreakdownModal({ table }: { table: Table }) {
   const other = players.map((p) => p.vp - keys.reduce((sum, key) => sum + p.breakdown[key], 0));
   const winners = (results ?? []).filter((r) => r.rank === 1).map((r) => state.players.find((p) => p.id === r.playerId)!.displayName);
   const close = () => showScoreboard(null);
+  // Before the end only the points count, and equal points share a place.
+  const rankOf = (id: string, vp: number) => (isFinal && results?.find((r) => r.playerId === id)?.rank) || 1 + players.filter((p) => p.vp > vp).length;
 
   return (
     <SteamModal title={t(isFinal ? 'score.final' : 'score.canal')} onClose={close} surface="parchment" width="52rem" testId="score-modal">
       {isFinal && winners.length > 0 && (
         <p className="score-winner" data-testid="score-winner">
+          <Crown size={30} aria-hidden />
           {t(winners.length > 1 ? 'score.tie' : 'score.winner', { name: winners.join(', ') })}
         </p>
       )}
-      <div className="score-pages">
-        <ol className="score-seats">
-          {players.map((p) => (
-            <li key={p.id}>
+      <ol className="score-seats">
+        {players.map((p) => {
+          const rank = rankOf(p.id, p.vp);
+          return (
+            <li key={p.id} data-rank={rank} data-testid={`score-seat-${p.id}`}>
+              <span className="rank" aria-label={t('score.rank', { n: rank })}>{rank}</span>
               <Medallion color={p.color} name={p.displayName} characterId={p.characterId} size={46} />
               <span className="who">{p.displayName}</span>
               <span role="img" aria-label={`${t('table.vp')} ${p.vp}`} data-testid={`score-total-${p.id}`}><VpHex value={p.vp} /></span>
             </li>
-          ))}
-        </ol>
+          );
+        })}
+      </ol>
+      {/* At the end the table is there for whoever asks. Between the eras it is what the page is about. */}
+      <details className="score-detail" data-testid="score-detail" open={!isFinal}>
+        <summary><ChevronRight size={16} aria-hidden />{t('score.detail')}</summary>
         <div className="min-w-0 overflow-x-auto">
         <table className="score-table">
           <thead>
@@ -87,7 +97,7 @@ export function ScoreBreakdownModal({ table }: { table: Table }) {
           </tbody>
         </table>
         </div>
-      </div>
+      </details>
       <div className="steam-modal-pills">
         {!isFinal ? (
           <button type="button" className="steam-pill" data-testid="score-continue" onClick={close}>{t('score.continue')}</button>

@@ -53,7 +53,7 @@ function Counter({ icon, title, testId, anchor, children }: {
 }) {
   return (
     <div title={title}>
-      <dt><svg viewBox="0 0 24 24" role="img" aria-label={title}>{PILES[icon]}</svg></dt>
+      <dt>{anchor === 'deck' && <span className="fx-discard" data-fx-anchor="discard" aria-hidden />}<svg viewBox="0 0 24 24" role="img" aria-label={title}>{PILES[icon]}</svg></dt>
       <dd data-testid={testId} data-fx-anchor={anchor}>{children}</dd>
     </div>
   );
@@ -70,7 +70,7 @@ export function SteamTopBar({ table, drawerOpen, progressOpen, onProgress, onTog
   const { state } = table;
   const players = state.players.length;
   const totalCards = MAIN_DECK.filter((card) => card.minPlayers <= players).length;
-  const menuLabel = `${t('table.menu')} (Esc)`;
+  const menuLabel = t('table.menu');
   // The ledger covers the drawer, so its tab first uncovers a drawer that is already open.
   const pressLog = () => {
     onProgress(false);

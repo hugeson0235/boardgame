@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   cards, draftAction, horizontalOverflow, openGameMenu, openHub, openLocalModal, openOnlineModal, openSandboxModal,
-  closeDrawer, expectPainted, expectSilentBoard, inMenu, litPlaces, openDrawerTab, revealInMenu, saveAuditShot, startHotseat, useMenu,
+  closeDrawer, closeGameMenu, expectPainted, expectSilentBoard, inLog, inMenu, litPlaces, openAuthModal, openDrawerTab, openInSandbox,
+  saveAuditShot, startHotseat, useLog,
 } from './table.js';
 
+const FULL_HD = { width: 1920, height: 1080 };
 const DESKTOP = [{ width: 1440, height: 900 }, { width: 1280, height: 720 }];
 const MOBILE = { width: 390, height: 844 };
 const BIRMINGHAM = 'card-location-birmingham-2';
@@ -71,15 +73,15 @@ function latinText(page: Page, root: string, allowed: RegExp) {
     return [...new Set(texts.filter((text) => /[A-Za-z]/.test(text.replace(allow, ''))))];
   }, { root, source: allowed.source });
 }
-/** Player names, tile levels and keycaps are the same in both languages. */
-const UNIVERSAL = /Ada|James|\b[IV]+\b|\((?:M|N|Esc|Ctrl\+(?:Shift\+)?Z)\)|\bCtrl\b|\bShift\b|\bZ\b|\bN\b|\bM\b|\bEsc\b|\bEN\b/;
+/** Player names and tile levels are the same in both languages. */
+const UNIVERSAL = /Ada|James|\b[IV]+\b/;
 
 test('Korean mode shows no English anywhere, and English mode no Korean', async ({ page }) => {
   const board = page.getByTestId('svg-board');
   const mat = page.getByTestId('physical-mat-modal');
   expect(await latinText(page, '[data-testid="page-hub"]', UNIVERSAL)).toEqual([]);
   await expect(page).toHaveTitle('브라스: 버밍엄');
-  for (const open of [openLocalModal, openOnlineModal, openSandboxModal]) {
+  for (const open of [openLocalModal, openOnlineModal, openSandboxModal, openAuthModal]) {
     await open(page);
     expect(await latinText(page, 'dialog[open]', UNIVERSAL)).toEqual([]);
     await page.keyboard.press('Escape');
@@ -119,8 +121,10 @@ test('Korean mode shows no English anywhere, and English mode no Korean', async 
     expect(await latinText(page, '[data-testid="game-menu-modal"]', UNIVERSAL)).toEqual([]);
     await page.getByTestId('nav-lang-toggle').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(menu).toContainText('Export JSON');
-    await page.getByTestId('btn-menu-resume').click();
+    await expect(menu).toContainText('Return to game');
+    await expect(page.getByTestId('nav-lang-toggle')).toHaveText('LanguageEnglish한국어');
+    await closeGameMenu(page);
+    await inLog(page, (log) => expect(log.getByTestId('btn-export-table')).toHaveText('Export JSON'));
   });
   await test.step('English', async () => {
     await expect(page).toHaveTitle('Brass: Birmingham');
@@ -307,6 +311,12 @@ test('the camera slides one finished picture and redraws it only when it stops',
   });
 });
 
+/** The five entries of the title, by what a player can see of them. */
+const pillSizes = (page: Page) => page.locator('[data-testid="page-hub"] .title-pill').evaluateAll((all) => all.map((pill) => {
+  const { width, height } = pill.getBoundingClientRect();
+  return `${pill.getAttribute('data-testid')} ${Math.round(width)}x${Math.round(height)}`;
+}));
+
 test('the title screen fills every window, keeps all five menu buttons uniform, and opens its three modals', async ({ page }) => {
   const menuIds = ['menu-local', 'menu-online', 'menu-sandbox', 'nav-history', 'nav-leaderboard'] as const;
   for (const size of [...DESKTOP, MOBILE]) {
@@ -317,20 +327,22 @@ test('the title screen fills every window, keeps all five menu buttons uniform, 
       expect(await hub.boundingBox()).toEqual({ x: 0, y: 0, ...size });
       await expect(hub.getByTestId('ambient-canvas')).toBeAttached();
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-      const heights: number[] = [];
+      const [heights, widths]: [number[], number[]] = [[], []];
       for (const id of menuIds) {
         const button = page.getByTestId(id);
         await button.scrollIntoViewIfNeeded();
         await expect(button).toBeInViewport({ ratio: 0.99 });
-        heights.push((await button.boundingBox())!.height);
+        const { width, height } = (await button.boundingBox())!;
+        heights.push(height);
+        widths.push(width);
       }
-      expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+      for (const sides of [heights, widths]) expect(Math.max(...sides) - Math.min(...sides)).toBeLessThanOrEqual(1);
       for (const open of [openLocalModal, openOnlineModal, openSandboxModal]) {
         const byKey = await open(page);
         const box = (await byKey.boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(size.width);
-        expect(await byKey.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        expect(await byKey.locator('.steam-modal-body').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
         await page.keyboard.press('Escape');
         await expect(byKey).toHaveCount(0);
         const byButton = await open(page);
@@ -345,6 +357,51 @@ test('the title screen fills every window, keeps all five menu buttons uniform, 
   await expect(music).toHaveAttribute('aria-pressed', 'true');
   await music.click();
   await expect(music).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a saved game waits in its own window and leaves the title as it is', async ({ page }) => {
+  const resume = page.getByTestId('btn-resume-local');
+  const before = await pillSizes(page);
+  expect(before).toHaveLength(5);
+  await openLocalModal(page);
+  await expect(resume).toHaveCount(0);
+  await expect(page.getByTestId(/^hotseat-variant-/)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await startHotseat(page);
+  await draftAction(page, 'loan');
+  await page.getByTestId('action-confirm').click();
+  await openGameMenu(page);
+  await page.getByTestId('btn-leave-table').click();
+  await expect(page.getByTestId('page-hub')).toBeVisible();
+  expect(await pillSizes(page)).toEqual(before);
+  await expect(resume).toHaveCount(0);
+  await openSandboxModal(page);
+  await expect(resume).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await openLocalModal(page);
+  await resume.click();
+  await expect(page.getByTestId('money-p1')).toHaveText('47');
+});
+
+test('signing in asks for an email, and offers Google only where the server has it', async ({ page }) => {
+  const modal = await openAuthModal(page);
+  await expect(page.getByTestId('auth-email')).toBeFocused();
+  await expect(modal.locator('input')).toHaveCount(2);
+  for (const id of ['auth-username', 'auth-identifier', 'btn-google', 'google-note']) await expect(page.getByTestId(id)).toHaveCount(0);
+  await page.getByTestId('auth-tab-register').click();
+  await expect(modal.locator('input')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+
+  await page.route('**/api/auth/providers', (route) => route.fulfill({ json: { google: true } }));
+  await page.route('**/api/auth/google', (route) => route.fulfill({ body: 'Google', contentType: 'text/plain' }));
+  await page.reload();
+  await openAuthModal(page);
+  const google = page.getByTestId('btn-google');
+  await expect(google).toHaveText('구글로 계속하기');
+  await expect(google).toBeEnabled();
+  expect((await google.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  await google.click();
+  await expect(page).toHaveURL(/\/api\/auth\/google$/);
 });
 
 test('the table carries only what the Steam client shows', async ({ page }) => {
@@ -381,8 +438,10 @@ test('the table carries only what the Steam client shows', async ({ page }) => {
     'btn-undo', 'btn-redo', 'btn-pause', 'btn-replay-turn', 'market-prices', 'board-zoom-in', 'board-zoom-out', 'board-zoom-reset',
     'turn-playback-bar', 'action-error', 'resource-picker', 'tab-mat', 'player-mat-panel',
   ];
-  const absent = async () => {
-    for (const id of gone) await expect(page.getByTestId(id), id).toHaveCount(0);
+  // The log carries what works on the record of the game, and only the log.
+  const inTheLog = ['btn-network-overlay', 'btn-undo', 'btn-redo', 'btn-replay-turn'];
+  const absent = async (logOpen = false) => {
+    for (const id of gone.filter((one) => !logOpen || !inTheLog.includes(one))) await expect(page.getByTestId(id), id).toHaveCount(0);
     for (const css of ['.steam-command', '.board-zoom', '.card-crest', '.steam-step-bar', '.steam-key']) await expect(page.locator(css), css).toHaveCount(0);
   };
   await absent();
@@ -425,15 +484,18 @@ test('the table carries only what the Steam client shows', async ({ page }) => {
     await openDrawerTab(page, 'log');
     await expect(page.getByTestId('drawer-title')).toHaveText('게임 기록');
     await expect(page.getByTestId('drawer').getByRole('tab')).toHaveCount(0);
-    await absent();
+    await absent(true);
+    const log = page.getByTestId('action-log');
+    for (const id of ['btn-undo', 'btn-redo', 'btn-network-overlay', 'btn-open-in-sandbox', 'btn-export-table']) await expect(log.getByTestId(id)).toBeVisible();
+    await expect(log.getByTestId('btn-replay-turn')).toHaveCount(0); // Nobody has moved yet.
     await page.getByTestId('tab-action').click();
   });
-  await test.step('everything else is in the menu', async () => {
+  await test.step('the menu has the settings and the way out, and nothing to unfold', async () => {
     await inMenu(page, async (menu) => {
-      await expect(menu.getByTestId('table-mode')).toBeVisible();
-      for (const id of ['btn-undo', 'btn-redo', 'btn-network-overlay']) await expect(menu.getByTestId(id)).toBeVisible();
-      for (const id of ['btn-toggle-hints', 'menu-fx-toggle']) await expect(menu.getByTestId(id)).toHaveCount(0);
-      await expect(menu.getByTestId('btn-replay-turn')).toHaveCount(0); // Nobody has moved yet.
+      await expect(menu.getByTestId('menu-volume')).toBeVisible();
+      await expect(menu.getByRole('switch')).toHaveCount(5);
+      await expect(menu.locator('details')).toHaveCount(0);
+      for (const id of [...inTheLog, 'table-mode', 'menu-tools-disclosure', 'btn-toggle-hints', 'menu-fx-toggle', 'btn-export-table', 'btn-open-in-sandbox']) await expect(menu.getByTestId(id), id).toHaveCount(0);
     });
   });
 });
@@ -445,7 +507,7 @@ for (const locale of ['ko', 'en']) test(`the map opens whole, pans freely and st
   const arch = page.getByTestId('execution-arch');
   const picker = page.getByTestId('action-wizard');
   const board = page.getByTestId('svg-board');
-  for (const size of DESKTOP) {
+  for (const size of [FULL_HD, ...DESKTOP]) {
     await test.step(`${size.width}x${size.height}`, async () => {
       await page.setViewportSize(size);
       await expectNoSiteHeader(page);
@@ -459,6 +521,11 @@ for (const locale of ['ko', 'en']) test(`the map opens whole, pans freely and st
       // The whole printed map is in view, clear of every floating HUD cluster.
       await expect(board).toHaveAttribute('data-overview', 'true');
       await expect.poll(() => coveredPlaces(page, HUD)).toEqual([]);
+      // The southern merchants, bonus and all, keep a little clear of the resting hand.
+      expect(await page.evaluate(() => {
+        const south = [...document.querySelectorAll('[data-testid^="merchant-"]')].map((one) => one.getBoundingClientRect().bottom);
+        return Math.min(...[...document.querySelectorAll('.fan-card')].map((card) => card.getBoundingClientRect().top)) - Math.max(...south);
+      }), 'Between the lowest merchant and the hand').toBeGreaterThanOrEqual(8);
 
       // Dragging the map pans the camera smoothly without moving the page.
       const beforeDrag = await board.getAttribute('viewBox');
@@ -495,10 +562,10 @@ for (const locale of ['ko', 'en']) test(`the map opens whole, pans freely and st
     });
   }
 
-  // The network and coal overlays cycle through the menu and with N.
+  // The network and coal overlays cycle from the log and with N.
   const netSvg = page.getByTestId('network-overlay');
   await expect(netSvg).toHaveAttribute('data-mode', 'off');
-  await useMenu(page, 'btn-network-overlay');
+  await useLog(page, 'btn-network-overlay');
   await expect(netSvg).toHaveAttribute('data-mode', 'network');
   await page.keyboard.press('n');
   await expect(netSvg).toHaveAttribute('data-mode', 'coal');
@@ -571,6 +638,12 @@ test('a card dragged from the hand builds, borrows or returns without moving the
     await expect(zones).toHaveCount(0);
     await page.mouse.move(720, 20, { steps: 5 });
     await saveAuditShot(page, '03g-card-drag-no-bar');
+    // Leaning or not, no corner of the held card comes near the edge of the screen.
+    for (const [x, y] of [[4, 4], [1436, 4], [4, 700], [1436, 640], [720, 2]] as const) {
+      await page.mouse.move(x, y, { steps: 3 });
+      const face = await page.locator('.drag-face').evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+      expect(Math.min(face.left, face.top, 1440 - face.right, 900 - face.bottom), `${x},${y}`).toBeGreaterThanOrEqual(6);
+    }
     const site = await centerOf(page, 'slot-birmingham-0');
     await page.mouse.move(site.x, site.y, { steps: 8 });
     await saveAuditShot(page, '10-card-drag-drop');
@@ -589,8 +662,8 @@ test('a card dragged from the hand builds, borrows or returns without moving the
     await saveAuditShot(page, '13-turn-playback-overlay');
     await expect(reticle).toHaveCount(0);
     await expect(board).toHaveAttribute('data-overview', 'true');
-    // The menu shows the move again, and touching the map ends it at once.
-    await useMenu(page, 'btn-replay-turn');
+    // The log shows the move again, and touching the map ends it at once.
+    await useLog(page, 'btn-replay-turn');
     await expect(reticle).toBeVisible();
     await page.mouse.move(700, 300);
     await page.mouse.wheel(0, -100);
@@ -743,7 +816,6 @@ test('a barrel opens its owner\'s mat and Escape opens a working game menu', asy
       getComputedStyle(part).overflowY === 'visible' ? 0 : part.scrollHeight - part.clientHeight))), `Scrolling at ${size.width}x${size.height}`).toBeLessThanOrEqual(1);
   }
 
-  await revealInMenu(menu, 'menu-ambient-toggle');
   for (const id of ['menu-music-toggle', 'nav-sound-toggle', 'menu-ambient-toggle', 'menu-camera-toggle', 'btn-toggle-curtain']) {
     const toggle = page.getByTestId(id);
     const before = await toggle.getAttribute('aria-checked');
@@ -808,8 +880,7 @@ test('the table fits a phone', async ({ page }) => {
 test('towns with three industries stand one over two, on the map and in the picker', async ({ page }) => {
   await startHotseat(page);
   // With a wild card and money enough, every site can be built on.
-  await useMenu(page, 'btn-open-in-sandbox');
-  await openDrawerTab(page, 'sandbox');
+  await openInSandbox(page);
   await page.getByTestId('sandbox-hand').locator('summary').click();
   await page.getByTestId('sandbox-add-card').selectOption({ label: '만능 지역' });
   await page.getByTestId('sandbox-money').fill('90');
@@ -874,8 +945,249 @@ test('the market shelf on a phone closes on a press beside it, which does nothin
     await expect(market).toHaveAttribute('aria-expanded', 'true');
     await dismiss();
     await expect(market).toHaveAttribute('aria-expanded', 'false');
+    await expect(market).toBeFocused();
     await expect(page.getByTestId('action-wizard')).toHaveCount(0);
     await expect(page.getByTestId('execution-arch')).toHaveCount(0);
     await expect(page.getByTestId('game-menu-modal')).toHaveCount(0);
   });
+});
+
+/** Every box the browser or a stylesheet draws around something on the map, and how many of the map's own rings are lit. */
+const focusMarks = (page: Page) => page.evaluate(() => {
+  const stage = document.querySelector<HTMLElement>('.board-stage')!;
+  const boxes = [stage, ...stage.querySelectorAll('*')].flatMap((el) => {
+    const { outlineStyle, outlineWidth, boxShadow } = getComputedStyle(el);
+    return (outlineStyle !== 'none' && outlineWidth !== '0px') || boxShadow !== 'none' ? [el.outerHTML.slice(0, 80)] : [];
+  });
+  const lit = [...stage.querySelectorAll('.kbd-ring, .board-nav-cue')].filter((ring) => getComputedStyle(ring).opacity !== '0');
+  return { boxes, rings: lit.filter((ring) => ring.matches('.kbd-ring')).length, cue: lit.filter((ring) => ring.matches('.board-nav-cue')).length };
+});
+
+test('the pointer never leaves a frame on the map, and the keyboard draws one in the shape of the thing', async ({ page }) => {
+  await startHotseat(page);
+  const board = page.getByTestId('svg-board');
+  const clean = async (after: string) => expect(await focusMarks(page), after).toEqual({ boxes: [], rings: 0, cue: 0 });
+  const focused = () => page.evaluate(() => document.activeElement?.closest('[data-testid]')?.getAttribute('data-testid') ?? '');
+  const pressRoad = async (id: string) => {
+    const at = await page.getByTestId(id).evaluate((road) => {
+      const path = road.querySelector('path')!;
+      const { x, y } = path.getPointAtLength(path.getTotalLength() / 2).matrixTransform(path.getScreenCTM()!);
+      return { x, y };
+    });
+    await page.mouse.click(at.x, at.y);
+  };
+  await clean('at rest');
+  await page.mouse.move(700, 400);
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.wheel(0, i < 3 ? -120 : 120);
+    await clean('while the wheel turns');
+  }
+  await page.mouse.down();
+  for (let i = 1; i <= 5; i++) {
+    await page.mouse.move(700 + i * 24, 400 + i * 12);
+    await clean('while the map is pulled');
+  }
+  await page.mouse.up();
+  await clean('once it is let go');
+  await page.keyboard.press('0');
+  await expect(board).toHaveAttribute('data-overview', 'true');
+
+  await test.step('roads, sites and merchants under the pointer', async () => {
+    // From Birmingham a canal can be dug. The far north is out of reach.
+    for (const id of ['link-birmingham-dudley', 'link-birmingham-oxford', 'link-belper-leek']) {
+      await pressRoad(id);
+      await clean(id);
+      await page.keyboard.press('Escape');
+      await page.mouse.move(700, 60);
+      if (await page.getByTestId('game-menu-modal').count()) await closeGameMenu(page);
+    }
+    for (const id of ['slot-birmingham-0', 'merchant-oxford-0']) {
+      await page.getByTestId(id).click();
+      await clean(id);
+      await page.keyboard.press('Escape');
+      if (await page.getByTestId('game-menu-modal').count()) await closeGameMenu(page);
+    }
+  });
+  await test.step('the ends of the zoom, in every corner', async () => {
+    for (const [zoom, turns] of [['far', 14], ['near', -22]] as const) {
+      await page.mouse.move(720, 420);
+      for (let i = 0; i < Math.abs(turns); i++) await page.mouse.wheel(0, Math.sign(turns) * 240);
+      for (const [corner, dx, dy] of [['nw', 1, 1], ['se', -1, -1]] as const) {
+        for (let i = 0; i < 5; i++) {
+          await page.mouse.move(720 - dx * 300, 420 - dy * 200);
+          await page.mouse.down();
+          await page.mouse.move(720 + dx * 300, 420 + dy * 200, { steps: 3 });
+          await page.mouse.up();
+        }
+        await clean(`${zoom} ${corner}`);
+        await saveAuditShot(page, `20-corner-${zoom}-${corner}`);
+      }
+    }
+    await page.mouse.move(700, 60);
+    await page.keyboard.press('0');
+    await expect(board).toHaveAttribute('data-overview', 'true');
+  });
+  await test.step('Tab', async () => {
+    await page.locator('.board-stage').focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    expect(await focusMarks(page)).toEqual({ boxes: [], rings: 0, cue: 1 });
+    await page.getByTestId('action-network').click();
+    await page.locator('.board-stage').focus();
+    const seen = new Set<string>();
+    for (let i = 0; i < 60 && !seen.has('link'); i++) {
+      await page.keyboard.press('Tab');
+      const id = await focused();
+      if (!/^(slot|link|merchant)-/.test(id)) continue;
+      seen.add(id.split('-')[0]!);
+      expect(await focusMarks(page), id).toEqual({ boxes: [], rings: 1, cue: 0 });
+    }
+    expect([...seen]).toContain('link');
+    await saveAuditShot(page, '20-keyboard-ring-road');
+    // The next press of the pointer puts it out.
+    await page.mouse.move(700, 400);
+    await page.mouse.down();
+    await clean('a press after the keyboard');
+    await page.mouse.up();
+  });
+});
+
+test('a lifted card covers none of the names beside it', async ({ page }) => {
+  await startHotseat(page);
+  /** How far the card at `index` lies over the ribbon or the medallions of each other one, and whose name the screen shows there. */
+  const covered = (index: number) => cards(page).evaluateAll((all, index) => {
+    const lifted = all[index]!.getBoundingClientRect();
+    return all.flatMap((card, i) => {
+      if (i === index) return [];
+      const label = card.querySelector('.card-banner, .card-medallions')!.getBoundingClientRect();
+      const own = card.getBoundingClientRect();
+      const next = i + 1 < all.length ? all[i + 1]!.getBoundingClientRect().left : Infinity;
+      // What a resting hand shows of the label. On the left it was covered from the start by the card after it.
+      const right = Math.min(label.right, next, own.right);
+      const over = Math.min(lifted.right, right) - Math.max(lifted.left, label.left);
+      const seen = document.elementFromPoint((label.left + right) / 2, label.top + label.height / 2)?.closest('[data-testid^="card-"]');
+      return over > 1.5 || seen !== card ? [`${card.getAttribute('aria-label')} by ${Math.round(over)}px`] : [];
+    });
+  }, index);
+  const still = () => cards(page).evaluateAll((all) => all.map((card) => Math.round(card.getBoundingClientRect().x)));
+  for (const size of [FULL_HD, ...DESKTOP]) {
+    await page.setViewportSize(size);
+    await page.mouse.move(size.width / 2, 200);
+    await page.getByTestId('action-pass').click();
+    await page.mouse.move(size.width / 2, 200);
+    await page.waitForTimeout(300);
+    const rest = await still();
+    for (const index of [0, 3, 6, 7]) {
+      // Taken by its name, as a player would, and not by the middle that its neighbor covers.
+      const card = cards(page).nth(index);
+      await card.hover({ position: { x: 24, y: 24 } });
+      await expect(card).toBeInViewport({ ratio: 0.99 });
+      await expect.poll(() => covered(index), `${index} at ${size.width}`).toEqual([]);
+      if (index === 7) expect(await still()).toEqual(rest);
+      // The pointer still holds the card it lifted.
+      await page.waitForTimeout(250);
+      expect(await card.evaluate((el) => el.matches(':hover'))).toBe(true);
+    }
+    await expect(page.getByTestId('reading-card')).toHaveCount(0);
+    await page.mouse.move(size.width / 2, 200);
+    await expect.poll(still).toEqual(rest);
+    await page.getByTestId('action-reset').click();
+  }
+  await test.step('by keyboard, with a ring that a chosen card keeps', async () => {
+    await cards(page).nth(3).focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect.poll(() => covered(3)).toEqual([]);
+    await page.keyboard.press('Enter');
+    await expect(cards(page).nth(3)).toHaveAttribute('aria-pressed', 'true');
+    await expect(cards(page).nth(3).locator('.card-frame')).toHaveCSS('outline-style', 'solid');
+  });
+});
+
+test('no number at the table is set smaller than eleven pixels on a small laptop', async ({ page }) => {
+  await page.setViewportSize(DESKTOP[1]!);
+  await startHotseat(page);
+  const small = await page.evaluate(() => {
+    const found = new Set<string>();
+    const walker = document.createTreeWalker(document.querySelector('[data-testid="page-play"]')!, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const text = walker.currentNode.textContent!.trim();
+      const parent = walker.currentNode.parentElement!;
+      // The map itself is read by zooming in.
+      if (!/\d/.test(text) || parent.closest('[data-testid="svg-board"], .sr-only, title') || !parent.getClientRects().length) continue;
+      const scale = parent instanceof SVGGraphicsElement ? parent.getScreenCTM()!.a : 1;
+      const size = parseFloat(getComputedStyle(parent).fontSize) * scale;
+      if (size < 10.95) found.add(`${parent.closest('[class]')?.getAttribute('class')} "${text}" ${size.toFixed(1)}px`);
+    }
+    return [...found];
+  });
+  expect(small).toEqual([]);
+  // Each level numeral stands clear of the tile below it.
+  const gaps = await page.evaluate(() => {
+    const tiles = [...document.querySelectorAll('.steam-rail-tile')];
+    return tiles.slice(1).map((tile, i) =>
+      tile.querySelector('.steam-tile')!.getBoundingClientRect().top - tiles[i]!.querySelector('.steam-level')!.getBoundingClientRect().bottom);
+  });
+  expect(gaps.length).toBeGreaterThan(0);
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(1);
+});
+
+test('a played card flies from where it lay to the pile beside the deck', async ({ page }) => {
+  await startHotseat(page);
+  const pile = await page.locator('[data-fx-anchor="discard"]').boundingBox();
+  const deck = (await page.getByTestId('deck-count').boundingBox())!;
+  expect(pile).toMatchObject({ width: 8, height: 8 });
+  expect(pile!.x + pile!.width).toBeLessThanOrEqual(deck.x);
+  await draftAction(page, 'loan');
+  const from = (await cards(page).first().boundingBox())!;
+  const flight = page.locator('[data-fx="card-fly"][data-to="discard"]');
+  await page.getByTestId('action-confirm').click();
+  await expect(flight).toHaveCount(1);
+  const path = await flight.evaluate((el) => {
+    const read = (name: string) => parseFloat(getComputedStyle(el).getPropertyValue(name));
+    const [x, y] = [parseFloat(el.style.left), parseFloat(el.style.top)];
+    return { x, y, toX: x + read('--fx-dx'), toY: y + read('--fx-dy'), lasts: getComputedStyle(el.querySelector('.fx-flight')!).animationDuration, side: el.querySelector('.fx-card')!.getAttribute('data-side') };
+  });
+  expect(path).toMatchObject({ lasts: '0.32s', side: 'face' });
+  expect(path.x).toBeGreaterThanOrEqual(from.x - 40);
+  expect(path.x).toBeLessThanOrEqual(from.x + from.width + 40);
+  expect(path.y).toBeGreaterThan(450);
+  expect(Math.abs(path.toX - pile!.x - 4)).toBeLessThanOrEqual(2);
+  expect(Math.abs(path.toY - pile!.y - 4)).toBeLessThanOrEqual(2);
+  await expect(flight).toHaveCount(0);
+});
+
+test('on a phone a finger resting on a card reads it, and playing it is still a tap', async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await startHotseat(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', x = 0, y = 0) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: /Start|Move/.test(type) ? [{ x, y }] : [] });
+  const card = cards(page).nth(3);
+  const box = (await card.boundingBox())!;
+  const [x, y] = [box.x + 16, box.y + 16];
+  const reading = page.getByTestId('reading-card');
+  const endings = {
+    'letting go': () => touch('touchEnd'),
+    moving: async () => { await touch('touchMove', x + 3, y - 14); await expect(reading).toHaveCount(0); await touch('touchCancel'); },
+    cancelling: () => touch('touchCancel'),
+  };
+  for (const [how, end] of Object.entries(endings)) await test.step(how, async () => {
+    await touch('touchStart', x, y);
+    await expect(reading).toBeVisible();
+    await expect(reading).toContainText((await card.getAttribute('aria-label'))!);
+    expect((await reading.locator('.card-frame').boundingBox())!.width).toBeGreaterThanOrEqual(112);
+    await expect(reading).toBeInViewport({ ratio: 0.99 });
+    if (how === 'letting go') await saveAuditShot(page, '12-mobile-card-reading-390x844');
+    await end();
+    await expect(reading).toHaveCount(0);
+    await page.waitForTimeout(100);
+    await expect(card).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('drag-card-ghost')).toHaveCount(0);
+  });
+  await touch('touchStart', x, y);
+  await touch('touchEnd');
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  await expect(reading).toHaveCount(0);
 });

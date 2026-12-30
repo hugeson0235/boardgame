@@ -46,6 +46,7 @@ export function MarketDock({ coal, iron, drawerOpen, onHover }: { coal: number; 
   const t = useT();
   const [expanded, setExpanded] = useState(false);
   const shelf = useRef<HTMLElement>(null);
+  const fold = useRef<HTMLButtonElement>(null);
   // Unfolded, it lies over the map. The next press anywhere else only puts it away, and an action does so by itself.
   useEffect(() => {
     if (!expanded) return;
@@ -54,6 +55,7 @@ export function MarketDock({ coal, iron, drawerOpen, onHover }: { coal: number; 
       if (shelf.current?.contains(event.target as Node)) return;
       swallow(event);
       setExpanded(false);
+      fold.current?.focus({ preventScroll: true });
       // The press must not reach the slot underneath as a click either.
       window.addEventListener('click', swallow, { capture: true, once: true });
       window.addEventListener('pointerup', () => window.setTimeout(() => window.removeEventListener('click', swallow, true)), { once: true });
@@ -62,6 +64,7 @@ export function MarketDock({ coal, iron, drawerOpen, onHover }: { coal: number; 
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       swallow(event);
       setExpanded(false);
+      fold.current?.focus({ preventScroll: true });
     };
     window.addEventListener('pointerdown', press, true);
     window.addEventListener('keydown', keydown, true);
@@ -80,7 +83,7 @@ export function MarketDock({ coal, iron, drawerOpen, onHover }: { coal: number; 
         <Column kind="coal" count={coal} onHover={onHover} />
         <Column kind="iron" count={iron} onHover={onHover} />
       </div>
-      <button type="button" data-testid="btn-market-expand" aria-expanded={expanded} className="steam-market-fold"
+      <button ref={fold} type="button" data-testid="btn-market-expand" aria-expanded={expanded} className="steam-market-fold"
         aria-label={t(expanded ? 'market.collapse' : 'market.expand')} onClick={() => setExpanded(!expanded)} />
     </aside>
   );

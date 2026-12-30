@@ -3,7 +3,7 @@ import type { CardDrag } from './useCardDrag';
 
 const WIDTH = 118;
 const HEIGHT = 170;
-const INSET = 12;
+const INSET = 8;
 /** Between the card and what is under the pointer, or the town it would land in. */
 const GAP = 22;
 
@@ -26,8 +26,9 @@ export function DragCardOverlay({ drag }: { drag: CardDrag }) {
   const boxX = right + w + INSET <= innerWidth ? right : left;
   const boxY = y - h * 0.76;
   const within = (at: number, size: number, limit: number) => Math.max(INSET, Math.min(limit - size - INSET, at));
-  const cx = within(boxX, w, innerWidth) + (w - WIDTH) / 2;
-  const cy = within(boxY, h, innerHeight) + (h - HEIGHT) / 2;
+  // Room is kept for the furthest it can lean, so no corner leaves the screen while it swings back.
+  const cx = within(boxX + (w - widest.w) / 2, widest.w, innerWidth) + (widest.w - WIDTH) / 2;
+  const cy = within(boxY + (h - widest.h) / 2, widest.h, innerHeight) + (widest.h - HEIGHT) / 2;
   return (
     <div className="drag-ghost pointer-events-none fixed top-0 left-0 z-40" data-testid="drag-card-ghost" aria-hidden
       style={{ transform: `translate3d(${cx}px, ${cy}px, 0)` }}>

@@ -28,12 +28,13 @@
   --steam-serif: 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif KR', Georgia, serif;
   --steam-gold: #967749;
   --steam-gold-hi: #d8ba7c;
-  --steam-iron: linear-gradient(165deg, #1e1712, #150f0b 30%, #0c0805 75%, #17100b);
+  /* A thin light along the upper lip: the moon by night, the sun by day. */
+  --steam-iron: linear-gradient(#20232b, transparent 6px), linear-gradient(165deg, #1e1712, #150f0b 30%, #0c0805 75%, #17100b);
 }
 :root[data-theme='day'] {
   --steam-gold: #a2814b;
   --steam-gold-hi: #dcc083;
-  --steam-iron: linear-gradient(165deg, #261d16, #1a130e 30%, #110c08 75%, #1e160f);
+  --steam-iron: linear-gradient(#32251a, transparent 6px), linear-gradient(165deg, #261d16, #1a130e 30%, #110c08 75%, #1e160f);
 }
 
 /* Cast iron stays dark by day as well: the light tokens of the page would vanish on it. */
@@ -73,7 +74,7 @@
   background: radial-gradient(circle at 36% 28%, #e9d8a8, #b9954f 58%, #735429);
   box-shadow: inset 0 0 0 1.5px #7c551b99, 0 1px 2px #000a;
   color: #2a1706;
-  font: 700 max(10.5px, calc(16 * var(--u))) / 1 var(--steam-serif);
+  font: 700 max(11px, calc(16 * var(--u))) / 1 var(--steam-serif);
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: -0.04em;
 }
@@ -450,7 +451,21 @@
   padding: 0.5rem 0.5rem 0.625rem;
   border-bottom: 1px solid var(--rule);
 }
-.steam-log-tools > select {
+.steam-log-tools > :is(select, .wide) {
+  grid-column: 1 / -1;
+}
+.steam-log-tools > .btn {
+  min-height: 2.125rem;
+}
+.steam-log-tools .value {
+  margin-left: auto;
+  color: var(--accent-text);
+}
+.steam-log-tools.foot {
+  border-top: 1px solid var(--rule);
+  border-bottom: 0;
+}
+.steam-log-tools.foot > .btn:only-child {
   grid-column: 1 / -1;
 }
 /* Nothing has happened yet: one line on a slip of paper. */
@@ -617,14 +632,14 @@
 .score-winner {
   margin-bottom: 0.875rem;
   color: #7c2015;
-  font: italic 700 1.25rem / 1.4 var(--steam-serif);
+  font: italic 700 1.625rem / 1.3 var(--steam-serif);
   text-align: center;
+  overflow-wrap: anywhere;
 }
-.score-pages {
-  display: grid;
-  grid-template-columns: minmax(15rem, 5fr) minmax(0, 7fr);
-  align-items: start;
-  gap: 1rem 1.75rem;
+.score-winner > svg {
+  display: block;
+  margin: 0 auto 0.125rem;
+  color: #a5762b;
 }
 .score-seats {
   display: grid;
@@ -634,22 +649,50 @@
 }
 .score-seats > li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 1.75rem auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.75rem;
   padding: 0.4375rem 0.875rem;
   border: 1px solid var(--rule);
   box-shadow: 0 3px 0 -1px #e0d4b8, 0 3px 0 0 var(--rule);
 }
+.score-seats > li[data-rank='1'] {
+  background: linear-gradient(90deg, #d9a94a4d, transparent 70%);
+}
+.score-seats .rank {
+  color: #7c2015;
+  font: 700 1.375rem / 1 var(--steam-serif);
+  font-variant-numeric: lining-nums;
+  text-align: center;
+}
 .score-seats .who {
   overflow: hidden;
   font: italic 600 1.1875rem / 1.3 var(--steam-serif);
-  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .score-seats .steam-hex {
   --mark: 3rem;
+}
+.score-detail {
+  margin-top: 0.875rem;
+}
+.score-detail > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.25rem;
+  padding-inline: 0.25rem 0.625rem;
+  color: var(--accent-text);
+  font: 700 1rem / 1.3 var(--font-display);
+  list-style: none;
+  cursor: pointer;
+}
+.score-detail > summary::-webkit-details-marker {
+  display: none;
+}
+.score-detail[open] > summary > svg {
+  rotate: 90deg;
 }
 .score-table {
   width: 100%;
@@ -685,9 +728,6 @@
 @media (width < 48rem) {
   .steam-modal-body {
     padding-inline: 1rem;
-  }
-  .score-pages {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 .steam-close {
@@ -988,8 +1028,9 @@
   cursor: pointer;
 }
 .steam-rail-tile {
-  --mark: calc(29 * var(--u));
-  --face: calc(79 * var(--u));
+  --mark: max(21px, calc(29 * var(--u)));
+  /* On a short screen the numeral keeps its size, so the tile gives way to it. */
+  --face: min(calc(79 * var(--u)), calc(96 * var(--u) - 15px));
   position: relative;
   display: grid;
   grid-template-columns: calc(34 * var(--u)) 1fr calc(34 * var(--u));
@@ -1081,7 +1122,7 @@
   background: #0d0b09;
   color: #f8efdc;
   text-align: center;
-  font: 700 max(10.5px, calc(14 * var(--u))) / 1.05 var(--steam-serif);
+  font: 700 max(11px, calc(14 * var(--u))) / 1.05 var(--steam-serif);
 }
 .steam-badge {
   position: absolute;
@@ -1092,7 +1133,7 @@
   border-radius: 3px;
   background: #0d0b09d9;
   color: #fff1d3;
-  font: 700 max(10px, calc(13 * var(--u))) / 1.25 var(--steam-serif);
+  font: 700 max(11px, calc(13 * var(--u))) / 1.25 var(--steam-serif);
   font-variant-numeric: lining-nums;
 }
 .steam-badge svg {
@@ -1389,7 +1430,7 @@
     --foot: 0px;
     --row: clamp(64px, min((100dvh - 178px - var(--foot)) / 7, 13.4vw), 168px);
     --face: calc(var(--row) - 22px - 9px);
-    --mark: clamp(20px, calc(var(--row) * 0.28), 44px);
+    --mark: clamp(21px, calc(var(--row) * 0.28), 44px);
     margin-top: 2.5rem;
     margin-bottom: 0.75rem;
   }
@@ -1802,7 +1843,7 @@
   }
   .steam-rail .steam-level {
     margin-top: 1px;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1;
   }
   .steam-rail .steam-badge, .steam-rail .steam-lock {

@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/config.js';
+import { USERNAME_ATTEMPTS } from '../src/auth/username.js';
 import { Browser, createGuest, PASSWORD, registerUser, startApp } from './helpers/harness.js';
 
 let app: FastifyInstance;
@@ -76,6 +77,87 @@ describe('local accounts', () => {
     const unknown = await login({ identifier: 'nobody', password: 'wrong password' });
     expect(wrong.status).toBe(401);
     expect(unknown.body).toEqual(wrong.body);
+  });
+
+  it('registers without a username and generates one that says nothing about the email', async () => {
+    app = await startApp();
+    const browser = new Browser(app);
+    const body = { email: 'jane.doe-1984@example.com', displayName: '제인', password: PASSWORD };
+    const response = await browser.post('/api/auth/register', body);
+    expect(response.status).toBe(201);
+    const { user } = response.body;
+    expect(user).toMatchObject({ email: body.email, displayName: '제인' });
+    expect(user.username).toMatch(/^player_[0-9a-f]{8}$/);
+
+    // Every alias the API has ever accepted still signs this account in.
+    const login = (key: string, value: string) =>
+      new Browser(app).post('/api/auth/login', { [key]: value, password: PASSWORD });
+    for (const [key, value] of [
+      ['identifier', body.email],
+      ['email', 'JANE.DOE-1984@example.com'],
+      ['identifier', user.username],
+      ['username', user.username],
+    ] as const) {
+      const signedIn = await login(key, value);
+      expect([key, signedIn.status, signedIn.body.user?.id]).toEqual([key, 200, user.id]);
+    }
+
+    const again = await new Browser(app).post('/api/auth/register', body);
+    expect([again.status, again.body.error.code]).toEqual([409, 'EMAIL_TAKEN']);
+  });
+
+  it('never publishes the email, its local part or the username', async () => {
+    app = await startApp();
+    const browser = new Browser(app);
+    const { user } = (
+      await browser.post('/api/auth/register', {
+        email: 'privatelocalpart@example.com', displayName: '공개 이름', password: PASSWORD,
+      })
+    ).body;
+    app.ctx.database.sqlite
+      .prepare('INSERT INTO player_stats (user_id, game_id, ranked_played, updated_at) VALUES (?, ?, 1, 0)')
+      .run(user.id, 'secret-hand');
+    const anonymous = new Browser(app);
+    const board = (await anonymous.get('/api/leaderboard?gameId=secret-hand')).body;
+    expect(board.entries).toMatchObject([{ userId: user.id, displayName: '공개 이름' }]);
+    const stats = (await anonymous.get(`/api/users/${user.id}/stats`)).body;
+    expect(stats.user).toMatchObject({ id: user.id, displayName: '공개 이름' });
+    for (const publicBody of [board.entries[0], stats.user]) {
+      expect(publicBody).not.toHaveProperty('username');
+      expect(publicBody).not.toHaveProperty('email');
+      expect(JSON.stringify(publicBody)).not.toMatch(/privatelocalpart|player_/);
+    }
+    expect((await browser.get('/api/auth/me')).body.user.username).toBe(user.username);
+  });
+
+  it('tries another generated name after a collision, but only so often', async () => {
+    app = await startApp();
+    const { repos } = app.ctx;
+    const createUser = repos.createUser;
+    const collision = () => Object.assign(new Error('UNIQUE constraint failed: users_username_lower_uq'), { errcode: 2067 });
+    const tried: string[] = [];
+    let failures = 2;
+    repos.createUser = async (input) => {
+      tried.push(input.username);
+      if (failures-- > 0) throw collision();
+      return createUser(input);
+    };
+    const register = (email: string) =>
+      new Browser(app).post('/api/auth/register', { email, displayName: 'X', password: PASSWORD });
+    expect((await register('one@example.com')).status).toBe(201);
+    expect(new Set(tried).size).toBe(3);
+
+    tried.length = 0;
+    failures = Infinity;
+    expect((await register('two@example.com')).status).toBe(500);
+    expect(tried).toHaveLength(USERNAME_ATTEMPTS);
+  });
+
+  it('answers 409 when sign-ups without a username race for one email', async () => {
+    app = await startApp();
+    const body = { email: 'a@example.com', displayName: 'R', password: PASSWORD };
+    const responses = await Promise.all([1, 2, 3].map(() => new Browser(app).post('/api/auth/register', body)));
+    expect(responses.map((r) => r.status).sort()).toEqual([201, 409, 409]);
   });
 
   it('logout invalidates the session on the server, not just in the browser', async () => {
@@ -187,10 +269,19 @@ describe('Google OAuth', () => {
     expect(Object.fromEntries(body)).toMatchObject({ code: 'abc', client_secret: 'client-secret' });
     const { user } = (await first.get('/api/auth/me')).body;
     expect(user).toMatchObject({ email: 'alice@example.com', displayName: 'Alice G', hasPassword: false });
+    expect(user.username).toMatch(/^player_[0-9a-f]{8}$/);
 
     const second = new Browser(app);
     await signIn(second);
     expect((await second.get('/api/auth/me')).body.user.id).toBe(user.id);
+  });
+
+  it('does not make a public name out of the address when Google sends no name', async () => {
+    app = await startApp({ config: google, fetchImpl: mockGoogle({ ...profile, name: undefined }) });
+    const browser = new Browser(app);
+    await signIn(browser);
+    const { user } = (await browser.get('/api/auth/me')).body;
+    expect(user.displayName).toMatch(/^player_[0-9a-f]{8}$/);
   });
 
   it('links to the signed-in local account and keeps its password', async () => {

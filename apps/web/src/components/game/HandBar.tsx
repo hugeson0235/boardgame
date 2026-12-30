@@ -1,5 +1,5 @@
-import { memo, type CSSProperties } from 'react';
-import { cardName } from '@boardgame/game-brass-birmingham';
+import { memo, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { cardName, type Card } from '@boardgame/game-brass-birmingham';
 import { Check, X } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLocale, useT } from '../../i18n';
@@ -147,11 +147,55 @@ const CornerArch = memo(function CornerArch({ dropKind }: { dropKind: ActionKind
   );
 });
 
+/**
+ * How far the cards beside a lifted one have to part for it to cover none of them. Measured only when the
+ * hand itself changes size. Where the table has no room for that, the card is shown above the hand instead.
+ */
+function useSpread(cards: number) {
+  const fan = useRef<HTMLDivElement>(null);
+  const [spread, setSpread] = useState({ gap: 0, tight: false });
+  useLayoutEffect(() => {
+    const hand = fan.current;
+    if (!hand) return;
+    const measure = () => {
+      const [first, last] = [hand.querySelector<HTMLElement>('.fan-slot'), hand.querySelector<HTMLElement>('.fan-slot:last-child')];
+      const gap = cards > 1 && first && last ? Math.max(0, last.offsetWidth - first.offsetWidth) : 0;
+      const room = gap > 0 ? hand.clientWidth - (last!.offsetLeft + last!.offsetWidth - first!.offsetLeft) : 0;
+      const tight = gap > room;
+      setSpread((old) => (old.gap === gap && old.tight === tight ? old : { gap, tight }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(hand);
+    return () => observer.disconnect();
+  }, [cards]);
+  return { fan, ...spread };
+}
+
+/** The card being read, whole and with its name in full, above a hand too crowded to show it. */
+function ReadingCard({ card }: { card: Card }) {
+  const locale = useLocale();
+  const preview = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const at = document.querySelector(`[data-testid="${CSS.escape(`card-${card.id}`)}"]`)?.getBoundingClientRect();
+    const self = preview.current!;
+    if (!at) return;
+    const half = self.offsetWidth / 2 + 8;
+    self.style.left = `${Math.max(half, Math.min(window.innerWidth - half, at.x + at.width / 2))}px`;
+  }, [card.id]);
+  return (
+    <div ref={preview} className="steam-card-preview" data-testid="reading-card" aria-hidden>
+      <p>{cardName(card)[locale]}</p>
+      <CardFace card={card} />
+    </div>
+  );
+}
+
 export function HandBar() {
   const t = useT();
   const locale = useLocale();
   const { table } = useFlow();
-  const { enabled, drag, handlers, onCardPointerDown, onCardClick } = useCardDrag();
+  const { enabled, pressed, drag, handlers, onCardPointerDown, onCardClick } = useCardDrag();
   const { cardId, scoutIds, kind, setHoveredCard } = useDraftStore(
     useShallow(({ cardId, scoutIds, kind, setHoveredCard }) => ({ cardId, scoutIds, kind, setHoveredCard })),
   );
@@ -162,7 +206,20 @@ export function HandBar() {
   const owner = state.players.find((p) => p.id === handOwnerId);
   // Once the card is chosen, the hand gets out of the map's way: raised, it covers the southern towns.
   const raised = useWantsCard() || !!spent;
-  const unhover = () => setHoveredCard(null);
+  const count = owner && handVisible ? owner.hand.length : 0;
+  const { fan, gap, tight } = useSpread(count);
+  /** The card a mouse or the keyboard rests on. A finger has to stay on it a moment. */
+  const [read, setRead] = useState<string | null>(null);
+  const hover = (id: string, byTouch = false) => {
+    setHoveredCard(id);
+    if (!byTouch) setRead(id);
+  };
+  const unhover = () => {
+    setHoveredCard(null);
+    setRead(null);
+  };
+  const previewed = drag ? null : pressed ?? (tight ? read : null);
+  const preview = previewed && handVisible ? owner?.hand.find((card) => card.id === previewed) : null;
   return (
     <section
       className="steam-dock"
@@ -170,19 +227,20 @@ export function HandBar() {
       data-dragging={!!drag}
       aria-label={owner && t('hand.title', { name: owner.displayName })}
     >
-      <div className="hand-fan" data-raised={raised} data-fx-anchor="hand"
-        style={{ '--cards': owner?.hand.length ?? 0 } as CSSProperties}>
+      <div ref={fan} className="hand-fan" data-raised={raised} data-fx-anchor="hand"
+        style={{ '--cards': owner?.hand.length ?? 0, '--spread': `${tight ? 0 : gap}px` } as CSSProperties}>
         {!owner || !handVisible ? (
           <p className="steam-iron steam-panel steam-hand-note">{t('hand.hidden')}</p>
         ) : owner.hand.length === 0 ? (
           <p className="steam-iron steam-panel steam-hand-note">{t('hand.empty')}</p>
-        ) : owner.hand.map((card) => (
+        ) : owner.hand.map((card, i) => (
           <span
             key={card.id}
             className="fan-slot"
-            onPointerEnter={() => setHoveredCard(card.id)}
+            style={{ '--bow': count > 1 ? (2 * i) / (count - 1) - 1 : 0 } as CSSProperties}
+            onPointerEnter={(event) => hover(card.id, event.pointerType === 'touch')}
             onPointerLeave={unhover}
-            onFocus={() => setHoveredCard(card.id)}
+            onFocus={(event) => hover(card.id, !event.target.matches(':focus-visible'))}
             onBlur={unhover}
           >
             <button
@@ -195,10 +253,13 @@ export function HandBar() {
               data-testid={`card-${card.id}`}
               data-card-type={card.type}
               aria-label={cardName(card)[locale]}
-              title={cardName(card)[locale]}
               {...handlers}
               onPointerDown={(event) => onCardPointerDown(card, event)}
-              onClick={(event) => onCardClick(card, event)}
+              onContextMenu={(event) => { if (pressed) event.preventDefault(); }}
+              onClick={(event) => {
+                setRead(null);
+                onCardClick(card, event);
+              }}
             >
               <CardFace card={card} />
             </button>
@@ -206,6 +267,7 @@ export function HandBar() {
         ))}
       </div>
       {mode !== 'replay' && <CornerArch dropKind={drag?.target?.kind ?? null} />}
+      {preview && <ReadingCard card={preview} />}
       {drag && <DragCardOverlay drag={drag} />}
     </section>
   );

@@ -155,7 +155,6 @@ export interface PlayerStats {
 export interface LeaderboardEntry {
   rank: number;
   userId: string;
-  username: string;
   displayName: string;
   avatarUrl: string | null;
   eloRating: number;
@@ -166,7 +165,7 @@ export interface LeaderboardEntry {
   winRate: number;
 }
 export interface UserStats {
-  user: Pick<User, 'id' | 'username' | 'displayName' | 'avatarUrl' | 'createdAt'>;
+  user: Pick<User, 'id' | 'displayName' | 'avatarUrl' | 'createdAt'>;
   stats: PlayerStats[];
   recentMatches: MatchSummary[];
 }

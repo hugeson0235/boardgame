@@ -24,7 +24,7 @@ export function VpHex({ value }: { value?: number | string }) {
       <path d="M13 3.2 22.4 8.6 13 14 3.6 8.6z" fill="#fff" opacity="0.14" />
       {text === null
         ? <path d="m13 7.4 2 4.3 4.7.6-3.4 3.2.9 4.7L13 17.9l-4.2 2.3.9-4.7-3.4-3.2 4.7-.6z" fill="#fff3d2" />
-        : <text x="13" y={typeof value === 'number' ? 19 : 17.6} fontSize={typeof value === 'string' ? 9.5 : value === undefined ? 10.5 : text.length > 1 ? 13 : 15} fill="#fff8e6">{text}</text>}
+        : <text x="13" y={typeof value === 'number' ? 19 : 17.6} fontSize={typeof value === 'string' ? 9.5 : value === undefined ? 10.5 : text.length > 1 ? 14 : 15} fill="#fff8e6">{text}</text>}
     </svg>
   );
 }
@@ -36,7 +36,7 @@ export function IncomeArrow({ value }: { value?: number }) {
       <path d="M5 21v4.6c0 2 4 3.6 9 3.6s9-1.6 9-3.6V21z" fill="#c48d2e" stroke="#2f1c08" strokeWidth="1" />
       <ellipse cx="14" cy="21.4" rx="9" ry="3.6" fill="#f2cd70" stroke="#2f1c08" strokeWidth="0.8" />
       <path d="M14 1 27 13.6h-5.4V23H6.4v-9.4H1z" fill="#fffaf0" stroke="#2f1c08" strokeWidth="1.2" strokeLinejoin="round" />
-      {value !== undefined && <text x="14" y="19.4" fontSize="14.5" fill="#22150a">{value}</text>}
+      {value !== undefined && <text x="14" y="19.6" fontSize="15" fill="#22150a">{value}</text>}
     </svg>
   );
 }
@@ -195,7 +195,7 @@ export function RightIndustryDock({ state, playerId, drawerOpen, onOpenMat }: Ri
     );
   });
   const open = () => onOpenMat(player.id);
-  const name = `${player.displayName} · ${t('hand.openMat')} (M)`;
+  const name = `${player.displayName} · ${t('hand.openMat')}`;
   return (
     <aside className="steam-iron steam-frame steam-rail pointer-events-auto" data-testid="right-industry-dock"
       data-drawer={drawerOpen} data-player={player.id} aria-label={`${player.displayName} · ${t('mat.nextTile')}`}>

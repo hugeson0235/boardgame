@@ -20,17 +20,17 @@ export function HandViewer({ table }: { table: Table }) {
   );
 }
 
-/** What can be done with a replay besides watching it, at the head of its log. */
+/** What can be done with a replay besides watching it, among the tools of its log. */
 export function ReplayTools({ table }: { table: Table }) {
   const t = useT();
   const { branchToSandbox, exportReplay } = useGameStore();
   const navigate = useUiStore((s) => s.navigate);
   return (
-    <div className="steam-log-tools">
+    <>
       <HandViewer table={table} />
       <button type="button" className="btn btn-sm" data-testid="btn-branch-sandbox" onClick={() => { branchToSandbox(); navigate({ view: 'play' }); }}><GitBranch size={15} />{t('replay.branch')}</button>
       <button type="button" className="btn btn-sm" data-testid="btn-export-json" onClick={() => exportReplay().catch(toastError)}><Download size={15} />{t('table.exportJson')}</button>
-    </div>
+    </>
   );
 }
 

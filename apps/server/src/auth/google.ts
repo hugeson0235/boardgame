@@ -5,6 +5,7 @@ import type { AppContext } from '../context.js';
 import type { UserRow } from '../db/schema.js';
 import { AppError, isUniqueViolation } from '../lib/errors.js';
 import { safeEqual } from './session.js';
+import { USERNAME_ATTEMPTS, generateUsername } from './username.js';
 
 const STATE_COOKIE = 'bg_oauth_state';
 const STATE_PATH = '/api/auth/google';
@@ -138,20 +139,20 @@ export function registerGoogleRoutes(app: FastifyInstance, ctx: AppContext): voi
       return existing;
     }
 
-    const base =
-      (profile.email?.split('@')[0] ?? 'player').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 16) || 'player';
-    for (let attempt = 0; ; attempt++) {
+    for (let attempt = 1; ; attempt++) {
+      const username = generateUsername();
       try {
         return await repos.createOAuthUser({
           email,
-          username: `${base}_${randomBytes(4).toString('hex')}`,
-          displayName: (profile.name?.trim() || base).slice(0, 40),
+          username,
+          // The display name is public, so without a name from Google it must not fall back on the address.
+          displayName: (profile.name?.trim() || username).slice(0, 40),
           avatarUrl: profile.picture ?? null,
           provider: 'google',
           providerAccountId: profile.sub,
         });
       } catch (err) {
-        if (!isUniqueViolation(err) || attempt >= 3) throw err;
+        if (!isUniqueViolation(err) || attempt >= USERNAME_ATTEMPTS) throw err;
         // A concurrent callback may have created this very account.
         const raced = await repos.findUserByOAuth('google', profile.sub);
         if (raced) return raced;

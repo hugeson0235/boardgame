@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { exportJson, importFromHub, placeLink, placeTile } from './sandbox.js';
-import { buildLink, cards, closeDrawer, draftAction, inMenu, openDrawerTab, openHub, openSandboxModal, startHotseat, useMenu } from './table.js';
+import { buildLink, cards, closeDrawer, draftAction, openDrawerTab, openHub, openInSandbox, openSandboxModal, startHotseat } from './table.js';
 
 test('edit the sandbox, lay rail, replay two actions and round-trip a branch', async ({ page }) => {
   const errors: string[] = [];
@@ -46,9 +46,9 @@ test('edit the sandbox, lay rail, replay two actions and round-trip a branch', a
   await openDrawerTab(page, 'log');
   await expect(page.getByTestId('action-log').getByRole('listitem')).toHaveCount(2);
 
-  const history = await exportJson(page, 'btn-export-table');
+  const history = await exportJson(page, 'sandbox');
   expect(JSON.parse(history.buffer.toString())).toMatchObject({
-    initialSnapshot: { era: 'rail', coalMarket: 9, ironMarket: 4, links: [] },
+    initialSnapshot: { variant: 'standard', era: 'rail', coalMarket: 9, ironMarket: 4, links: [] },
     actions: [
       { seq: 1, action: { type: 'network', linkIds: ['birmingham-dudley'], coalSources: ['dudley:0'] } },
       { seq: 2, action: { type: 'loan' } },
@@ -79,14 +79,11 @@ test('edit the sandbox, lay rail, replay two actions and round-trip a branch', a
   await page.getByTestId('btn-branch-sandbox').click();
   await expect(page.getByTestId('page-play')).toHaveAttribute('data-mode', 'sandbox');
   await expect(page.getByTestId('replay-scrubber')).toHaveCount(0);
-  await inMenu(page, async (menu) => {
-    await expect(menu.getByTestId('btn-undo')).toBeDisabled();
-    await expect(menu.getByTestId('btn-redo')).toBeDisabled();
-  });
+  await openDrawerTab(page, 'sandbox');
+  for (const id of ['btn-undo', 'btn-redo']) await expect(page.getByTestId('sandbox-editor-panel').getByTestId(id)).toBeDisabled();
   await expect(cash).toHaveText('47');
 
-  await openDrawerTab(page, 'sandbox');
-  const branch = await exportJson(page, 'btn-export-json');
+  const branch = await exportJson(page, 'sandbox');
   expect(JSON.parse(branch.buffer.toString())).toMatchObject({
     actions: [],
     initialSnapshot: {
@@ -100,7 +97,7 @@ test('edit the sandbox, lay rail, replay two actions and round-trip a branch', a
   await expect(cards(page)).toHaveCount(7);
   await expect(page.getByTestId('action-loan')).toBeEnabled();
   await expect(link).toHaveAttribute('data-owner', 'p1');
-  const restored = await exportJson(page, 'btn-export-table');
+  const restored = await exportJson(page, 'sandbox');
   expect(JSON.parse(restored.buffer.toString())).toEqual(JSON.parse(branch.buffer.toString()));
   expect(errors).toEqual([]);
 });
@@ -110,8 +107,7 @@ test('sell, scout, develop and build by answering on the board', async ({ page }
   await openHub(page, errors);
   // The fixed deal has a cotton merchant with beer in Oxford and gives Ada a Stafford card.
   await startHotseat(page);
-  await useMenu(page, 'btn-open-in-sandbox');
-  await openDrawerTab(page, 'sandbox');
+  await openInSandbox(page);
   await placeTile(page, 'birmingham:0', 'cotton', 'p1', 1);
   await placeTile(page, 'coalbrookdale:1', 'iron', 'p1');
   await placeTile(page, 'birmingham:2', 'iron', 'p2', 3);

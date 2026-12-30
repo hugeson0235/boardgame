@@ -27,6 +27,8 @@ interface Position {
 export interface TableEffectsLayerProps extends Position {
   svgRef: RefObject<SVGSVGElement | null>;
   lastCardRect?: CardRect | null;
+  /** Whose cards lie at the foot of the screen. Everyone else's leave from their plaque, face down. */
+  handOwnerId?: string | null;
 }
 
 function watchMotion(change: () => void) {
@@ -55,11 +57,11 @@ export function useFxStep({ state, positionKey, mode, suppress }: Position, step
 }
 
 type Particle = Exclude<FxEvent, { kind: 'banner' }>;
-type Batch = { key: string; events: Particle[]; card: CardRect | null };
-type Placement = { event: Particle; style: CSSProperties };
+type Batch = { key: string; events: Particle[]; card: CardRect | null; owner: string | null };
+type Placement = { event: Particle; style: CSSProperties; hidden?: boolean };
 const center = (rect: CardRect) => ({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
 
-function projectBatch({ events, card }: Batch, svg: SVGSVGElement | null): Placement[] {
+function projectBatch({ events, card, owner }: Batch, svg: SVGSVGElement | null): Placement[] {
   const matrix = boardMatrix(svg);
   const banner = document.querySelector('.fx-velvet')?.getBoundingClientRect();
   const anchors = new Map<string, Point>();
@@ -73,6 +75,8 @@ function projectBatch({ events, card }: Batch, svg: SVGSVGElement | null): Place
     const rect = document.querySelector(`[data-fx-anchor="${CSS.escape(name)}"]`)?.getBoundingClientRect();
     if (rect?.width && rect.height) {
       const point = center(rect);
+      // A tucked hand lies mostly below the screen. What can be seen of it is where its cards are.
+      if (name === 'hand') point.y = (Math.max(0, rect.top) + Math.min(window.innerHeight, rect.bottom)) / 2;
       anchors.set(name, point);
       return point;
     }
@@ -96,6 +100,7 @@ function projectBatch({ events, card }: Batch, svg: SVGSVGElement | null): Place
     let delay = 0;
     let textX = 0;
     let textY = 0;
+    let hidden: boolean | undefined;
     switch (event.kind) {
       case 'tile-impact':
       case 'tile-flip-burst':
@@ -127,8 +132,10 @@ function projectBatch({ events, card }: Batch, svg: SVGSVGElement | null): Place
         break;
       }
       case 'card-fly': {
-        const hand = anchor('hand') ?? anchor(`player-${event.playerId}`);
-        origin = event.from === 'hand' ? (card ? center(card) : hand) : anchor('deck');
+        const own = event.playerId === owner;
+        hidden = !own;
+        const hand = (own ? anchor('hand') : undefined) ?? anchor(`player-${event.playerId}`);
+        origin = event.from === 'hand' ? (own && card ? center(card) : hand) : anchor('deck');
         target = event.to === 'hand' ? hand : anchor('discard');
         if (!target) continue;
         delay = event.from === 'deck' ? 220 : 0;
@@ -146,7 +153,7 @@ function projectBatch({ events, card }: Batch, svg: SVGSVGElement | null): Place
     const dx = target ? target.x - origin.x : 0;
     const dy = target ? target.y - origin.y : 0;
     const arc = Math.min(145, Math.max(34, Math.hypot(dx, dy) * 0.2), Math.min(origin.y, target?.y ?? Infinity) * 0.8);
-    placements.push({ event, style: {
+    placements.push({ event, hidden, style: {
       left: origin.x, top: origin.y,
       '--fx-dx': `${dx}px`, '--fx-dy': `${dy}px`, '--fx-arc': `${arc}px`, '--fx-delay': `${delay}ms`,
       '--fx-text-x': `${textX}px`, '--fx-text-y': `${textY}px`,
@@ -157,7 +164,7 @@ function projectBatch({ events, card }: Batch, svg: SVGSVGElement | null): Place
   return placements;
 }
 
-function ParticleArt({ event }: { event: Particle }) {
+function ParticleArt({ event, hidden }: { event: Particle; hidden?: boolean }) {
   switch (event.kind) {
     case 'tile-impact': return <span className="fx-ring" />;
     case 'tile-flip-burst':
@@ -178,7 +185,7 @@ function ParticleArt({ event }: { event: Particle }) {
       return Array.from({ length: count }, (_, i) => (
         <span key={i} className="fx-flight" style={{ '--fx-index': i } as CSSProperties}>
           <span className="fx-token">
-            {event.kind === 'card-fly' && <span className="fx-card" data-side={event.from === 'hand' ? 'face' : 'back'} />}
+            {event.kind === 'card-fly' && <span className="fx-card" data-side={event.from === 'hand' && !hidden ? 'face' : 'back'} />}
             {event.kind === 'coin-fly' && <span className="fx-coin" />}
             {event.kind === 'resource-fly' && (event.resource === 'beer'
               ? <Barrel size={21} /> : <Cube kind={event.resource} size={23} />)}
@@ -216,19 +223,20 @@ function Burst({ batch, svgRef, remove }: {
     return () => window.clearTimeout(timer);
   }, [batch.key, remove]);
 
-  return placements.map(({ event, style }) => (
-    <span key={event.id} className="fx-origin" style={style} data-fx={event.kind}>
-      <ParticleArt event={event} />
+  return placements.map(({ event, style, hidden }) => (
+    <span key={event.id} className="fx-origin" style={style} data-fx={event.kind} data-to={event.kind === 'card-fly' ? event.to : undefined}>
+      <ParticleArt event={event} hidden={hidden} />
     </span>
   ));
 }
 
 export function TableEffectsLayer(props: TableEffectsLayerProps) {
-  const { state, positionKey, svgRef, lastCardRect } = props;
+  const { state, positionKey, svgRef, lastCardRect, handOwnerId = null } = props;
   const locale = useLocale();
   const [batches, setBatches] = useState<Batch[]>([]);
   const remove = useCallback((key: string) => setBatches((all) => all.filter((batch) => batch.key !== key)), []);
   const usedCard = useRef<CardRect | null>(null);
+  const seat = useRef(handOwnerId);
 
   useFxStep(props, (before) => {
     const draft = useDraftStore.getState() as { lastCardRect?: CardRect | null };
@@ -237,8 +245,10 @@ export function TableEffectsLayer(props: TableEffectsLayerProps) {
     usedCard.current = rect ?? null;
     if (!before) return setBatches([]);
     const events = diffStateToFx(before, state, locale).filter((e) => e.kind !== 'banner');
-    if (events.length) setBatches((all) => [...all, { key: positionKey, events, card }]);
+    if (events.length) setBatches((all) => [...all, { key: positionKey, events, card, owner: seat.current }]);
   });
+  // On a shared device the hand has already passed on when a move is drawn, so the last one is remembered.
+  useLayoutEffect(() => { seat.current = handOwnerId; });
 
   return (
     <div className="fixed inset-0 z-30 pointer-events-none overflow-hidden" aria-hidden="true" data-testid="table-fx-layer">

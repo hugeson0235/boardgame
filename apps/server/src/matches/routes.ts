@@ -99,9 +99,9 @@ export function registerMatchRoutes(app: FastifyInstance, ctx: AppContext): void
       repos.listMatches({ userId: user.id, status: 'finished', limit: RECENT_MATCHES, offset: 0 }),
     ]);
     return {
+      // Public, so the login alias stays out of it.
       user: {
         id: user.id,
-        username: user.username,
         displayName: user.displayName,
         avatarUrl: user.avatarUrl,
         createdAt: user.createdAt,

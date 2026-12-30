@@ -77,12 +77,12 @@ function WiredPlayPage({ table }: { table: Table }) {
       <><CinematicBanner {...props} /><LoanLedgerOverlay {...props} /></>
     ),
     renderGameMenu: (props: Parameters<NonNullable<Parameters<typeof PlayPage>[0]['renderGameMenu']>>[0]) => (
-      <GameMenuModal {...props} networkMode={networkMode} onCycleNetwork={cycleNetwork}
-        onReplayTurn={hasLastTurn ? replayLastTurn : null} />
+      <GameMenuModal {...props} />
     ),
     renderNetworkOverlay: ({ state, playerId }: Parameters<NonNullable<Parameters<typeof PlayPage>[0]['renderNetworkOverlay']>>[0]) => (
       <NetworkOverlay state={state} playerId={playerId} mode={networkMode} focusTarget={activeStep?.target ?? null} />
     ),
+    logTools: { networkMode, onCycleNetwork: cycleNetwork, onReplayTurn: hasLastTurn ? replayLastTurn : null },
   }), [theme, networkMode, cycleNetwork, activeStep, hasLastTurn, replayLastTurn]);
 
   return <PlayPage table={table} cameraRef={cameraRef} {...slots} />;

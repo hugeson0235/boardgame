@@ -41,15 +41,15 @@ export function UtilityControls() {
       </button>
       <button
         type="button"
-        className="btn btn-quiet px-2"
+        className="btn btn-quiet whitespace-nowrap px-2"
         aria-label={t('nav.language')}
         title={t('nav.language')}
         data-testid="nav-lang-toggle"
         onClick={() => changeLocale(locale === 'ko' ? 'en' : 'ko')}
       >
-        <span className={locale === 'ko' ? 'text-accent-text' : 'text-muted'}>한</span>
+        <span className="text-accent-text">{t('language.this')}</span>
         <span aria-hidden className="text-muted">/</span>
-        <span className={locale === 'en' ? 'text-accent-text' : 'text-muted'}>EN</span>
+        <span className="text-muted">{t('language.other')}</span>
       </button>
       {identity && (
         <span className="hidden max-w-40 items-center gap-1.5 truncate px-2 text-sm md:flex" data-testid="nav-user">

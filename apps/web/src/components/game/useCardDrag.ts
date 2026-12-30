@@ -6,6 +6,8 @@ import { useDraftStore } from '../../store/draftStore';
 import { useFlow } from './ActionFlow';
 
 const DRAG_THRESHOLD = 8;
+/** A finger that rests this long on a card reads it instead of playing it. */
+const LONG_PRESS = 380;
 type CardPointer = PointerEvent<HTMLButtonElement>;
 type Target =
   | { kind: 'build'; build: BrassLegalHints['builds'][number] }
@@ -53,14 +55,21 @@ export function useCardDrag() {
   const gesture = useRef<Gesture | null>(null);
   const suppressClick = useRef<string | null>(null);
   const [drag, setDrag] = useState<CardDrag | null>(null);
+  const [pressed, setPressed] = useState<string | null>(null);
+  const press = useRef(0);
   const draggingCardId = useDraftStore((s) => s.draggingCardId);
 
+  const endPress = useCallback(() => {
+    window.clearTimeout(press.current);
+    setPressed(null);
+  }, []);
   const cancel = useCallback(() => {
     gesture.current = null;
+    endPress();
     setDrag(null);
     const draft = useDraftStore.getState();
     if (draft.draggingCardId !== null) draft.setDraggingCard(null);
-  }, []);
+  }, [endPress]);
 
   // Escape or a draft reset can cancel the gesture before the pointer is lifted.
   useEffect(() => {
@@ -96,6 +105,13 @@ export function useCardDrag() {
     gesture.current = {
       card, pointerId: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, active: false, town: null,
     };
+    if (event.pointerType === 'mouse') return;
+    window.clearTimeout(press.current);
+    press.current = window.setTimeout(() => {
+      // Lifting the finger puts the preview away and does nothing else.
+      suppressClick.current = card.id;
+      setPressed(card.id);
+    }, LONG_PRESS);
   }
 
   function onPointerMove(event: CardPointer) {
@@ -106,6 +122,7 @@ export function useCardDrag() {
     if (!held.active) {
       if (Math.hypot(x - held.x, y - held.y) <= DRAG_THRESHOLD) return;
       held.active = true;
+      endPress();
       suppressClick.current = held.card.id;
       draft.setHoveredCard(null);
       draft.setDraggingCard(held.card.id);
@@ -130,6 +147,7 @@ export function useCardDrag() {
     const held = gesture.current;
     if (!held || held.pointerId !== event.pointerId) return;
     gesture.current = null;
+    endPress();
     if (!held.active) return;
     const { card } = held;
     const draft = useDraftStore.getState();
@@ -167,7 +185,7 @@ export function useCardDrag() {
   }
 
   return {
-    enabled, drag: enabled && draggingCardId === drag?.card.id ? drag : null,
+    enabled, pressed, drag: enabled && draggingCardId === drag?.card.id ? drag : null,
     onCardPointerDown, onCardClick,
     handlers: { onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture: onPointerCancel },
   };

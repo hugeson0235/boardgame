@@ -3,6 +3,8 @@ import { X } from 'lucide-react';
 import { useT } from '../../i18n';
 import { LedgerCorners } from './LedgerCorners';
 import '../../styles/steam-hud.css';
+import '../../styles/steam-bottom.css';
+import '../../styles/dialogs.css';
 
 interface Props {
   title: string;

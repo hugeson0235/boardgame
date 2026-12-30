@@ -2,8 +2,9 @@
 
     python apps/web/tools/paint_county.py        (needs numpy, scipy and Pillow, and npm install)
 
-It writes county-night.webp, county-day.webp, mist-night.webp and mist-day.webp in about a minute. Run it
-again after moving towns or routes in geometry.ts: lanes, houses and clearings follow them. The rivers are
+It writes county-night.webp, county-day.webp, mist-night.webp and mist-day.webp in about a minute, and prints
+how light the open country came out. Night and day are one painting in two lights: what each kind of ground is
+colored, and how light it is, is decided in PALETTE and TONES. Run it again after moving towns or routes in geometry.ts: lanes, houses and clearings follow them. The rivers are
 those of the original painted maps, board-day.webp. Every random choice is seeded, so a run can be repeated.
 """
 import json
@@ -63,7 +64,9 @@ def step(low, high, value):
 
 
 def mix(a, b, t):
-    t = t[..., None] if isinstance(t, np.ndarray) and t.ndim == 2 else t
+    """From `a` to `b`. A map of weights also spreads over colors."""
+    if np.ndim(t) == 2 and (np.ndim(a) in (1, 3) or np.ndim(b) in (1, 3)):
+        t = t[..., None]
     return a + (b - a) * t
 
 
@@ -79,8 +82,25 @@ def noise(size, octaves=5, seed=0, **more):
     return fbm((H, W), size * SCALE, octaves, seed=seed, **more)
 
 
-def luma(picture):
-    return picture @ np.array([0.3, 0.59, 0.11], np.float32)
+TO_XYZ = np.array([[0.4124564, 0.3575761, 0.1804375], [0.2126729, 0.7151522, 0.072175], [0.0193339, 0.119192, 0.9503041]], np.float32)
+WHITE = TO_XYZ.sum(1)
+
+
+def to_lab(picture):
+    """CIE L*a*b* under D65. Lightness is judged in it, because the eye judges it so."""
+    v = np.asarray(picture, np.float32) / 255
+    linear = np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
+    t = linear @ TO_XYZ.T / WHITE
+    f = np.where(t > 0.008856, np.cbrt(t), 7.787 * t + 16 / 116)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1).astype(np.float32)
+
+
+def from_lab(lab):
+    y = (lab[..., 0] + 16) / 116
+    f = np.stack([y + lab[..., 1] / 500, y, y - lab[..., 2] / 200], -1)
+    t = np.where(f > 0.2068966, f ** 3, (f - 16 / 116) / 7.787)
+    linear = np.clip((t * WHITE) @ np.linalg.inv(TO_XYZ).T, 0, 1)
+    return (np.where(linear <= 0.0031308, linear * 12.92, 1.055 * linear ** (1 / 2.4) - 0.055) * 255).astype(np.float32)
 
 
 def from_towns(x, y):
@@ -165,7 +185,7 @@ def crowns():
 
 
 def plant(color, where, spacing, seed):
-    """Dabs trees wherever `where` allows, the nearer ones over the farther ones, on one soft shadow."""
+    """Dabs trees wherever `where` allows, the nearer ones over the farther ones, on one soft shadow. Gives back where they stand."""
     source = np.random.default_rng(seed)
     count = int(W * H / (3.2 * SCALE) ** 2)
     # Close together in the heart of a wood, and up to 8 units apart along its margin.
@@ -178,7 +198,7 @@ def plant(color, where, spacing, seed):
     greens = np.array([rgb(c) for c in ('62794a', '6e8450', '566f43', '7b8650', '5d7546', '83804f')])
     lit = greens[source.integers(0, len(greens), len(xs))]
     dark = rgb('344738')
-    shade = np.zeros((H + 80, W + 80), np.float32)
+    shade, cover = np.zeros((H + 80, W + 80), np.float32), np.zeros((H + 80, W + 80), np.float32)
     padded = np.pad(color, ((40, 40), (40, 40), (0, 0)))
     corners = [(int(y) + 40 - len(stamps[c][1]) // 2, int(x) + 40 - len(stamps[c][1]) // 2) for x, y, c in zip(xs, ys, chosen)]
     for (a, b), c in zip(corners, chosen):
@@ -193,7 +213,9 @@ def plant(color, where, spacing, seed):
         a, b = corners[i]
         patch = padded[a:a + n, b:b + n]
         patch += (dark + (lit[i] - dark) * light[..., None] - patch) * alpha[..., None]
+        np.maximum(cover[a:a + n, b:b + n], alpha, out=cover[a:a + n, b:b + n])
     color[:] = padded[40:-40, 40:-40]
+    return cover[40:-40, 40:-40]
 
 
 def brushed(picture, reach):
@@ -213,10 +235,10 @@ def brushed(picture, reach):
     return out / total[..., None]
 
 
-# Where the county's industry stands: how many works are lit at night, and the roofs of the place.
+# Where the county's industry stands: how many windows may be lit at night, and how many of the roofs are tiled.
 HUBS = {
-    'birmingham': (5, 0.55), 'stoke-on-trent': (4, 0.8), 'coalbrookdale': (4, 0.7), 'wolverhampton': (3, 0.45),
-    'dudley': (3, 0.6), 'derby': (3, 0.35), 'worcester': (2, 0.75), 'coventry': (2, 0.5),
+    'birmingham': (10, 0.55), 'stoke-on-trent': (8, 0.8), 'coalbrookdale': (7, 0.7), 'wolverhampton': (6, 0.45),
+    'dudley': (6, 0.6), 'derby': (5, 0.35), 'worcester': (4, 0.75), 'coventry': (4, 0.5),
 }
 # A few other towns have a church and some houses, and no light in them.
 HAMLETS = ['leek', 'belper', 'stone', 'stafford', 'burton-on-trent', 'tamworth', 'kidderminster', 'nottingham']
@@ -226,22 +248,32 @@ STONES, SLATES, CLAYS = ('a89d88', '968b78', 'a09482', '887b69', '8a7360', '9c8f
 
 
 class Easel:
-    """Draws one place in map units, larger than it will be. The light comes from the upper left."""
+    """Draws one place in map units, larger than it will be. The light comes from the upper left. Beside the picture
+    it keeps where there are roofs and greenery, for these take their color from the hour of the day."""
 
     def __init__(self, cx, cy, reach, fine):
         self.origin, self.fine = np.array([cx - reach, cy - reach]), fine
         size = round(2 * reach * fine)
-        self.ink, self.shadow, self.lanes = Image.new('RGBA', (size, size)), Image.new('L', (size, size)), Image.new('L', (size, size))
-        self.draw, self.dark, self.way = (ImageDraw.Draw(layer) for layer in (self.ink, self.shadow, self.lanes))
+        self.ink = Image.new('RGBA', (size, size))
+        self.shadow, self.lanes, self.roofs, self.greens = (Image.new('L', (size, size)) for _ in range(4))
+        self.draw, self.dark, self.way, self.tiled, self.grown = (
+            ImageDraw.Draw(layer) for layer in (self.ink, self.shadow, self.lanes, self.roofs, self.greens))
 
     def spots(self, points):
         return [tuple((np.array(p, float) - self.origin) * self.fine) for p in points]
 
-    def fill(self, points, tone):
-        self.draw.polygon(self.spots(points), fill=(*np.clip(tone, 0, 255).astype(int).tolist(), 255))
+    def fill(self, points, tone, of='wall'):
+        spots = self.spots(points)
+        self.draw.polygon(spots, fill=(*np.clip(tone, 0, 255).astype(int).tolist(), 255))
+        self.tiled.polygon(spots, fill=255 if of == 'roof' else 0)
+        self.grown.polygon(spots, fill=255 if of == 'green' else 0)
 
-    def box(self, x, y, w, h, tone):
-        self.fill([(x, y), (x + w, y), (x + w, y - h), (x, y - h)], tone)
+    def box(self, x, y, w, h, tone, of='wall'):
+        self.fill([(x, y), (x + w, y), (x + w, y - h), (x, y - h)], tone, of)
+
+    def round(self, x, y, rx, ry, tone, of='wall'):
+        turn = np.linspace(0, 2 * np.pi, 18)
+        self.fill(list(zip(x + np.cos(turn) * rx, y + np.sin(turn) * ry)), tone, of)
 
 
 def building(easel, kind, x, y, w, source, tiled):
@@ -269,13 +301,13 @@ def building(easel, kind, x, y, w, source, tiled):
             peak = ((x0 + right) / 2, top - rise)
             back = (peak[0] + deep, peak[1] - deep * 0.55)
             easel.fill([(x0, top), (right, top), peak], wall * 0.96)
-            easel.fill([(right + 0.7, top + 0.8), (right + deep + 0.7, top - deep * 0.55 + 0.8), back, peak], roof * 0.72)
-            easel.fill([(x0 - 0.8, top + 0.9), (x0 + 0.5, top + 0.9), (peak[0], peak[1] + 1.1), (peak[0], peak[1] - 0.4)], roof * 1.25)
+            easel.fill([(right + 0.7, top + 0.8), (right + deep + 0.7, top - deep * 0.55 + 0.8), back, peak], roof * 0.72, 'roof')
+            easel.fill([(x0 - 0.8, top + 0.9), (x0 + 0.5, top + 0.9), (peak[0], peak[1] + 1.1), (peak[0], peak[1] - 0.4)], roof * 1.25, 'roof')
         else:
             ridge = [(x0 + deep * 0.5, top - rise), (right + deep * 0.5, top - rise)]
             easel.fill([(right, top), (right + deep, top - deep * 0.55), ridge[1]], wall * 0.5)
-            easel.fill([(x0 - 0.7, top + 0.7), (right + 0.5, top + 0.7), ridge[1], ridge[0]], roof)
-            easel.fill([ridge[0], ridge[1], (ridge[1][0], ridge[1][1] + 0.7), (ridge[0][0], ridge[0][1] + 0.7)], roof * 1.32)
+            easel.fill([(x0 - 0.7, top + 0.7), (right + 0.5, top + 0.7), ridge[1], ridge[0]], roof, 'roof')
+            easel.fill([ridge[0], ridge[1], (ridge[1][0], ridge[1][1] + 0.7), (ridge[0][0], ridge[0][1] + 0.7)], roof * 1.32, 'roof')
 
     def stack(px, foot, tall, wide, tone):
         easel.fill([(px - wide, foot), (px + wide, foot), (px + wide * 0.62, foot - tall), (px - wide * 0.62, foot - tall)], tone)
@@ -293,8 +325,8 @@ def building(easel, kind, x, y, w, source, tiled):
         easel.box(left + wide * 0.36, y - tall * 0.66, wide * 0.28, tall * 0.2, wall * 0.36)
         if source.random() < 0.7:
             tip = (left + wide * 0.6, y - tall - w * 0.62)
-            easel.fill([(left - 0.3, y - tall), (left + wide * 0.62, y - tall), tip], roof * 1.18)
-            easel.fill([(left + wide * 0.62, y - tall), (left + wide * 1.38, y - tall - 0.6), tip], roof * 0.7)
+            easel.fill([(left - 0.3, y - tall), (left + wide * 0.62, y - tall), tip], roof * 1.18, 'roof')
+            easel.fill([(left + wide * 0.62, y - tall), (left + wide * 1.38, y - tall - 0.6), tip], roof * 0.7, 'roof')
         else:
             for i in range(3):
                 easel.box(left + wide * (i * 0.38), y - tall + 0.1, wide * 0.22, 1.5, wall * 1.06)
@@ -319,16 +351,47 @@ def building(easel, kind, x, y, w, source, tiled):
     return panes
 
 
-def settle(color, clear, routes, shore):
-    """Church towers, mills and gabled houses close behind the towns. Gives back their windows."""
-    reach, fine = 150, 4 * SCALE  # The houses are drawn four times larger and then brought down.
+FINE = 4 * SCALE  # What is built is drawn four times larger and then brought down.
+
+
+class Built:
+    """What stands on the land, over the whole of it: anything at all, roofs, and greenery that was drawn by hand."""
+
+    def __init__(self):
+        self.any, self.roofs, self.greens = (np.zeros((H, W), np.float32) for _ in range(3))
+
+
+def set_down(color, built, easel, cx, cy, reach, around, ink, shadow, lane, bleed):
+    """Lays an easel over the land. `around` is how much of the country's own color it takes on, `bleed` how far that is gathered."""
+    small = round(2 * reach * SCALE)
+    px, py = (int(round(v)) for v in pixel(cx - reach, cy - reach))
+    rows, columns = slice(max(0, py), min(H, py + small)), slice(max(0, px), min(W, px + small))
+    crop = lambda picture: np.asarray(picture.resize((small, small), Image.Resampling.LANCZOS), np.float32)[
+        rows.start - py:rows.stop - py, columns.start - px:columns.stop - px]
+    patch = color[rows, columns]
+    near = gaussian_filter(patch, (bleed, bleed, 0))
+    patch += (rgb('a89a72') - patch) * (gaussian_filter(crop(easel.lanes), 2.4) / 255 * lane)[..., None]
+    patch *= (1 - gaussian_filter(crop(easel.shadow), 1.3) / 255 * shadow)[..., None]
+    drawn = crop(easel.ink)
+    # A breath of the country's own color, so that the stone belongs to it.
+    patch += (mix(drawn[..., :3], near, around) - patch) * (drawn[..., 3:] / 255 * ink)
+    color[rows, columns] = patch
+    alpha = drawn[..., 3] / 255
+    for whole, part in ((built.any, alpha), (built.roofs, alpha * crop(easel.roofs) / 255), (built.greens, alpha * crop(easel.greens) / 255)):
+        whole[rows, columns] = np.maximum(whole[rows, columns], part)
+    return rows, columns, alpha
+
+
+def settle(color, built, clear, routes, shore):
+    """Church towers, mills and gabled houses close behind the towns. Gives back the windows that can be seen."""
+    reach = 150
     windows = []
     field_at = lambda field, x, y: field[np.clip(pixel(x, y)[1], 0, H - 1).astype(int), np.clip(pixel(x, y)[0], 0, W - 1).astype(int)]
     for number, (name, (_, tiled)) in enumerate((HUBS | dict.fromkeys(HAMLETS, (0, 0.5))).items()):
         source = np.random.default_rng(4100 + number)
         left, top, right, bottom = BOXES[name]
         cx, cy = (left + right) / 2, (top + bottom) / 2
-        easel = Easel(cx, cy, reach, fine)
+        easel = Easel(cx, cy, reach, FINE)
         hub = name in HUBS
         works = 'kiln' if name == 'stoke-on-trent' else 'mill'
         wanted = ['church', works, *(['house', 'house', 'house', 'house', works, 'house', 'house', 'house', 'house'] if hub else ['house', 'house'])]
@@ -363,22 +426,225 @@ def settle(color, clear, routes, shore):
         # Trodden ground before the doors.
         for x, y, w, _ in homes:
             easel.way.ellipse([*easel.spots([(x - w * 0.8, y - 2.4)])[0], *easel.spots([(x + w * 0.85, y + 4.2)])[0]], fill=130)
-        for x, y, w, kind in sorted(homes, key=lambda home: home[1]):
-            windows += [(name, pane) for pane in building(easel, kind, x, y, w, source, tiled)[:2]]
-        small = round(2 * reach * SCALE)
-        px, py = (int(round(v)) for v in pixel(cx - reach, cy - reach))
-        rows_in, columns_in = slice(max(0, py), min(H, py + small)), slice(max(0, px), min(W, px + small))
-        crop = lambda picture: np.asarray(picture.resize((small, small), Image.Resampling.LANCZOS), np.float32)[
-            rows_in.start - py:rows_in.stop - py, columns_in.start - px:columns_in.stop - px]
-        patch = color[rows_in, columns_in]
-        around = gaussian_filter(patch, (14, 14, 0))
-        patch += (rgb('a89a72') - patch) * (gaussian_filter(crop(easel.lanes), 2.4) / 255 * 0.6)[..., None]
-        patch *= (1 - gaussian_filter(crop(easel.shadow), 1.3) / 255 * 0.7)[..., None]
-        ink = crop(easel.ink)
-        # A breath of the country's own color, so that the stone belongs to it.
-        patch += (mix(ink[..., :3], around, 0.2) - patch) * (ink[..., 3:] / 255 * 0.95)
-        color[rows_in, columns_in] = patch
+        panes = []
+        for number_of, (x, y, w, kind) in enumerate(sorted(homes, key=lambda home: home[1])):
+            panes += [(number_of, pane) for pane in building(easel, kind, x, y, w, source, tiled)]
+        # A window counts if its dark glass still shows once the houses before it are drawn, off the roads and beside the town.
+        for house, (x, y) in panes:
+            glass = easel.ink.getpixel(tuple(int(v) for v in easel.spots([(x, y)])[0]))
+            if sum(glass[:3]) < 200 and field_at(clear, x, y) > 3 and field_at(routes, x, y) > 11:
+                windows.append((name, f'{name}-{house}', x, y))
+        set_down(color, built, easel, cx, cy, reach, around=0.2, ink=0.95, shadow=0.7, lane=0.6, bleed=14)
     return windows
+
+
+def tree(easel, x, y, r, source):
+    tone = rgb('5f7647') * source.uniform(0.88, 1.08)
+    easel.dark.ellipse([*easel.spots([(x - r * 0.4, y - r * 0.4)])[0], *easel.spots([(x + r * 1.9, y + r * 0.6)])[0]], fill=110)
+    easel.round(x, y - r * 0.8, r, r * 0.95, tone * 0.7, 'green')
+    easel.round(x - r * 0.18, y - r * 1.0, r * 0.72, r * 0.66, tone, 'green')
+    easel.round(x - r * 0.32, y - r * 1.18, r * 0.36, r * 0.32, tone * 1.22, 'green')
+
+
+def stone_wall(easel, points, tall=1.7):
+    tone = rgb('9a8f7b')
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        easel.dark.polygon(easel.spots([(x0, y0), (x1, y1), (x1 + 3, y1 + 1), (x0 + 3, y0 + 1)]), fill=90)
+        easel.fill([(x0, y0), (x1, y1), (x1, y1 - tall), (x0, y0 - tall)], tone * 0.82)
+        easel.fill([(x0, y0 - tall), (x1, y1 - tall), (x1, y1 - tall - 0.6), (x0, y0 - tall - 0.6)], tone * 1.12)
+
+
+# What a traveller passes between the towns: middle, greatest width and height, and what is there. Drawn in this
+# order from seed 9200 on. Each is written around (0, 0), the middle of its foot. A place with no room is left out.
+def farmstead(e, s):
+    stone_wall(e, [(-23, -1), (-9, 0), (6, 0)])
+    building(e, 'house', -13, -4, 13, s, 0)
+    building(e, 'house', 6, -4, 17, s, 1)
+    for x in (18, 22):
+        e.round(x, -2.2, 2.4, 2.6, rgb('b79f63')), e.round(x - 0.6, -3, 1.4, 1.5, rgb('cdb578'))
+
+
+def potbank(e, s):
+    building(e, 'house', 11, -1, 17, s, 1)
+    building(e, 'kiln', -15, -1, 11, s, 1), building(e, 'kiln', -3, 0, 11.5, s, 1)
+
+
+def mansion(e, s):
+    tree(e, -20, -2, 4, s), tree(e, 20, -3, 3.6, s)
+    building(e, 'house', -7, -5, 15, s, 0), building(e, 'house', 6, -4, 18, s, 0)
+    stone_wall(e, [(-22, 0), (-3, 0)]), stone_wall(e, [(3, 0), (22, 0)])
+
+
+def viaduct(e, s):
+    brick, tall = rgb('87685a'), 15
+    e.dark.polygon(e.spots([(-22, 1), (26, 2.5), (27, -tall * 0.5), (22, -tall)]), fill=130)
+    e.box(-24, 0, 48, tall, brick)
+    e.box(-24, -tall, 48, 1.4, brick * 1.28)
+    for x in (-15, 0, 15):
+        arch = [(x - 5, 0.4), (x - 5, -7), *[(x + np.cos(a) * 5, -7 - np.sin(a) * 5) for a in np.linspace(np.pi, 0, 12)], (x + 5, 0.4)]
+        e.fill(arch, rgb('4b5240'))
+        e.fill([(x + 3.4, 0.4), (x + 5, 0.4), (x + 5, -7), (x + 3.4, -9.6)], brick * 0.62)
+    for x, y, r in ((-22, -9, 5), (22, -10, 5.4), (-24, -2, 6), (24, -1, 6), (-18, 1.5, 4.4), (18, 2, 4.6), (-7.5, 2.4, 3), (8, 2.8, 2.6)):
+        tree(e, x, y, r, s)
+
+
+def millyard(e, s):
+    building(e, 'mill', -9, -3, 25, s, 0)
+    building(e, 'house', 14, -2, 13, s, 1), building(e, 'house', 22, 0, 9, s, 1)
+    stone_wall(e, [(-24, 0), (4, 0)])
+
+
+def minster(e, s):
+    tree(e, -16, 0, 3, s)
+    building(e, 'church', 0, 0, 24, s, 0)
+    stone_wall(e, [(-6, 1), (17, 1)])
+
+
+def shops(e, s):
+    for x in (-13, -1, 11):
+        building(e, 'house', x, -1, 11.5, s, 0.8)
+        for beam in (-3.2, 0, 3.2):
+            e.box(x + beam - 0.25, -1, 0.5, 4.4, rgb('54483b'))
+
+
+def brewhouse(e, s):
+    building(e, 'house', -10, -2, 17, s, 0), building(e, 'house', 8, -1, 16, s, 1)
+    e.box(17, -1, 2.4, 12, rgb('7f6050')), e.box(18.4, -1, 1, 12, rgb('55413a'))
+    for x in (-19, -17):
+        e.round(x, -1, 1.1, 1.3, rgb('7c6140'))
+
+
+def manor(e, s):
+    for x, y, r in ((-19, 0, 4.4), (-15, 1.5, 3), (17, 0, 4), (20, 2, 3)):
+        tree(e, x, y, r, s)
+    building(e, 'house', -4, -3, 17, s, 1), building(e, 'house', 8, -2, 14, s, 1)
+
+
+def foundry(e, s):
+    building(e, 'mill', -4, -2, 22, s, 0)
+    e.fill([(8, 0), (18, 0), (14.6, -4.4), (12, -5)], rgb('4a4a48')), e.fill([(8, 0), (12, -5), (12.8, -2)], rgb('6a6a66'))
+
+
+def terrace(e, s):
+    for i, x in enumerate((-13, -4.6, 3.8, 12.2)):
+        building(e, 'house', x, -1 - i * 0.2, 9, s, 1 if i % 2 else 0.6)
+
+
+def tannery(e, s):
+    building(e, 'house', -7, -3, 13, s, 1), building(e, 'house', 8, 0, 12, s, 0)
+    stone_wall(e, [(-15, 0), (-1, 0)])
+
+
+def ruin(e, s):
+    stone = rgb('938a7b')
+    e.dark.polygon(e.spots([(-6, 1), (20, 2), (16, -9), (6, -18)]), fill=120)
+    e.fill([(-20, 0), (-20, -6), (-17, -8), (-14, -5), (-10, -7), (-6, -4), (-6, 0)], stone * 0.86)
+    e.fill([(-6, 0), (-6, -17), (-4, -20), (-2, -17.5), (0, -21), (3, -18), (4, -14), (4, 0)], stone)
+    e.fill([(4, 0), (4, -14), (7, -12), (7, -1)], stone * 0.6)
+    e.fill([(7, 0), (7, -5), (11, -7), (14, -3), (18, -4), (19, 0)], stone * 0.8)
+    e.box(-2.2, -8, 2, 4, stone * 0.4), e.box(-14, 0, 3, 3.4, stone * 0.42)
+
+
+def market(e, s):
+    building(e, 'church', -7, -2, 20, s, 1)
+    for x in (10, 18):
+        e.fill([(x - 3.4, 0), (x + 3.4, 0), (x + 3, -3), (x - 3, -3)], rgb('8c8069')), e.fill([(x - 4, -3), (x + 4, -3), (x, -7)], rgb('c0ae8c')), e.fill([(x, -3), (x + 4, -3), (x, -7)], rgb('8e7d62'))
+
+
+def row(e, s):
+    e.way.line(e.spots([(-22, 3), (-6, 2.4), (22, 3), (24, -14)]), fill=170, width=round(3 * FINE))
+    for i in range(5):
+        building(e, 'house', -17 + i * 8.3, 0, 8.8, s, 1)
+
+
+def orchard(e, s):
+    for line, y in enumerate((-10, -5, 0)):
+        for x in range(4 if line else 3):
+            tree(e, -13 + x * 5.4 + line, y, 2.2, s)
+    building(e, 'house', 11, 0, 9, s, 1)
+
+
+LANDMARKS = [
+    (172, 175, 48, 23, farmstead), (480, 158, 44, 18, potbank), (683, 191, 48, 25, mansion), (390, 294, 54, 27, viaduct),
+    (642, 340, 54, 24, millyard), (184, 370, 39, 36, minster), (401, 470, 40, 16, shops), (752, 549, 42, 22, brewhouse),
+    (928, 449, 44, 30, manor), (173, 560, 40, 25, foundry), (491, 596, 38, 21, terrace), (687, 586, 34, 19, tannery),
+    (353, 710, 43, 25, ruin), (557, 865, 43, 32, market), (754, 851, 45, 19, row), (162, 942, 32, 19, orchard),
+]
+BRIDGES = [(301, 734, 26, 9), (655, 288, 24, 8)]
+
+
+def tokens_apart(x, y):
+    """Map units from the nearest barge or engine, whether or not one is there yet."""
+    best = np.full(x.shape, 9999, np.float32)
+    for token in GEOMETRY['tokens']:
+        turn, scale = np.deg2rad(token['angle']), token['scale']
+        dx, dy = x - token['x'], y - token['y']
+        along, across = dx * np.cos(turn) + dy * np.sin(turn), dy * np.cos(turn) - dx * np.sin(turn)
+        half = 31 / 2 * scale
+        best = np.minimum(best, np.hypot(np.maximum(0, abs(along) - (64 / 2 * scale - half)), across) - half)
+    return best
+
+
+def furnish(color, built, clear, routes, shore, water):
+    """Farms, chapels and yards along the roads between the towns, and two bridges. Fainter than any town, and unlit.
+    Gives back where each one stands, so that it can be kept quiet in either light."""
+    marks = []
+    at = lambda field, x, y: field[np.clip(pixel(x, y)[1], 0, H - 1).astype(int), np.clip(pixel(x, y)[0], 0, W - 1).astype(int)]
+    shifts = sorted(((dx, dy) for dx in range(-12, 13, 2) for dy in range(-12, 13, 2) if np.hypot(dx, dy) <= 12), key=lambda d: np.hypot(*d))
+    taken = built.any.copy()
+    for number, (cx, cy, wide, high, draw) in enumerate(LANDMARKS):
+        gx, gy = np.meshgrid(np.arange(-wide / 2, wide / 2 + 1, 2), np.arange(-high / 2, high / 2 + 1, 2))
+        spot = next(((cx + dx, cy + dy) for dx, dy in shifts for x, y in [(cx + dx + gx, cy + dy + gy)] if (
+            at(clear, x, y).min() > 14 and at(routes, x, y).min() > 13 and at(shore, x, y).min() > 3
+            and tokens_apart(x, y).min() > 8 and at(taken, x, y).max() < 0.05)), None)
+        if spot is None:
+            print(f'no room for {draw.__name__}')
+            continue
+        source = np.random.default_rng(9200 + number)
+        reach = 48
+        # Its foot is the lower edge of its place.
+        easel = Easel(-0.0, -0.0, reach, FINE)
+        draw(easel, source)
+        ground = easel.spots([(-wide * 0.46, -3)])[0], easel.spots([(wide * 0.46, 3.6)])[0]
+        easel.way.ellipse([*ground[0], *ground[1]], fill=120)
+        rows, columns, alpha = set_down(color, built, easel, spot[0], spot[1] + high / 2 - 2, reach,
+                                        around=source.uniform(0.38, 0.48), ink=source.uniform(0.58, 0.68), shadow=0.30, lane=0.26, bleed=9)
+        taken[rows, columns] = np.maximum(taken[rows, columns], alpha)
+        marks.append((draw.__name__, rows, columns, alpha))
+    for cx, cy, long, broad in BRIDGES:
+        px, py = (int(v) for v in pixel(cx, cy))
+        around = np.s_[py - 28:py + 29, px - 28:px + 29]
+        wy, wx = np.nonzero(water[around] > 0.5)
+        if len(wx) < 40:
+            print('no river under a bridge')
+            continue
+        # The river runs along the longest axis of the water about here. The bridge lies across it.
+        flow = np.linalg.eigh(np.cov(wx, wy))[1][:, 1]
+        across = np.array([-flow[1], flow[0]]) * (1 if -flow[1] >= 0 else -1)
+        middle = np.array([cx, cy], float)
+        for _ in range(3):
+            reach_of = np.linspace(-long / 2, long / 2, 53)
+            wet = at(water, *(middle[:, None] + across[:, None] * reach_of)) > 0.5
+            if wet.any():
+                middle = middle + across * reach_of[wet].mean()
+        ends = np.array([middle - across * long / 2, middle + across * long / 2])
+        if not wet.any() or (at(shore, ends[:, 0], ends[:, 1]) < 1.2).any() or at(taken, *ends.T).max() > 0.1:
+            print('no dry footing for a bridge')
+            continue
+        easel = Easel(0, 0, 24, FINE)
+        stone, half = rgb('a39a86'), broad / 2 * 0.62
+        side = np.array([-across[1], across[0]]) * (1 if across[0] >= 0 else -1)
+        lay = lambda a0, a1, b0, b1: [across * a0 + side * b0, across * a1 + side * b0, across * a1 + side * b1, across * a0 + side * b1]
+        easel.dark.polygon(easel.spots([p + np.array([2, 2.5]) for p in lay(-long / 2, long / 2, -half, half)]), fill=170)
+        easel.fill(lay(-long / 2, long / 2, half, half + 2.4), stone * 0.62)
+        for a in (-4.2, 0, 4.2):
+            easel.fill(lay(a - 1.5, a + 1.5, half + 0.5, half + 2.5), stone * 0.3)
+        easel.fill(lay(-long / 2, long / 2, -half, half), stone * 0.94)
+        easel.fill(lay(-long / 2, long / 2, -half, -half + 0.8), stone * 1.2)
+        easel.fill(lay(-long / 2, long / 2, half - 0.8, half), stone * 1.12)
+        rows, columns, alpha = set_down(color, built, easel, *middle, 24, around=0.38, ink=0.68, shadow=0.30, lane=0.26, bleed=9)
+        marks.append(('bridge', rows, columns, alpha))
+    return marks
 
 
 def countryside():
@@ -413,7 +679,9 @@ def countryside():
     seed_x, seed_y = seeds[:, 0] / SCALE + CENTER[0] - LAND[0] / 2, seeds[:, 1] / SCALE + CENTER[1] - LAND[1] / 2
     valley = cKDTree(valleys).query(np.column_stack([seed_x, seed_y]))[1]
     crops = np.array([rgb(c) for c in ('6a8648', '7f934f', '8f9858', 'a5925c', 'ab9863', '738a4f', '877b50', '627c44')])
-    crop = mix(crops[rng.integers(0, len(crops), len(seeds))], soils[valley], 0.65) * rng.uniform(0.96, 1.04, (len(seeds), 1))
+    sown = rng.integers(0, len(crops), len(seeds))
+    barley = np.isin(sown, (3, 4, 6)).astype(np.float32)
+    crop = mix(crops[sown], soils[valley], 0.65) * rng.uniform(0.96, 1.04, (len(seeds), 1))
     # One crop runs into the next over two to five units.
     feather = 2 + 3 * noise(60, 2, 34)
     own, other = crop[field].astype(np.float32), crop[beside].astype(np.float32)
@@ -422,6 +690,7 @@ def countryside():
     slant = (np.array(headings)[valley] + rng.uniform(-0.21, 0.21, len(seeds)))[field]
     furrow = np.sin((X * np.cos(slant) + Y * np.sin(slant) + (hills - 0.5) * 60) * 1.35) * 0.035 * step(0.35, 0.6, noise(24, 3, 32))
     color = mix(color, tilled, farmed * 0.46)
+    grain = mix((barley[field] + barley[beside]) / 2, barley[field], step(0, 1, gap / feather)) * farmed
 
     # Hills, all lit from the upper left, with the lightest of an engraver's contour strokes on the open ones.
     contour = np.sin((hills + ridges * 0.12) * 190 + warp_x * 9) * 0.036 * (1 - farmed) * step(0.35, 0.6, noise(40, 3, 33))
@@ -460,46 +729,115 @@ def countryside():
     canopy = gaussian_filter(np.roll(margin, (4, 4), (0, 1)), 5)
     color = mix(color, rgb('344738'), canopy * 0.5).astype(np.float32)
     spacing = 3.2 + 4.6 * (1 - heart)
-    plant(color, np.clip(margin + (gap < 2.0) * hedged * dry * 1.2 + 0.02 * dry * step(5, 14, clear), 0, 1), spacing, 71)
+    trees = plant(color, np.clip(margin + (gap < 2.0) * hedged * dry * 1.2 + 0.02 * dry * step(5, 14, clear), 0, 1), spacing, 71)
     color = mix(color, brushed(color, 3), 0.25).astype(np.float32)
-    windows = settle(color, clear, routes, shore)
-    return np.clip(color, 0, 255), windows
+    built = Built()
+    windows = settle(color, built, clear, routes, shore)
+    marks = furnish(color, built, clear, routes, shore, water)
+    bare = 1 - built.any
+    ground = {
+        'wood': np.maximum(np.maximum(trees, canopy * 0.6) * bare, built.greens), 'grain': grain * bare,
+        'ridge': step(0.3, 0.85, ridges) * (1 - farmed * 0.6) * bare, 'path': np.maximum(track * 0.5, pale * 0.6) * bare,
+        'water': water * bare, 'roof': built.roofs, 'wall': np.clip(built.any - built.roofs - built.greens, 0, 1), 'field': farmed * bare,
+    }
+    # Open country, by which the light of the whole is set.
+    open_country = (clear > 24) & (routes > 20) & (shore > 5) & (built.any < 0.02)
+    return np.clip(color, 0, 255), {k: v.astype(np.float16) for k, v in ground.items()}, windows, marks, open_country
 
 
-def night(land, windows):
-    """A clear dusk: cooler and deeper, with the valleys still green and the furnaces lit."""
-    dark = mix(np.repeat(luma(land)[..., None], 3, 2), land, 0.8) / 255
-    dark = dark ** 1.08 * np.array([0.89, 0.94, 0.99], np.float32)
-    glow = np.zeros((H, W), np.float32)
-    for name, (lit, _) in HUBS.items():
-        x, y = TOWNS[name]
-        glow += lit / 5 * np.exp(-((X - x) ** 2 + ((Y - y) * 1.15) ** 2) / (2 * 78 ** 2))
-    glow = np.clip(glow, 0, 1)[..., None]
-    dark = dark * (1 + glow * np.array([0.18, 0.07, 0.0], np.float32)) + glow * np.array([0.02, 0.009, 0.002], np.float32)
-    # A lamp behind a few of the windows, and nowhere else.
-    lamps = np.zeros((H, W), np.float32)
-    for name, (lit, _) in HUBS.items():
-        houses = [spot for town, spot in windows if town == name]
-        for spot in houses[::max(1, len(houses) // lit)][:lit]:
-            px, py = pixel(*spot)
-            lamps[int(py), int(px)] = 1
-    halo = gaussian_filter(lamps, 1.0) * 7.5 + gaussian_filter(lamps, 5) * 42
-    return (dark * GRADE['night'] + halo[..., None] * np.array([1, 0.68, 0.3], np.float32) * 0.8) * 255
+# The color of each kind of ground in either light, and of the cloud: four tones from its folds to its crests, and its lit lips.
+PALETTE = {
+    'night': {'field': '344b60', 'grain': '3b4c5e', 'wood': '193935', 'ridge': '586e89', 'water': '52768b', 'path': '66788c',
+              'roof': '424357', 'wall': '66707f', 'cloud': ('18283d', '2f435d', '516a86', '859bb1'), 'lip': ('b6cde0', 0.34), 'world': '27384e'},
+    'day': {'field': 'a2aa6a', 'grain': 'c4a45f', 'wood': '50633e', 'ridge': 'b3ae78', 'water': '71959a', 'path': 'd6bd95',
+            'roof': 'a26045', 'wall': 'd6bd95', 'cloud': ('817f78', '9d9b8d', 'cfc6ad', 'f7eacd'), 'lip': ('fff5df', 0.46), 'world': 'd6cdb7'},
+}
+# Lightness of the open country at its darkest tenth, its middle and its lightest tenth; the ends nothing passes;
+# and how much of the painting's own color shows through.
+TONES = {'night': ((18, 31, 45), (12, 55), 0.12), 'day': ((36.5, 52.2, 67.2), (27, 80), 0.30)}
 
 
-def day(land):
-    """High summer: warm, bright and a little hazy."""
-    bright = (mix(np.repeat(luma(land)[..., None], 3, 2), land, 0.88) / 255) ** 0.94 * np.array([1.04, 1.02, 1.0], np.float32)
-    return mix(bright * GRADE['day'], np.array([0.96, 0.9, 0.76], np.float32), 0.04) * 255
+def within(value, low, high, soft=5):
+    """Bends what runs past either end back inside, instead of cutting it off."""
+    value = np.where(value > high - soft, high - soft * np.exp(-(value - high + soft) / soft), value)
+    return np.where(value < low + soft, low + soft * np.exp((value - low - soft) / soft), value)
 
 
-# What brings the painted land to its lightness on the table, measured on the finished screen.
-GRADE = {'night': 1.05, 'day': 1.06}
+def in_light(land, ground, marks, open_country, theme):
+    """The painting by moonlight or by sun: what was light stays the lighter, and every kind of ground takes its own color."""
+    levels, ends, own = TONES[theme]
+    lab = to_lab(land)
+    light = lab[..., 0]
+    ground = {k: v.astype(np.float32) for k, v in ground.items()}
+    if theme == 'day':
+        # The sun stands in the northwest, and the southeastern valleys are in the lee of it.
+        sun = np.exp(-(((X - 260) / 220) ** 2 + ((Y - 240) / 180) ** 2) / 2)
+        light = light + 5 * sun * (0.35 + 0.65 * ground['field']) * (1 - ground['wood'])
+        light -= 3 * step(620, 1050, X * 0.6 + Y * 0.6) * (1 - ground['ridge'])
+    else:
+        light = light + 3 * ground['ridge'] * step(1100, 200, X * 0.6 + Y * 0.6)
+    marks_at = np.percentile(light[open_country], (10, 50, 90))
+    below, above = (levels[1] - levels[0]) / (marks_at[1] - marks_at[0]), (levels[2] - levels[1]) / (marks_at[2] - marks_at[1])
+    light = levels[1] + (light - marks_at[1]) * np.where(light < marks_at[1], below, above)
+
+    colors = PALETTE[theme]
+    of = {k: to_lab(rgb(colors[k])[None, None])[0, 0] for k in ground}
+    target = np.broadcast_to(of['field'], lab.shape).copy()
+    for kind in ('grain', 'ridge', 'wood', 'path', 'water', 'wall', 'roof'):
+        target = mix(target, of[kind], np.clip(ground[kind], 0, 1))
+    # Water, paths and what is built are known by how light they are as much as by their color.
+    for kind, much in (('water', 0.75), ('path', 0.3), ('roof', 0.35 if theme == 'night' else 0.2), ('wall', 0.35 if theme == 'night' else 0.15)):
+        light = mix(light, of[kind][0] + (light - levels[1]) * 0.35, ground[kind] * much)
+    light = within(light, *ends)
+    # In the shade a color is weaker, and in the light it is stronger.
+    # Leaves, corn and water would turn to paint and rust if they followed it all the way.
+    most = 1.25 - 0.3 * np.max([ground[kind] for kind in ('wood', 'grain', 'water', 'roof')], axis=0)
+    tint = target[..., 1:] * np.clip(light / np.maximum(target[..., 0], 1), 0.45, most)[..., None]
+    tint *= (1 - 0.16 * ground['grain'] - 0.12 * ground['wood'])[..., None]
+    hand = own * (1 - 0.8 * np.maximum(ground['wood'], ground['water'])) + (0.25 if theme == 'day' else 0.0) * ground['wall']
+    tint = mix(tint, lab[..., 1:], hand)
+    for _, rows, columns, alpha in marks:
+        # Seen in passing: a landmark stands off the country around it by a few steps of lightness and no more.
+        part, hue = light[rows, columns], tint[rows, columns]
+        inside, ring = alpha > 0.5, (gaussian_filter((alpha > 0.5).astype(np.float32), 9) > 0.02) & (alpha < 0.05)
+        base, calm = np.median(part[ring]), np.median(hue[ring], axis=0)
+        off = np.abs(part[inside] - base)
+        scale = min(5.2 / max(np.median(off), 0.1), 10 / max(np.percentile(off, 95), 0.1), 1.4)
+        part += (base + (part - base) * scale - part) * alpha
+        hue += (calm + (hue - calm) * 0.55 - hue) * alpha[..., None]
+    return from_lab(np.dstack([light, tint]))
+
+
+def lamplight(picture, windows):
+    """A lamp behind a few windows of the working towns: a small bright core and little around it."""
+    near, close, core = (np.zeros((H, W), np.float32) for _ in range(3))
+    for name, (most, _) in HUBS.items():
+        here = [w for w in windows if w[0] == name]
+        order = np.random.default_rng(len(name)).permutation(len(here))
+        chosen, per_house = [], {}
+        for i in order:
+            _, house, x, y = here[i]
+            if len(chosen) == most:
+                break
+            if per_house.get(house, 0) == 2 or any(np.hypot(x - a, y - b) < 4 for a, b in chosen):
+                continue
+            per_house[house] = per_house.get(house, 0) + 1
+            chosen.append((x, y))
+        for x, y in chosen:
+            px, py = pixel(x, y)
+            r = int(40 * SCALE)
+            rows, columns = slice(max(0, int(py) - r), int(py) + r), slice(max(0, int(px) - r), int(px) + r)
+            away = ((XX[rows, columns] - px) ** 2 + (YY[rows, columns] - py) ** 2) / SCALE ** 2
+            for layer, sigma in ((near, 12), (close, 4), (core, 1.2)):
+                layer[rows, columns] = np.maximum(layer[rows, columns], np.exp(-away / (2 * sigma ** 2)))
+    for layer, color, much in ((near, 'd56529', 0.11), (close, 'ff9d40', 0.40), (core, 'ffdc8b', 0.90)):
+        picture = mix(picture, rgb(color), layer * much)
+    return picture
 
 
 def cloudscape(x0, y0, width, height, columns, rows):
     """The cloud over a part of the world, in map units from the middle of the map: how thick it is, how high its
-    folds stand, and how much light they catch. Whoever asks for the same place gets the same cloud."""
+    folds stand, how much light they catch, and the small puffs along its edge. Whoever asks for the same place gets the same cloud."""
     unit = width / columns
     pad = 170  # The folds are bent sideways, so what lies a little outside is needed as well.
     wide, high = columns + round(2 * pad / unit), rows + round(2 * pad / unit)
@@ -537,50 +875,55 @@ def cloudscape(x0, y0, width, height, columns, rows):
     for reach, weight in ((11, 1.5), (4, 0.5)):
         dy, dx = np.gradient(gaussian_filter(height, reach / unit), unit)
         lit -= (dx * 0.72 + dy * 0.7) * weight
-    return body[inner], billow[inner] * 0.6 + wisps[inner] * 0.9, height[inner], lit[inner]
+    puffs = curled(field(58, 3, 88), 0.3, 0.5, 0.12)
+    return body[inner], billow[inner] * 0.6 + wisps[inner] * 0.9, height[inner], lit[inner], puffs[inner]
 
 
-def banks(x, y, body, billow, clear):
+def banks(x, y, body, billow, puffs, clear):
     """How thick the cloud lies over a point: three banks of unequal reach, and the land looking through in between."""
     d = np.hypot(np.maximum(0, np.abs(x) - 450), np.maximum(0, np.abs(y) - 420))
     turn = np.arctan2(y, x)
     lobe = lambda at, wide: np.exp(-(np.angle(np.exp(1j * (turn - at))) / wide) ** 2)
     # West and northwest, south, and northeast. In the east it breaks open.
     pull = 46 * lobe(-2.75, 0.75) + 40 * lobe(1.75, 0.5) + 34 * lobe(-0.75, 0.4) + 18 * lobe(0.62, 0.22) - 62 * lobe(0.12, 0.26) - 30 * lobe(-1.6, 0.3)
-    thick = step(40, 205, d + pull * step(420, 60, d) + 48 * body + 15 * billow)
+    thick = step(40, 205, d + pull * step(420, 60, d) + 48 * body + 15 * billow + 20 * lobe(-2.45, 0.6) * puffs)
     thick = np.maximum(thick, 0.9 * step(230, 300, d)) * step(14, 72, clear)
     return thick.astype(np.float32), d
 
 
-RAMP = [(-2.4, '46525d'), (-0.9, '596672'), (0.5, '7d8995'), (2.2, 'a3b1bc')]
-CLOUD = {'night': (1.0, '56616d'), 'day': (1.17, '9aa4ab')}
+STOPS = (-2.4, -0.9, 0.5, 2.2)
 
 
-def vapor(height, lit, theme):
-    """Blue-grey masses, and silver only along the upper left of the folds."""
-    gain, _ = CLOUD[theme]
-    tone = height * 0.72 + np.clip(lit * 22, -1.1, 1.2)
-    stops = np.array([v for v, _ in RAMP])
-    colors = np.array([rgb(c) for _, c in RAMP])
-    picture = np.dstack([np.interp(tone, stops, colors[:, c]) for c in range(3)]).astype(np.float32)
-    lip = step(0.03, 0.075, lit) * step(-0.1, 1.1, height)
-    return np.clip(mix(picture * gain, rgb('cfdbdf') * min(1.06, gain), lip * 0.6), 0, 255), lip
+def vapor(height, lit, theme, calm=0.0):
+    """Masses in the color of the hour, and its light along the upper left of the folds. `calm` flattens them, far away."""
+    colors = PALETTE[theme]
+    tone = height * 0.72 + np.clip(lit * 22, -1.1, 1.2) * (1 - calm)
+    ramp = np.array([rgb(c) for c in colors['cloud']])
+    picture = np.dstack([np.interp(tone, STOPS, ramp[:, c]) for c in range(3)]).astype(np.float32)
+    lip, much = colors['lip']
+    return mix(picture, rgb(lip), step(0.03, 0.075, lit) * step(-0.1, 1.1, height) * (1 - calm) * much)
 
 
 def clouded(picture, theme, sky):
     """Lays the near cloud over the land, at the full sharpness of the land itself."""
     thick, height, lit = sky
-    vapors, _ = vapor(height, lit, theme)
+    vapors = vapor(height, lit, theme)
     # A thin veil takes the light out of the land before it hides it.
     veil = thick ** 1.15
     return mix(picture, vapors, np.clip(veil, 0, 1))
 
 
+def at_rest(height, lit, d):
+    """Away from the land the folds grow shallow, so that no streaks draw the eye off the map."""
+    calm = step(60, 330, d)
+    return (height * (1 - 0.32 * calm)).astype(np.float32), (lit * (1 - 0.5 * calm)).astype(np.float32)
+
+
 def near_sky():
     x0, y0 = -LAND[0] / 2, -LAND[1] / 2
-    body, billow, height, lit = cloudscape(x0, y0, LAND[0], LAND[1], W, H)
-    thick, _ = banks(X - CENTER[0], Y - CENTER[1], body, billow, from_towns(X, Y))
-    return thick, height.astype(np.float32), lit.astype(np.float32)
+    body, billow, height, lit, puffs = cloudscape(x0, y0, LAND[0], LAND[1], W, H)
+    thick, d = banks(X - CENTER[0], Y - CENTER[1], body, billow, puffs, from_towns(X, Y))
+    return thick, *at_rest(height, lit, d)
 
 
 def framed(picture):
@@ -592,29 +935,53 @@ def framed(picture):
 def far_sky(theme):
     """The same cloud out to the end of the world, coarser, from where the land runs out."""
     w, h = 1400, round(1400 * SKY[1] / SKY[0])
-    body, billow, height, lit = cloudscape(-SKY[0] / 2, -SKY[1] / 2, *SKY, w, h)
+    body, billow, height, lit, puffs = cloudscape(-SKY[0] / 2, -SKY[1] / 2, *SKY, w, h)
     unit = SKY[0] / w
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     x, y = (x + 0.5) * unit - SKY[0] / 2, (y + 0.5) * unit - SKY[1] / 2
-    thick, _ = banks(x, y, body, billow, from_towns(x + CENTER[0], y + CENTER[1]))
-    vapors, _ = vapor(height, lit, theme)
-    # Farther out it settles into one quiet backing.
+    thick, d = banks(x, y, body, billow, puffs, from_towns(x + CENTER[0], y + CENTER[1]))
+    height, lit = at_rest(height, lit, d)
     beyond = np.maximum(np.abs(x) - LAND[0] / 2, np.abs(y) - LAND[1] / 2)
-    vapors = mix(vapors, rgb(CLOUD[theme][1]), step(0, 700, beyond) * 0.55)
-    alpha = np.where(beyond > 0, 1, step(-240, -50, beyond) * thick)
+    vapors = vapor(height, lit, theme, step(0, 600, beyond) * 0.6)
+    # Farther out it settles into one quiet backing, and ends in the very color of the page behind it.
+    world = rgb(PALETTE[theme]['world'])
+    vapors = mix(vapors, world, step(0, 700, beyond) * 0.55)
+    inward = np.minimum(np.minimum(x + SKY[0] / 2, SKY[0] / 2 - x), np.minimum(y + SKY[1] / 2, SKY[1] / 2 - y))
+    vapors = mix(world, vapors, step(24, 240, inward))
+    alpha = mix(step(-240, -60, beyond) * thick, 1, step(-70, -8, beyond)) * step(6, 48, inward)
     return Image.fromarray(np.dstack([np.clip(vapors, 0, 255), alpha * 255]).astype(np.uint8))
 
 
-def paint(theme, land, windows, sky):
-    picture = clouded(night(land, windows) if theme == 'night' else day(land), theme, sky)
-    framed(picture).filter(ImageFilter.UnsharpMask(0.9, 35, 4)).save(ASSETS / f'county-{theme}.webp', quality=82, method=4)
+def paint(theme, painting, sky):
+    land, ground, windows, marks, open_country = painting
+    picture = in_light(land, ground, marks, open_country, theme)
+    if theme == 'night':
+        picture = lamplight(picture, windows)
+    path = ASSETS / f'county-{theme}.webp'
+    framed(clouded(picture, theme, sky)).filter(ImageFilter.UnsharpMask(0.9, 35, 4)).save(path, quality=82, method=4)
     far_sky(theme).save(ASSETS / f'mist-{theme}.webp', quality=82, method=4)
+    return report(theme, path, marks, open_country & (sky[0] < 0.1))
+
+
+def report(theme, path, marks, seen):
+    """Measures the finished file, not what was meant."""
+    baked = np.asarray(Image.open(path).convert('RGB'))
+    lab = to_lab(baked)
+    light = lab[..., 0]
+    lines = [f"{theme}: open country L* {' / '.join(f'{v:.1f}' for v in np.percentile(light[seen], (10, 50, 90)))}, "
+             f"lamplight {np.mean((light > 60) & (lab[..., 2] > 25)) * 100 if theme == 'night' else 0:.3f}%"]
+    for name, rows, columns, alpha in marks:
+        part = light[rows, columns]
+        ring = (gaussian_filter((alpha > 0.5).astype(np.float32), 9) > 0.02) & (alpha < 0.05)
+        off = np.abs(part[alpha > 0.5] - np.median(part[ring]))
+        lines.append(f'  {name}: stands off by {np.median(off):.1f}, at most {np.percentile(off, 95):.1f}')
+    return '\n'.join(lines)
 
 
 if __name__ == '__main__':
     with ProcessPoolExecutor(2) as pool:
         sky = pool.submit(near_sky)
-        land, windows = pool.submit(countryside).result()
-        done = [pool.submit(paint, theme, land, windows, sky.result()) for theme in ('night', 'day')]
+        painting = pool.submit(countryside).result()
+        done = [pool.submit(paint, theme, painting, sky.result()) for theme in ('night', 'day')]
         for job in done:
-            job.result()
+            print(job.result())

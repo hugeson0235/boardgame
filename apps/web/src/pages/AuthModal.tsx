@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { GOOGLE_LOGIN_URL } from '../api/client';
-import { Modal } from '../components/ui/Modal';
+import { useRovingKeys } from '../components/ui/Segmented';
+import { SteamModal } from '../components/ui/SteamModal';
 import { useT, type StringKey } from '../i18n';
 import { describeError, useAuthStore } from '../store/authStore';
 
@@ -9,28 +10,37 @@ type Tab = 'login' | 'register' | 'guest';
 interface FieldProps {
   name: string;
   label: StringKey;
-  hint?: StringKey;
   type?: string;
   autoComplete?: string;
-  pattern?: string;
   minLength?: number;
   maxLength?: number;
 }
-function Field({ name, label, hint, type = 'text', ...rest }: FieldProps) {
+function Field({ name, label, type = 'text', ...rest }: FieldProps) {
   const t = useT();
   return (
     <label className="block">
-      <span className="mb-1 block text-[13px] text-muted">{t(label)}</span>
+      <span className="form-label">{t(label)}</span>
       <input className="field" name={name} type={type} required data-testid={`auth-${name}`} {...rest} />
-      {hint && <span className="mt-1 block text-[13px] text-muted">{t(hint)}</span>}
     </label>
   );
 }
+
+/** Google's own mark, in its own colors and proportions, as its branding rules ask. */
+const GoogleMark = () => (
+  <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden>
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+  </svg>
+);
 
 export function AuthModal() {
   const prompt = useAuthStore((s) => s.prompt);
   return prompt && <AuthForm needsAccount={prompt.needsAccount} />;
 }
+
+const SUBMIT: Record<Tab, StringKey> = { login: 'auth.login', register: 'auth.register', guest: 'auth.guestStart' };
 
 function AuthForm({ needsAccount }: { needsAccount: boolean }) {
   const t = useT();
@@ -39,6 +49,11 @@ function AuthForm({ needsAccount }: { needsAccount: boolean }) {
   const [tab, setTab] = useState<Tab>('login');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  // Runs after the dialog has opened and focused its close button.
+  useEffect(() => form.current?.querySelector('input')?.focus(), []);
+  const choose = (next: Tab) => { setTab(next); setError(null); };
+  const keys = useRovingKeys(tabs, tab, choose);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,13 +63,9 @@ function AuthForm({ needsAccount }: { needsAccount: boolean }) {
     setBusy(true);
     setError(null);
     try {
-      if (tab === 'login') await login(value('identifier'), password);
+      if (tab === 'login') await login(value('email'), password);
       else if (tab === 'guest') await startGuest(value('displayName'));
-      else {
-        await register({
-          email: value('email'), username: value('username'), displayName: value('displayName'), password,
-        });
-      }
+      else await register({ email: value('email'), displayName: value('displayName'), password });
     } catch (err) {
       setError(describeError(err));
     } finally {
@@ -62,58 +73,46 @@ function AuthForm({ needsAccount }: { needsAccount: boolean }) {
     }
   }
 
-  const submitLabel: Record<Tab, StringKey> = { login: 'auth.login', register: 'auth.register', guest: 'auth.guestStart' };
   return (
-    <Modal title={t('auth.title')} onClose={closePrompt} width="26rem" testId="auth-modal">
-      {needsAccount && <p className="mb-2 text-muted">{t('auth.rankedNeedsAccount')}</p>}
-      <div role="tablist" className="mb-4 flex border-b border-line">
+    <SteamModal title={t(needsAccount ? 'auth.rankedTitle' : 'auth.title')} onClose={closePrompt} surface="iron" width="27rem" testId="auth-modal">
+      <div role="tablist" aria-label={t('auth.title')} className="segmented mb-5" {...keys}>
         {tabs.map((id) => (
           <button
             key={id}
             type="button"
             role="tab"
+            id={`auth-tab-${id}`}
             aria-selected={tab === id}
+            aria-controls="auth-panel"
+            tabIndex={tab === id ? 0 : -1}
             data-testid={`auth-tab-${id}`}
-            className="flex-1 border-b-2 border-transparent py-2 text-sm text-muted aria-selected:border-accent aria-selected:text-ink"
-            onClick={() => { setTab(id); setError(null); }}
+            onClick={() => choose(id)}
           >
             {t(`auth.${id}`)}
           </button>
         ))}
       </div>
-      <form key={tab} className="space-y-3" onSubmit={(e) => void submit(e)}>
-        {tab === 'login' && <Field name="identifier" label="auth.identifier" autoComplete="username" />}
-        {tab === 'register' && (
-          <>
-            <Field name="email" label="auth.email" type="email" autoComplete="email" />
-            <Field name="username" label="auth.username" hint="auth.usernameHint" pattern="[A-Za-z0-9_\-]{3,32}" autoComplete="username" />
-          </>
-        )}
+      <form key={tab} ref={form} id="auth-panel" role="tabpanel" aria-labelledby={`auth-tab-${tab}`} className="space-y-3" onSubmit={(e) => void submit(e)}>
+        {tab !== 'guest' && <Field name="email" label="auth.email" type="email" autoComplete="email" />}
         {tab !== 'login' && <Field name="displayName" label="auth.displayName" maxLength={40} autoComplete="nickname" />}
         {tab === 'login' && <Field name="password" label="auth.password" type="password" autoComplete="current-password" />}
         {tab === 'register' && (
-          <Field name="password" label="auth.password" hint="auth.passwordHint" type="password" minLength={8} autoComplete="new-password" />
+          <Field name="password" label="auth.password" type="password" minLength={8} maxLength={200} autoComplete="new-password" />
         )}
-        {tab === 'guest' && <p className="text-[13px] text-muted">{t('auth.guestHint')}</p>}
-        {error && <p role="alert" className="text-sm text-danger-text" data-testid="auth-error">{error}</p>}
-        <button type="submit" className="btn btn-primary w-full" disabled={busy} data-testid="auth-submit">
-          {t(submitLabel[tab])}
+        {error && <p role="alert" className="form-error" data-testid="auth-error">{error}</p>}
+        <button type="submit" className="steam-pill form-submit" disabled={busy} data-testid="auth-submit">
+          {t(SUBMIT[tab])}
         </button>
       </form>
-      <div className="my-4 flex items-center gap-3 text-[13px] text-muted">
-        <span className="h-px flex-1 bg-line" />{t('auth.or')}<span className="h-px flex-1 bg-line" />
-      </div>
-      <button
-        type="button"
-        className="btn w-full"
-        disabled={!google}
-        title={google ? undefined : t('auth.googleOff')}
-        data-testid="btn-google"
-        onClick={() => window.location.assign(GOOGLE_LOGIN_URL)}
-      >
-        {t('auth.google')}
-      </button>
-      {!google && <p className="mt-2 text-[13px] text-muted" data-testid="google-note">{t('auth.googleOff')}</p>}
-    </Modal>
+      {google && (
+        <>
+          <div className="form-or"><span>{t('auth.or')}</span></div>
+          <button type="button" className="google-button" data-testid="btn-google" onClick={() => window.location.assign(GOOGLE_LOGIN_URL)}>
+            <GoogleMark />
+            <span>{t('auth.google')}</span>
+          </button>
+        </>
+      )}
+    </SteamModal>
   );
 }

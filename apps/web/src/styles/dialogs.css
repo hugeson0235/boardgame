@@ -1,0 +1,317 @@
+/*
+ * What stands inside a window of dark iron: sign-in, the windows of the title screen and the game menu.
+ * All of it is kept to those windows, so that .btn and .field stay what they are on the pages.
+ */
+.steam-modal.steam-iron {
+  --line: #6f5632;
+  --brass: #b3945a;
+  --well: #100e0c;
+  --well-line: #8e734a;
+  font-size: 1rem;
+  line-height: 1.375;
+}
+.steam-modal.steam-iron > .steam-modal-body {
+  min-height: 0;
+  padding: 1.5rem 2rem 1.75rem;
+}
+.steam-modal.steam-iron h2 {
+  margin-bottom: 1.125rem;
+  line-height: 2.125rem;
+}
+/* Hangul has no italic, and slanting it only blurs it. */
+.steam-modal h2:lang(ko) {
+  font-style: normal;
+  letter-spacing: 0.01em;
+}
+.steam-modal.steam-iron :is(button, input, select, summary):focus-visible {
+  outline: 2px solid #f4d69c;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #0d0906;
+}
+
+/* Fields and labels */
+.form-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: #e2d4b8;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+.steam-modal.steam-iron .field {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--well-line);
+  border-radius: 6px;
+  background-color: var(--well);
+  box-shadow: inset 0 2px 4px #0007;
+  color: #f0e6d0;
+  font-size: 1rem;
+}
+.steam-modal.steam-iron .field:focus-visible {
+  outline-offset: 1px;
+  box-shadow: inset 0 2px 4px #0007;
+}
+.form-error {
+  color: #ffb99c;
+  font-size: 0.9375rem;
+}
+
+/* One groove of equal parts */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #8e734a;
+  border-radius: 8px;
+  background: #100e0c;
+  box-shadow: inset 0 2px 4px #0007;
+}
+.segmented > button {
+  min-height: 2.375rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 5px;
+  color: #e2d4b8;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.segmented > button:hover {
+  background: #2a231b;
+}
+.segmented > :is([aria-checked='true'], [aria-selected='true']) {
+  background: #e5cd96;
+  color: #281c10;
+  font-weight: 700;
+}
+
+/* Pressed to go on, and pressed for the rest */
+.steam-modal.steam-iron .steam-pill {
+  min-height: 2.875rem;
+}
+.steam-modal.steam-iron .steam-pill:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.steam-modal.steam-iron .steam-pill:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.steam-modal.steam-iron .steam-pill.form-submit {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+.steam-modal.steam-iron .steam-pill.form-submit-lone {
+  display: flex;
+  max-width: 22rem;
+  margin: 1.25rem auto 0;
+}
+.steam-modal.steam-iron .btn {
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-color: #7d6238;
+  border-radius: 6px;
+  background: linear-gradient(#2e2720, #1f1a15);
+  color: #f0e6d0;
+  font-size: 0.9375rem;
+}
+.steam-modal.steam-iron .btn:hover:not(:disabled) {
+  border-color: #cfae70;
+}
+.steam-modal.steam-iron .btn:disabled {
+  background: none;
+  color: #a8997d;
+}
+.steam-modal.steam-iron .btn.btn-icon {
+  width: 2.75rem;
+  padding: 0;
+}
+.steam-modal.steam-iron .btn.btn-quiet {
+  border-color: transparent;
+  background: none;
+}
+.form-part {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #b3945a59;
+}
+.form-or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.125rem 0;
+  color: #cdbfa3;
+  font-size: 0.8125rem;
+}
+.form-or::before,
+.form-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #b3945a59;
+}
+/* The light button of Google's branding rules. Nothing about it is ours to change. */
+.google-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #1f1f1f;
+  font: 500 14px / 20px 'Google Sans', Roboto, 'Noto Sans KR', system-ui, sans-serif;
+}
+.google-button:hover {
+  background: #f7f8f8;
+}
+.google-button > svg {
+  flex: none;
+}
+
+/* A game kept on this device */
+.steam-modal.steam-iron .btn.resume-row {
+  width: 100%;
+  min-height: 3rem;
+  margin-bottom: 1.25rem;
+  border-color: #b3945a;
+  text-align: left;
+}
+.resume-row > svg {
+  color: #dcbc82;
+}
+
+/* Seats at a table on this device */
+.seat-list {
+  margin: 1.25rem 0;
+}
+.seat-list > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0;
+  border-top: 1px solid #b3945a40;
+}
+.seat-list > li:last-child {
+  border-bottom: 1px solid #b3945a40;
+}
+.steam-modal.steam-iron [role='radio'].rounded-full {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* Host or join on one side, what is open on the other */
+.online-pages {
+  display: grid;
+  grid-template-columns: 20rem minmax(0, 1fr);
+  gap: 2rem;
+}
+.online-entry {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
+.dialog-heading {
+  margin-bottom: 0.75rem;
+  color: #dcbc82;
+  font: 700 1rem / 1.375rem var(--steam-serif);
+}
+[aria-labelledby='rooms-title'] .dialog-heading {
+  margin-bottom: 0;
+}
+/* The button is taller than the heading it stands beside, which keeps the line of the one across. */
+[aria-labelledby='rooms-title'] > header {
+  margin-top: -0.6875rem;
+}
+.room-count {
+  margin-left: 0.5rem;
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid #8e734a;
+  border-radius: 1rem;
+  color: #f0e6d0;
+  font: 600 0.8125rem / 1.125rem var(--font-sans);
+}
+.room-list,
+.rooms-note {
+  margin-top: 0.25rem;
+  border-block: 1px solid #b3945a59;
+}
+.room-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0.25rem;
+}
+.room-list > li + li {
+  border-top: 1px solid #b3945a33;
+}
+.room-who {
+  flex: 1;
+  min-width: 0;
+}
+.room-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.rooms-note {
+  padding: 1.5rem 0.25rem;
+  color: #cdbfa3;
+}
+
+/* A hand's breadth: one column to the edges, and the close button inside the frame. */
+@media (width < 48rem) {
+  .steam-modal.steam-iron > .steam-modal-body {
+    padding: 1.5rem 1rem 1.125rem;
+  }
+  .steam-modal.steam-iron h2 {
+    padding-inline: 1rem;
+    font-size: 1.375rem;
+    line-height: 1.875rem;
+  }
+  .segmented > button {
+    min-height: 2.75rem;
+  }
+  /* The last button reaches into both lower corners, so these keep their rivets and lose their flourishes. */
+  .steam-modal > .steam-corner:nth-of-type(n + 3) {
+    background: none;
+  }
+  .steam-modal.steam-iron > .steam-close {
+    top: 6px;
+    right: 6px;
+  }
+  /* A finger gets more than what is drawn. */
+  .steam-modal > .steam-close::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+  .seat-list > li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .seat-list > li > :last-child {
+    grid-column: 1 / -1;
+  }
+  .online-pages {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .room-who {
+    flex-basis: 60%;
+  }
+  .room-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+@media (forced-colors: active) {
+  .segmented > :is([aria-checked='true'], [aria-selected='true']) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

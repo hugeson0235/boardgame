@@ -1,51 +1,64 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { BRASS_BIRMINGHAM_METADATA } from '@boardgame/game-brass-birmingham';
-import { Eye, FlaskConical, Play, RefreshCw } from 'lucide-react';
+import { Eye, FlaskConical, Play, RefreshCw, RotateCcw } from 'lucide-react';
 import { api } from '../../api/client';
 import type { RoomMode, RoomView } from '../../api/types';
 import { useT } from '../../i18n';
 import { COLOR_IDS } from '../../lib/colors';
+import { loadSession, type SavedSession } from '../../lib/session';
 import { useAsync } from '../../lib/useAsync';
 import { toastError, useAuthStore } from '../../store/authStore';
 import { useGameStore } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
 import { ImportButton } from './ImportButton';
-import { Modal } from './Modal';
 import { Medallion } from './PlayerChip';
 import { SeatPicker } from './SeatPicker';
 import { Segmented } from './Segmented';
+import { SteamModal } from './SteamModal';
 import '../../styles/title.css';
 
 interface TitleModalProps {
   open: boolean;
   onClose(): void;
 }
-type Variant = 'standard' | 'introductory';
 const ROOM_POLL_MS = 8000;
 const COUNTS = [2, 3, 4];
 
-function useVariantOptions() {
-  const t = useT();
-  return [
-    { value: 'standard' as Variant, label: t('setup.standard') },
-    { value: 'introductory' as Variant, label: t('setup.introductory') },
-  ];
-}
 function useCountOptions() {
   const t = useT();
   return COUNTS.map((n) => ({ value: n, label: t('ui.players', { n }) }));
 }
 
-/** The public room list, refreshed while its reader is on screen and the tab is visible. */
-export function useRooms(paused = false) {
-  const { data, error, reload } = useAsync(useCallback(() => api.rooms(), []));
-  useEffect(() => {
-    if (paused) return;
-    const timer = window.setInterval(() => { if (!document.hidden) reload(); }, ROOM_POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [reload, paused]);
-  return { data, error, reload };
+/** The game kept on this device, offered in the window of its own kind. */
+function ResumeRow({ mode, onClose }: { mode: SavedSession['mode']; onClose(): void }) {
+  const t = useT();
+  const navigate = useUiStore((s) => s.navigate);
+  const resumeLocal = useGameStore((s) => s.resumeLocal);
+  const [saved] = useState(loadSession);
+  if (saved?.mode !== mode) return null;
+  return (
+    <button type="button" className="btn resume-row" data-testid="btn-resume-local" onClick={() => {
+      if (!resumeLocal()) return;
+      onClose();
+      navigate({ view: 'play' });
+    }}>
+      <RotateCcw size={18} aria-hidden />
+      <span className="flex-1">{t('menu.resume')}</span>
+      <span className="text-muted">{t('hub.resumeDetail', { n: saved.step })}</span>
+    </button>
+  );
 }
+
+const NARROW = '(width < 48rem)';
+/** One column, where what is most often wanted comes first. */
+const useNarrow = () => useSyncExternalStore(
+  (onChange) => {
+    const query = window.matchMedia(NARROW);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  },
+  () => window.matchMedia(NARROW).matches,
+);
 
 interface SeatDraft {
   name: string;
@@ -54,19 +67,17 @@ interface SeatDraft {
 }
 const DEFAULT_CHARACTERS = ['arkwright', 'tinsley', 'watt', 'owen'];
 
-/** Seats, variant and seed for a game on this device. The draft survives closing the window. */
+/** Seats and seed for a game on this device. The draft survives closing the window. */
 export function LocalSetupModal({ open, onClose }: TitleModalProps) {
   const t = useT();
   const { hotseatCurtainEnabled, setCurtain, navigate } = useUiStore();
   const startLocal = useGameStore((s) => s.startLocal);
   const [count, setCount] = useState(2);
-  const [variant, setVariant] = useState<Variant>('standard');
   const [seed, setSeed] = useState('');
   const [seats, setSeats] = useState<SeatDraft[]>(
     COLOR_IDS.map((color, i) => ({ name: '', color, characterId: DEFAULT_CHARACTERS[i]! })),
   );
   const counts = useCountOptions();
-  const variants = useVariantOptions();
   if (!open) return null;
   const active = seats.slice(0, count);
 
@@ -81,7 +92,7 @@ export function LocalSetupModal({ open, onClose }: TitleModalProps) {
   }
   function start() {
     startLocal('hotseat', {
-      variant, seed,
+      variant: 'standard', seed,
       players: active.map((seat, i) => ({
         id: `p${i + 1}`,
         displayName: seat.name.trim() || t('setup.defaultName', { n: i + 1 }),
@@ -92,15 +103,12 @@ export function LocalSetupModal({ open, onClose }: TitleModalProps) {
     navigate({ view: 'play' });
   }
   return (
-    <Modal title={t('menu.local')} onClose={onClose} width="46rem" testId="modal-local-setup">
-      <p className="brass-dialog mb-4 text-muted">{t('hub.hotseatHint')}</p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Segmented label={t('setup.players')} value={count} options={counts} onChange={setCount} testId="hotseat-count" />
-        <Segmented label={t('setup.variant')} value={variant} options={variants} onChange={setVariant} testId="hotseat-variant" />
-      </div>
-      <ol className="my-4 space-y-2">
+    <SteamModal title={t('menu.local')} onClose={onClose} surface="iron" width="46rem" testId="modal-local-setup">
+      <ResumeRow mode="hotseat" onClose={onClose} />
+      <Segmented label={t('setup.players')} value={count} options={counts} onChange={setCount} testId="hotseat-count" />
+      <ol className="seat-list">
         {active.map((seat, i) => (
-          <li key={i} className="grid items-center gap-2 border-t border-line pt-2 grid-cols-[auto_1fr] md:grid-cols-[auto_1fr_1.5fr]">
+          <li key={i}>
             <Medallion color={seat.color} name={seat.name || String(i + 1)} characterId={seat.characterId} size={40} />
             <input
               className="field"
@@ -111,7 +119,7 @@ export function LocalSetupModal({ open, onClose }: TitleModalProps) {
               data-testid={`hotseat-name-${i}`}
               onChange={(e) => change(i, { name: e.target.value })}
             />
-            <div className="col-span-full md:col-span-1"><SeatPicker
+            <SeatPicker
               color={seat.color}
               characterId={seat.characterId}
               takenColors={[]}
@@ -119,15 +127,15 @@ export function LocalSetupModal({ open, onClose }: TitleModalProps) {
               testId={`hotseat-seat-${i}`}
               onColor={(color) => change(i, { color })}
               onCharacter={(characterId) => change(i, { characterId })}
-            /></div>
+            />
           </li>
         ))}
       </ol>
-      <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
-        <label className="flex min-h-9 items-center gap-2">
+      <div className="grid items-center gap-x-7 gap-y-3 sm:grid-cols-2">
+        <label className="flex min-h-11 items-center gap-2.5">
           <input
             type="checkbox"
-            className="size-4 accent-[var(--accent)]"
+            className="size-5 accent-[#cfa662]"
             checked={hotseatCurtainEnabled}
             data-testid="hotseat-curtain-toggle"
             onChange={(e) => setCurtain(e.target.checked)}
@@ -139,16 +147,15 @@ export function LocalSetupModal({ open, onClose }: TitleModalProps) {
           value={seed}
           maxLength={120}
           placeholder={t('setup.seed')}
-          title={t('setup.seedHint')}
           aria-label={t('setup.seed')}
           data-testid="hotseat-seed"
           onChange={(e) => setSeed(e.target.value)}
         />
-        <button type="button" className="btn btn-primary min-h-11 px-6" data-testid="btn-start-hotseat" onClick={start}>
-          <Play size={15} />{t('hub.startHotseat')}
-        </button>
       </div>
-    </Modal>
+      <button type="button" className="steam-pill form-submit form-submit-lone" data-testid="btn-start-hotseat" onClick={start}>
+        <Play size={16} aria-hidden />{t('room.start')}
+      </button>
+    </SteamModal>
   );
 }
 
@@ -158,12 +165,11 @@ export function OnlineMultiplayerModal({ open, onClose }: TitleModalProps) {
   const navigate = useUiStore((s) => s.navigate);
   const { user, requireIdentity } = useAuthStore();
   const [mode, setMode] = useState<RoomMode>('casual');
-  const [variant, setVariant] = useState<Variant>('standard');
   const [count, setCount] = useState(4);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const counts = useCountOptions();
-  const variants = useVariantOptions();
+  const isNarrow = useNarrow();
   if (!open) return null;
 
   async function enter(action: 'create' | 'join') {
@@ -178,7 +184,7 @@ export function OnlineMultiplayerModal({ open, onClose }: TitleModalProps) {
       }
       if (!(await requireIdentity(roomMode))) return;
       const { room } = action === 'create'
-        ? await api.createRoom({ gameId: BRASS_BIRMINGHAM_METADATA.id, mode, variant, maxPlayers: count })
+        ? await api.createRoom({ gameId: BRASS_BIRMINGHAM_METADATA.id, mode, variant: 'standard', maxPlayers: count })
         : await api.joinRoom(invite);
       navigate({ view: 'room-lobby', roomId: room.id, spectate: false });
     } catch (err) {
@@ -187,58 +193,52 @@ export function OnlineMultiplayerModal({ open, onClose }: TitleModalProps) {
       setBusy(false);
     }
   }
+  const create = (
+    <section key="create" aria-labelledby="online-title">
+      <h3 id="online-title" className="dialog-heading">{t('menu.newRoom')}</h3>
+      <div className="space-y-3">
+        <Segmented
+          label={t('setup.mode')}
+          value={mode}
+          options={[{ value: 'casual', label: t('setup.casual') }, { value: 'ranked', label: t('setup.ranked') }]}
+          onChange={setMode}
+          testId="room-mode"
+        />
+        <Segmented label={t('setup.maxPlayers')} value={count} options={counts} onChange={setCount} testId="room-count" />
+        <button type="button" className="steam-pill form-submit" disabled={busy} data-testid="btn-create-room" onClick={() => void enter('create')}>
+          {t('hub.createRoom')}
+        </button>
+      </div>
+    </section>
+  );
+  const join = (
+    <form key="join" onSubmit={(e) => { e.preventDefault(); void enter('join'); }}>
+      <label className="form-label" htmlFor="room-code">{t('menu.inviteCode')}</label>
+      <div className="flex gap-2">
+        <input
+          id="room-code"
+          className="field uppercase"
+          value={code}
+          maxLength={6}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          data-testid="input-room-code"
+          onChange={(e) => setCode(e.target.value)}
+        />
+        <button type="submit" className="btn whitespace-nowrap" disabled={busy || code.trim().length !== 6} data-testid="btn-join-code">
+          {t('hub.join')}
+        </button>
+      </div>
+    </form>
+  );
   return (
-    <Modal title={t('menu.online')} onClose={onClose} width="54rem" testId="modal-online">
-      <p className="brass-dialog mb-4 text-muted">{t('hub.onlineHint')}</p>
-      <div className="grid gap-6 md:grid-cols-[22rem_1fr]">
-        <section aria-labelledby="online-title">
-          <h3 id="online-title" className="dialog-heading">{t('menu.newRoom')}</h3>
-          <div className="space-y-3">
-            <Segmented
-              label={t('setup.mode')}
-              value={mode}
-              options={[
-                { value: 'casual', label: t('setup.casual'), hint: t('setup.casualHint') },
-                { value: 'ranked', label: t('setup.ranked'), hint: t('setup.rankedHint') },
-              ]}
-              onChange={setMode}
-              testId="room-mode"
-            />
-            <Segmented label={t('setup.variant')} value={variant} options={variants} onChange={setVariant} testId="room-variant" />
-            <Segmented label={t('setup.maxPlayers')} value={count} options={counts} onChange={setCount} testId="room-count" />
-            <button
-              type="button"
-              className="btn btn-primary min-h-11 w-full"
-              disabled={busy}
-              data-testid="btn-create-room"
-              onClick={() => void enter('create')}
-            >
-              {t('hub.createRoom')}
-            </button>
-          </div>
-          <h3 className="dialog-heading mt-6">{t('menu.inviteCode')}</h3>
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => { e.preventDefault(); void enter('join'); }}
-          >
-            <input
-              className="field uppercase placeholder:normal-case"
-              value={code}
-              maxLength={6}
-              placeholder={t('hub.joinCode')}
-              aria-label={t('hub.joinCode')}
-              autoComplete="off"
-              data-testid="input-room-code"
-              onChange={(e) => setCode(e.target.value)}
-            />
-            <button type="submit" className="btn whitespace-nowrap" disabled={busy || code.trim().length !== 6} data-testid="btn-join-code">
-              {t('hub.join')}
-            </button>
-          </form>
-        </section>
+    <SteamModal title={t('menu.online')} onClose={onClose} surface="iron" width="57rem" testId="modal-online">
+      <div className="online-pages">
+        <div className="online-entry">{isNarrow ? [join, create] : [create, join]}</div>
         <LiveRooms />
       </div>
-    </Modal>
+    </SteamModal>
   );
 }
 
@@ -246,7 +246,12 @@ function LiveRooms() {
   const t = useT();
   const navigate = useUiStore((s) => s.navigate);
   const { user, guest, requireIdentity, startGuest } = useAuthStore();
-  const { data, error, reload } = useRooms();
+  const { data, error, reload } = useAsync(useCallback(() => api.rooms(), []));
+  // The list stays fresh for as long as someone is looking at it.
+  useEffect(() => {
+    const timer = window.setInterval(() => { if (!document.hidden) reload(); }, ROOM_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [reload]);
   const me = (user ?? guest)?.id;
 
   async function join(room: RoomView) {
@@ -269,9 +274,12 @@ function LiveRooms() {
   }
   return (
     <section className="flex min-w-0 flex-col" aria-labelledby="rooms-title" data-testid="live-rooms">
-      <header className="flex items-start gap-2">
-        <h3 id="rooms-title" className="dialog-heading min-w-0 flex-1">{t('hub.liveRooms')}</h3>
-        <button type="button" className="btn btn-quiet btn-icon -mt-1.5" aria-label={t('hub.refresh')} title={t('hub.refresh')} onClick={reload}>
+      <header className="flex items-center gap-2">
+        <h3 id="rooms-title" className="dialog-heading min-w-0 flex-1">
+          {t('hub.liveRooms')}
+          {data && data.rooms.length > 0 && <span className="room-count" data-testid="room-total">{data.rooms.length}</span>}
+        </h3>
+        <button type="button" className="btn btn-quiet btn-icon" aria-label={t('hub.refresh')} title={t('hub.refresh')} onClick={reload}>
           <RefreshCw size={16} />
         </button>
       </header>
@@ -288,15 +296,15 @@ function LiveRooms() {
             const canJoin = seated || (room.status === 'lobby' && room.playerCount < room.maxPlayers);
             const host = room.seats.find((s) => s.playerId === room.hostId)?.displayName ?? '';
             return (
-              <li key={room.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3" data-testid={`room-row-${room.code}`}>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">{t('hub.host', { name: host })}</div>
+              <li key={room.id} data-testid={`room-row-${room.code}`}>
+                <div className="room-who">
+                  <div className="truncate font-semibold">{t('hub.host', { name: host })}</div>
                   <div className="text-[13px] text-muted">
-                    {t(room.mode === 'ranked' ? 'setup.ranked' : 'setup.casual')} · {t(room.variant === 'introductory' ? 'setup.introductory' : 'setup.standard')} · {t(`room.status.${room.status}`)}
+                    {t(room.mode === 'ranked' ? 'setup.ranked' : 'setup.casual')} · {t(`room.status.${room.status}`)}
                   </div>
                 </div>
                 <span>{room.playerCount} / {room.maxPlayers}</span>
-                <div className="flex gap-2">
+                <div className="room-actions">
                   {canJoin && (
                     <button type="button" className="btn" data-testid="btn-room-join" onClick={() => void join(room)}>
                       {t(seated ? 'hub.return' : 'hub.join')}
@@ -338,20 +346,17 @@ export function SandboxReplayModal({ open, onClose }: TitleModalProps) {
     navigate({ view: 'play' });
   }
   return (
-    <Modal title={t('menu.sandbox')} onClose={onClose} width="32rem" testId="modal-sandbox">
-      <section className="brass-dialog" aria-labelledby="sandbox-title">
-        <h3 id="sandbox-title" className="dialog-heading">{t('hub.sandbox')}</h3>
-        <p className="mb-3 text-muted">{t('hub.sandboxHint')}</p>
+    <SteamModal title={t('menu.sandbox')} onClose={onClose} surface="iron" width="32rem" testId="modal-sandbox">
+      <ResumeRow mode="sandbox" onClose={onClose} />
+      <section className="space-y-3" aria-label={t('hub.sandbox')}>
         <Segmented label={t('setup.players')} value={count} options={counts} onChange={setCount} testId="sandbox-count" />
-        <button type="button" className="btn btn-primary mt-3 min-h-11 w-full" data-testid="btn-start-sandbox" onClick={start}>
-          <FlaskConical size={16} />{t('hub.startSandbox')}
+        <button type="button" className="steam-pill form-submit" data-testid="btn-start-sandbox" onClick={start}>
+          <FlaskConical size={16} aria-hidden />{t('hub.startSandbox')}
         </button>
       </section>
-      <section className="mt-6" aria-labelledby="replay-title" ref={keepCancelInside}>
-        <h3 id="replay-title" className="dialog-heading">{t('menu.replayFile')}</h3>
-        <p className="mb-3 text-muted">{t('menu.replayFileHint')}</p>
-        <ImportButton className="btn min-h-11 w-full" />
+      <section className="form-part" aria-label={t('hub.importJson')} ref={keepCancelInside}>
+        <ImportButton className="btn w-full" />
       </section>
-    </Modal>
+    </SteamModal>
   );
 }

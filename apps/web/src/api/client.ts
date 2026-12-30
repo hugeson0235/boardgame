@@ -55,7 +55,7 @@ export const GOOGLE_LOGIN_URL = '/api/auth/google';
 export const api = {
   providers: () => request<Providers>('GET', '/api/auth/providers'),
   me: () => request<{ user: User | null; guest: Guest | null }>('GET', '/api/auth/me'),
-  register: (input: { email: string; username: string; displayName: string; password: string }) =>
+  register: (input: { email: string; username?: string; displayName: string; password: string }) =>
     request<{ user: User }>('POST', '/api/auth/register', input),
   login: (input: { identifier: string; password: string }) =>
     request<{ user: User }>('POST', '/api/auth/login', input),

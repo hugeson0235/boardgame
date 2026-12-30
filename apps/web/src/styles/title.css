@@ -48,10 +48,10 @@
 .title-map {
   position: absolute;
   inset: -7%;
-  /* Dodging with a flat color multiplies the painting by 1 / (1 - color), about 1.75 here. Unlike a
+  /* Dodging with a flat color multiplies the painting by 1 / (1 - color), about 1.65 here. Unlike a
      filter it is worked out once, when the layer is drawn, and not again for every frame of the drift. */
   background:
-    linear-gradient(#706d69, #706d69),
+    linear-gradient(#626773, #626773),
     url('/assets/board-night.webp') 50% 45% / cover;
   background-blend-mode: color-dodge, normal;
   animation: title-drift 70s ease-in-out infinite alternate;
@@ -94,12 +94,12 @@
 }
 .title-scrim {
   background:
-    radial-gradient(ellipse 58% 62% at 50% 48%, rgb(8 8 9 / 0.72), rgb(8 8 9 / 0.42) 58%, transparent),
+    radial-gradient(ellipse 58% 62% at 50% 48%, rgb(8 14 26 / 0.68), rgb(8 14 26 / 0.4) 58%, transparent),
     radial-gradient(ellipse at 50% 48%, transparent 30%, rgb(4 4 5 / 0.62) 72%, rgb(3 3 4 / 0.94) 100%);
 }
 :root[data-theme='day'] .title-scrim {
   background:
-    radial-gradient(ellipse 62% 58% at 50% 44%, rgb(243 232 208 / 0.93), rgb(243 232 208 / 0.68) 55%, transparent),
+    radial-gradient(ellipse 62% 58% at 50% 44%, rgb(246 232 199 / 0.86), rgb(246 232 199 / 0.62) 55%, transparent),
     radial-gradient(ellipse at 50% 46%, transparent 42%, rgb(96 66 26 / 0.55) 100%);
 }
 /* Mist over the valleys. Wider than the window, so its drift never shows an edge. */
@@ -179,7 +179,7 @@
 .title-column {
   align-self: center;
   justify-self: center;
-  width: min(58rem, 100%);
+  width: min(64rem, 100%);
   text-align: center;
 }
 .title-crest {
@@ -247,8 +247,9 @@
   font-weight: 600;
 }
 
-/* Rows of three, two and, with a saved game, one above them. The narrow list is only what centers them. */
+/* Rows of three and two. The narrow list is only what centers them. */
 .title-menu {
+  --pill-w: clamp(16.5rem, 12vw, 19rem);
   --pill-gap: 1.5rem;
   display: flex;
   flex-wrap: wrap;
@@ -257,10 +258,7 @@
   margin-top: clamp(1.25rem, 5vh, 3.25rem);
 }
 .title-menu > li {
-  width: min(16.5rem, (100% - 2 * var(--pill-gap)) / 3);
-}
-.title-menu > li:has([data-testid='btn-resume-local']) {
-  margin-inline: calc((100% - 16.5rem) / 2);
+  width: min(var(--pill-w), (100% - 2 * var(--pill-gap)) / 3);
 }
 /* Cream parchment in a black and gold rim. Like the cards, it looks the same by day and by night. */
 .title-pill {
@@ -270,7 +268,7 @@
   justify-content: center;
   gap: 0.625rem;
   width: 100%;
-  height: 3.25rem;
+  height: clamp(3.25rem, 2.4vw, 3.75rem);
   padding: 0 1.25rem;
   border: 1px solid #5a4527;
   border-radius: 1.625rem;
@@ -297,12 +295,8 @@
   flex: none;
   color: #7c5316;
 }
-.title-pill-label,
-.title-pill-detail {
-  display: block;
-  white-space: nowrap;
-}
 .title-pill-label {
+  white-space: nowrap;
   font-family: var(--font-display);
   font-size: 1.0625rem;
   font-weight: 600;
@@ -312,25 +306,6 @@
 .title-pill-label:lang(en) {
   font-size: 1rem;
 }
-/* Its second line has to fit inside the shared height, so the rows stay even. */
-.title-pill-detail {
-  color: #644a26;
-  font-size: 0.75rem;
-  line-height: 1.2;
-}
-/* Inside its button, in worn brass: a remark, not an alarm. */
-.title-pill-badge {
-  flex: none;
-  padding: 0.0625rem 0.5rem;
-  border: 1px solid #9677497a;
-  border-radius: 1rem;
-  color: #6b4a18;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
 /* Too small for the rows: the same pieces in a single scrolling column. */
 @media (max-width: 899px), (max-height: 619px) {
   /* Scrolls inside the frame rather than underneath it. */
@@ -366,77 +341,19 @@
     gap: 0.875rem;
     margin-top: 1.5rem;
   }
-  .title-menu > li,
-  .title-menu > li:has([data-testid='btn-resume-local']) {
+  .title-menu > li {
     width: min(19rem, 100%);
-    margin-inline: 0;
   }
 }
 
-/* ---------- Windows opened from the title screen, sign-in, and the in-game menu ---------- */
-
-dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) {
-  border: 2px solid var(--brass);
-  border-radius: 4px;
-  outline: 1px solid var(--brass-lo);
-  outline-offset: -7px;
-  background: linear-gradient(170deg, var(--raised), var(--surface) 45%);
-  box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
-}
-:root[data-theme='night'] dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) {
-  --surface: #14130f;
-  --raised: #241f19;
-  --line: #54442f;
-  --muted: #bdb19a;
-}
-:root[data-theme='day'] dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) {
-  --surface: #f3e9d3;
-  --raised: #fbf5e6;
-  --line: #bda679;
-}
-dialog:is(:has(.brass-dialog), [data-testid='auth-modal'])::backdrop {
-  background: rgb(8 8 10 / 0.72);
-}
-dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) > div {
-  padding: 1.5rem;
-}
-dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) > div > header {
-  padding-bottom: 0.6rem;
-  border-bottom: 1px solid var(--brass);
-}
-dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) > div > header h2 {
-  color: var(--accent-text);
-  font-size: 1.5rem;
-}
-.dialog-heading {
-  margin-bottom: 0.6rem;
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-.room-list,
-.rooms-note {
-  border: 1px solid var(--line);
-  border-radius: 4px;
-}
-.room-list {
-  max-height: 26rem;
-  overflow-y: auto;
-}
-.room-list > li + li {
-  border-top: 1px solid var(--line);
-}
-.rooms-note {
-  padding: 1.5rem 1rem;
-  color: var(--muted);
-}
+/* ---------- The in-game menu ---------- */
 
 .menu-row {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   width: 100%;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0.25rem 0.375rem;
   border-bottom: 1px solid #6f563255;
   text-align: left;
@@ -444,29 +361,11 @@ dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) > div > header h2 {
 button.menu-row:enabled:hover {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
-button.menu-row:disabled {
-  opacity: 0.45;
-}
 .menu-where {
-  margin: 0.125rem 0 0.5rem;
+  margin: -0.5rem 0 0.875rem;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   text-align: center;
-}
-.menu-heading {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 1rem 0 0.375rem;
-  color: var(--steam-gold-hi);
-  font: italic 700 1.0625rem / 1.4 var(--steam-serif);
-}
-/* A brass rule runs on from each heading. */
-.menu-heading::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, var(--steam-gold), transparent);
 }
 .menu-grid {
   display: grid;
@@ -479,55 +378,21 @@ button.menu-row:disabled {
   min-height: 2.75rem;
   margin: 0 auto 0.875rem;
 }
-/* What the Steam client has no menu entry for stays folded away under one line. */
-.menu-tools {
-  margin-top: 1rem;
-  border-block: 1px solid #6f563255;
-}
-.menu-tools > summary {
+/* What the players of a casual game have to agree on */
+.menu-votes {
   display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  min-height: 2.25rem;
-  padding: 0 0.375rem;
-  color: var(--muted);
-  font: italic 600 0.9375rem / 1.4 var(--steam-serif);
-  list-style: none;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.125rem;
 }
-.menu-tools > summary::-webkit-details-marker {
-  display: none;
-}
-.menu-tools > summary:hover {
-  color: var(--steam-gold-hi);
-}
-.menu-tools > summary > svg {
-  color: var(--steam-gold);
-  transition: transform 160ms ease;
-}
-.menu-tools[open] > summary > svg {
-  transform: rotate(90deg);
-}
-.menu-tools > .menu-grid {
-  border-top: 1px solid #6f563255;
+.menu-votes > .btn {
+  flex: 0 1 14rem;
 }
 .steam-pill.menu-score {
   margin-top: 1.25rem;
 }
 .steam-pill.menu-pill:last-child {
   margin-top: 1.25rem;
-}
-@media (width < 46rem) {
-  .steam-ironwork .menu-row {
-    min-height: 2.25rem;
-  }
-  .steam-ironwork .menu-heading {
-    margin-top: 0.625rem;
-  }
-}
-.menu-value {
-  flex-shrink: 0;
-  color: var(--accent-text);
-  font-size: 0.8125rem;
 }
 .menu-switch {
   position: relative;
@@ -577,7 +442,7 @@ button.menu-row:disabled {
 /* On a laptop screen the way out has to stay in view without scrolling. */
 @media (max-height: 760px) {
   .menu-row {
-    min-height: 2.25rem;
+    min-height: 2.5rem;
   }
 }
 
@@ -648,9 +513,6 @@ button.menu-row:disabled {
   .title-pill,
   .title-pill:is(:hover, :focus-visible, :active) {
     transform: none;
-    transition: none;
-  }
-  .menu-tools > summary > svg {
     transition: none;
   }
 }

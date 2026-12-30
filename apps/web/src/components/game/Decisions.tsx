@@ -24,7 +24,6 @@ export function GloucesterDevelopModal() {
   const player = table.state.players.find((p) => p.id === table.currentId)!;
   return (
     <DecisionPanel title={t('glo.title')} testId="gloucester-modal">
-      <p className="mb-3 text-muted">{t('glo.body')}</p>
       <div className="grid grid-cols-2 gap-1.5">
         {INDUSTRIES.map((industry) => {
           const level = player.mat[industry][0];

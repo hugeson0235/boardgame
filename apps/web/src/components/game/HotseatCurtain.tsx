@@ -52,8 +52,7 @@ export function HotseatCurtain({ table }: { table: Table }) {
         <button type="button" autoFocus className="btn btn-primary mt-4 min-h-12 px-8 text-base" data-testid="hotseat-curtain-reveal" onClick={reveal}>
           {t('curtain.reveal')}
         </button>
-        <p className="mt-3 text-muted">{t('curtain.hint')}</p>
-        <button type="button" className="btn btn-quiet" data-testid="hotseat-curtain-disable" onClick={() => { setCurtain(false); reveal(); }}>
+        <button type="button" className="btn btn-quiet mt-2" data-testid="hotseat-curtain-disable" onClick={() => { setCurtain(false); reveal(); }}>
           {t('curtain.disable')}
         </button>
       </div>

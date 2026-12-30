@@ -63,7 +63,7 @@ export function RoomLobbyPage({ room, you }: { room: RoomView; you: You }) {
             <div>
               <h1 className="display text-2xl">{t('room.title')}</h1>
               <p className="mt-1 text-muted">
-                {t(room.mode === 'ranked' ? 'setup.ranked' : 'setup.casual')} · {t(room.variant === 'introductory' ? 'setup.introductory' : 'setup.standard')} · {t('room.spectators', { n: room.spectatorCount })}
+                {t(room.mode === 'ranked' ? 'setup.ranked' : 'setup.casual')} · {t('room.spectators', { n: room.spectatorCount })}
               </p>
             </div>
             <button type="button" className="btn gap-3 px-4 py-2" aria-label={`${t('room.code')} ${room.code} ${t('ui.copy')}`} data-testid="btn-copy-code" onClick={() => void copy()}>

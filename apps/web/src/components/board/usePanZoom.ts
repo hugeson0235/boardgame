@@ -20,6 +20,10 @@ const DRAG_THRESHOLD = 5;
 const DURATION_MS = 340;
 /** Wheels and arrow keys have no release event, so a pause this long ends the gesture. */
 const SETTLE_MS = 120;
+/** Keys that show someone is steering by keyboard. */
+const GUIDE_KEYS = new Set([
+  'Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', '0', '+', '-', '=', 'Enter', ' ',
+]);
 
 // Clamp the camera center, so even the outermost towns can move past screen center.
 function clamp({ x, y, k }: View): View {
@@ -180,6 +184,18 @@ export function usePanZoom(
       stopGlide();
       settleSoon();
     };
+    /*
+     * A browser may show a focus from before while the pointer moves the map. So the stage says when the pointer
+     * has it, and nothing for the keyboard and for assistive technology.
+     */
+    const pointing = () => { element.dataset.input = 'pointer'; };
+    const steering = () => { delete element.dataset.input; };
+    const onKey = (event: KeyboardEvent) => { if (GUIDE_KEYS.has(event.key)) steering(); };
+    const onFocus = () => { if (!pointers.current.size) steering(); };
+    element.addEventListener('pointerdown', pointing, true);
+    element.addEventListener('wheel', pointing, { capture: true, passive: true });
+    element.addEventListener('focusin', onFocus);
+    window.addEventListener('keydown', onKey, true);
     window.addEventListener('pointerdown', press, true);
     window.addEventListener('wheel', scroll, true);
     element.addEventListener('wheel', wheel, { passive: false });
@@ -188,6 +204,10 @@ export function usePanZoom(
       window.clearTimeout(idle.current);
       if (frame.current !== null) cancelAnimationFrame(frame.current);
       frame.current = null;
+      element.removeEventListener('pointerdown', pointing, true);
+      element.removeEventListener('wheel', pointing, true);
+      element.removeEventListener('focusin', onFocus);
+      window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('pointerdown', press, true);
       window.removeEventListener('wheel', scroll, true);
       element.removeEventListener('wheel', wheel);

@@ -13,10 +13,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     return (
       <main className="mx-auto max-w-md p-10 text-center">
         <h1 className="display text-xl">{translate(locale, 'ui.crash')}</h1>
-        <p className="my-3 text-muted">{translate(locale, 'ui.crashHint')}</p>
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-primary mt-4"
           onClick={() => {
             useUiStore.getState().navigate({ view: 'hub' });
             this.setState({ failed: false });

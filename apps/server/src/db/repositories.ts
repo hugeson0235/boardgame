@@ -379,11 +379,11 @@ export function createRepositories(db: Db) {
       return db.select().from(playerStats).where(eq(playerStats.userId, userId)).orderBy(playerStats.gameId);
     },
 
+    /** Public: the display name stands for the player, and the login alias is not given away. */
     async leaderboard(gameId: string, limit: number, offset: number) {
       return db
         .select({
           userId: users.id,
-          username: users.username,
           displayName: users.displayName,
           avatarUrl: users.avatarUrl,
           eloRating: playerStats.eloRating,

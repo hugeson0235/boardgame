@@ -9,8 +9,8 @@ import { IndustryThumb } from '../board/IndustryArt';
  * view of its own, near or far, left or right, and now and then from the opposite bank.
  */
 const VIEWS: View[] = [
-  { x: 0, y: 0, zoom: 1.04 }, { x: 0.8, y: -0.5, zoom: 1.3, mirrored: true }, { x: -0.7, y: 0.9, zoom: 1.46 },
-  { x: -0.9, y: -0.8, zoom: 1.2, mirrored: true }, { x: 0.9, y: 0.4, zoom: 1.38 },
+  { x: 0, y: 0, zoom: 1.04 }, { x: 0.8, y: -0.5, zoom: 1.22, mirrored: true }, { x: -0.7, y: 0.9, zoom: 1.3 },
+  { x: -0.9, y: -0.8, zoom: 1.16, mirrored: true }, { x: 0.9, y: 0.4, zoom: 1.28 },
 ];
 /** How far to each side, from -1 to 1. At either end the painting's edge meets the edge of the window. */
 interface View { x: number; y: number; zoom: number; mirrored?: boolean }
@@ -65,7 +65,7 @@ export const CardFace = memo(function CardFace({ card }: { card: Card }) {
       <span className="card-window" data-split={paintings.length > 1}>
         {paintings.map((name) => <Painting key={name} name={name} view={town?.view} />)}
       </span>
-      <img src={`/assets/cards/frame-${frame}.webp`} alt="" draggable={false} className="card-filigree" />
+      <img src={`/assets/cards/frame-${wild ? card.type : frame}.webp`} alt="" draggable={false} className="card-filigree" />
       {card.type === 'industry' ? <Medallions industries={card.industries} /> : <Banner name={cardName(card)[locale]} />}
     </span>
   );

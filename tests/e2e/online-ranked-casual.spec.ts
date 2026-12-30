@@ -8,14 +8,12 @@ type Clients = { host: Page; second: Page; guest: Page };
 async function identify(page: Page, name: string, guest = false) {
   await page.getByTestId('btn-auth-open').click();
   await expect(page.getByTestId('auth-modal')).toBeVisible();
-  await expect(page.getByTestId('btn-google')).toBeVisible();
-  await expect(page.getByTestId('btn-google')).toBeDisabled();
-  await expect(page.getByTestId('google-note')).toBeVisible();
+  // This server knows no Google account, so nothing is said about one.
+  for (const id of ['btn-google', 'google-note']) await expect(page.getByTestId(id)).toHaveCount(0);
   await page.getByTestId(guest ? 'auth-tab-guest' : 'auth-tab-register').click();
   if (!guest) {
-    const username = `${name}_${randomUUID().slice(0, 8)}`;
-    await page.getByTestId('auth-email').fill(`${username}@example.test`);
-    await page.getByTestId('auth-username').fill(username);
+    await expect(page.getByTestId('auth-username')).toHaveCount(0);
+    await page.getByTestId('auth-email').fill(`${name}_${randomUUID().slice(0, 8)}@example.test`);
     await page.getByTestId('auth-password').fill('Brass-test-2026');
   }
   await page.getByTestId('auth-displayName').fill(name);
@@ -52,8 +50,10 @@ async function createRoom(host: Page, mode: 'casual' | 'ranked') {
   await openOnlineModal(host);
   await host.getByTestId(`room-mode-${mode}`).click();
   await host.getByTestId('room-count-2').click();
-  await host.getByTestId('room-variant-standard').click();
+  await expect(host.getByTestId(/^room-variant-/)).toHaveCount(0);
+  const created = host.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/rooms');
   await host.getByTestId('btn-create-room').click();
+  expect((await created).postDataJSON()).toMatchObject({ mode, variant: 'standard', maxPlayers: 2 });
   await expect(host.getByTestId('btn-start-game')).toBeDisabled();
   const code = await host.getByTestId('room-code').innerText();
   expect(code).toMatch(/^[A-Z0-9]{6}$/);
@@ -148,14 +148,17 @@ test('casual play keeps hands private and synchronizes loans, undo votes, chat a
   const otherHand = await handIds(opponent);
   expect(new Set([...before, ...otherHand]).size).toBe(16);
   await inMenu(actor, async (menu) => {
-    await expect(menu.getByTestId('table-mode')).toHaveText(`온라인 · 캐주얼 / 연습 · 초대 코드 ${code} · 관전자 1명`);
+    await expect(menu.getByTestId('table-mode')).toHaveText(`일반 · 초대 코드 ${code} · 관전자 1명`);
     await expect(menu.getByTestId('btn-request-undo')).toBeDisabled();
   });
   await expect(opponent.getByTestId('action-loan')).toBeDisabled();
 
   const borrower = (page: Page) => page.getByTestId(/^turn-player-/).filter({ hasText: name });
   await draftAction(actor, 'loan');
+  // The others see a card leave the player's plaque for the pile, and only its back.
+  const backs = [opponent, guest].map((page) => page.waitForSelector('[data-fx="card-fly"][data-to="discard"] .fx-card[data-side="back"]', { state: 'attached' }));
   await actor.getByTestId('action-confirm').click();
+  await Promise.all(backs);
   for (const page of all) {
     await expect(borrower(page).getByTestId(/^money-/)).toHaveText('47');
     await expect(borrower(page).getByTestId(/^income-/)).toHaveText('-3');
@@ -200,8 +203,8 @@ test('casual play keeps hands private and synchronizes loans, undo votes, chat a
 });
 
 async function expectAccountPrompt(guest: Page) {
-  await expect(guest.getByTestId('auth-modal')).toContainText('랭크 방에는 계정이 필요합니다');
-  await expect(guest.getByTestId('auth-identifier')).toBeVisible();
+  await expect(guest.getByTestId('auth-modal')).toContainText('랭크 로그인');
+  await expect(guest.getByTestId('auth-email')).toBeVisible();
   await expect(guest.getByTestId('auth-tab-guest')).toHaveCount(0);
   await guest.keyboard.press('Escape');
   await expect(guest.getByTestId('auth-modal')).toHaveCount(0);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { buildLink, cards, closeDrawer, draftAction, inMenu, openDrawerTab, openHub, openLocalModal, startHotseat, useMenu } from './table.js';
+import { buildLink, cards, closeDrawer, draftAction, inLog, openDrawerTab, openHub, openLocalModal, startHotseat, useLog } from './table.js';
 
 async function reveal(page: Page, name: string) {
   const curtain = page.getByTestId('hotseat-curtain');
@@ -23,13 +23,13 @@ test('two players share a private hotseat, build a canal and mill, undo, redo an
   await page.getByTestId('nav-lang-toggle').click();
   await expect(html).toHaveAttribute('lang', 'en');
   await openLocalModal(page);
-  await expect(start).toHaveText('Start local hotseat');
+  await expect(start).toHaveText('Start game');
   await page.keyboard.press('Escape');
   await expect(start).toHaveCount(0);
   await page.getByTestId('nav-lang-toggle').click();
   await expect(local).toContainText('로컬 플레이');
   await openLocalModal(page);
-  await expect(start).toHaveText('로컬 핫시트 시작');
+  await expect(start).toHaveText('게임 시작');
   await page.keyboard.press('Escape');
   await expect(html).toHaveAttribute('data-theme', 'night');
   await page.getByTestId('nav-theme-toggle').click();
@@ -52,7 +52,7 @@ test('two players share a private hotseat, build a canal and mill, undo, redo an
   await expectTurn('p1', 0, 1);
   await expect(cash).toHaveText('17');
   await expect(page.getByTestId('income-p1')).toHaveText('0');
-  await inMenu(page, (menu) => expect(menu.getByTestId('btn-undo')).toBeDisabled());
+  await inLog(page, (log) => expect(log.getByTestId('btn-undo')).toBeDisabled());
 
   await draftAction(page, 'loan');
   await page.getByTestId('action-confirm').click();
@@ -85,7 +85,7 @@ test('two players share a private hotseat, build a canal and mill, undo, redo an
   await openDrawerTab(page, 'log');
   const log = page.getByTestId('action-log').getByRole('listitem');
   await expect(log).toHaveCount(3);
-  // Undo and redo answer to the menu and to the keyboard alike.
+  // Undo and redo answer to the log and to the keyboard alike.
   const expectBuilt = async (built: boolean) => {
     if (built) await expect(mill).toHaveAttribute('data-tile', 'cotton-1');
     else await expect(mill).not.toHaveAttribute('data-tile');
@@ -93,11 +93,11 @@ test('two players share a private hotseat, build a canal and mill, undo, redo an
     await expect(card).toHaveCount(built ? 0 : 1);
     await expect(cash).toHaveText(built ? '32' : '44');
   };
-  await useMenu(page, 'btn-undo');
+  await useLog(page, 'btn-undo');
   await expectBuilt(false);
-  await useMenu(page, 'btn-redo');
+  await useLog(page, 'btn-redo');
   await expectBuilt(true);
-  await inMenu(page, (menu) => expect(menu.getByTestId('btn-redo')).toBeDisabled());
+  await inLog(page, (log) => expect(log.getByTestId('btn-redo')).toBeDisabled());
   await page.keyboard.press('Control+z');
   await expectBuilt(false);
   await page.keyboard.press('Control+Shift+Z');

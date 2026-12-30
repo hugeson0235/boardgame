@@ -1,11 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { BRASS_BIRMINGHAM_METADATA } from '@boardgame/game-brass-birmingham';
-import { FlaskConical, Globe, RotateCcw, ScrollText, Trophy, Users, type LucideIcon } from 'lucide-react';
-import { LocalSetupModal, OnlineMultiplayerModal, SandboxReplayModal, useRooms } from '../components/ui/TitleModals';
+import { FlaskConical, Globe, ScrollText, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { LocalSetupModal, OnlineMultiplayerModal, SandboxReplayModal } from '../components/ui/TitleModals';
 import { UtilityControls } from '../components/ui/TopNav';
 import { useLocale, useT } from '../i18n';
-import { loadSession } from '../lib/session';
-import { useGameStore } from '../store/gameStore';
 import { useUiStore } from '../store/uiStore';
 import '../styles/title.css';
 
@@ -56,21 +54,15 @@ interface ItemProps {
   testId: string;
   Icon: LucideIcon;
   label: string;
-  detail?: string;
-  badge?: string | null;
   opensDialog?: boolean;
   onClick(): void;
 }
-function MenuItem({ testId, Icon, label, detail, badge, opensDialog, onClick }: ItemProps) {
+function MenuItem({ testId, Icon, label, opensDialog, onClick }: ItemProps) {
   return (
     <li>
       <button type="button" className="title-pill" data-testid={testId} aria-haspopup={opensDialog ? 'dialog' : undefined} onClick={onClick}>
         <Icon size={18} aria-hidden className="title-pill-icon" />
-        <span className="min-w-0">
-          <span className="title-pill-label">{label}</span>
-          {detail && <span className="title-pill-detail">{detail}</span>}
-        </span>
-        {badge && <span className="title-pill-badge" data-testid="menu-online-badge">{badge}</span>}
+        <span className="title-pill-label">{label}</span>
       </button>
     </li>
   );
@@ -83,10 +75,7 @@ export function LobbyPage({ ambientSlot }: { ambientSlot?: ReactNode } = {}) {
   const t = useT();
   const locale = useLocale();
   const navigate = useUiStore((s) => s.navigate);
-  const resumeLocal = useGameStore((s) => s.resumeLocal);
-  const [saved] = useState(loadSession);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const roomCount = useRooms(dialog === 'online').data?.rooms.length ?? 0;
   const close = () => setDialog(null);
   const name = BRASS_BIRMINGHAM_METADATA.name[locale];
   const [brand, place] = name.split(': ');
@@ -116,24 +105,8 @@ export function LobbyPage({ ambientSlot }: { ambientSlot?: ReactNode } = {}) {
           </header>
           <nav aria-label={t('menu.label')}>
             <ul className="title-menu">
-              {saved && (
-                <MenuItem
-                  testId="btn-resume-local"
-                  Icon={RotateCcw}
-                  label={t('menu.resume')}
-                  detail={t('hub.resumeDetail', { mode: t(`mode.${saved.mode}`), n: saved.step })}
-                  onClick={() => { if (resumeLocal()) navigate({ view: 'play' }); }}
-                />
-              )}
               <MenuItem testId="menu-local" Icon={Users} label={t('menu.local')} opensDialog onClick={() => setDialog('local')} />
-              <MenuItem
-                testId="menu-online"
-                Icon={Globe}
-                label={t('menu.online')}
-                badge={roomCount > 0 ? t('menu.roomsActive', { n: roomCount }) : null}
-                opensDialog
-                onClick={() => setDialog('online')}
-              />
+              <MenuItem testId="menu-online" Icon={Globe} label={t('menu.online')} opensDialog onClick={() => setDialog('online')} />
               <MenuItem testId="menu-sandbox" Icon={FlaskConical} label={t('menu.sandbox')} opensDialog onClick={() => setDialog('sandbox')} />
               <MenuItem testId="nav-history" Icon={ScrollText} label={t('menu.history')} onClick={() => navigate({ view: 'history' })} />
               <MenuItem testId="nav-leaderboard" Icon={Trophy} label={t('menu.leaderboard')} onClick={() => navigate({ view: 'leaderboard' })} />

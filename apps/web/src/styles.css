@@ -18,20 +18,23 @@
   --danger-text: #f0926f;
   --canal: #3e7898;
   --good: #8fbf8a;
-  --world: #0e1318;
+  /* The color each painted map fades into. paint_county.py paints up to it. */
+  --world-night: #27384e;
+  --world-day: #d6cdb7;
+  --world: var(--world-night);
   --land: #171c22;
   --land-high: #1d232b;
   --contour: #2a323c;
   --river: #1d3444;
   --grid: rgb(197 155 82 / 0.07);
-  --canal-edge: #24221f;
-  --canal-bank: #5d574c;
-  --canal-water: #405b64;
-  --canal-sheen: #a1b4b4;
+  --canal-edge: #101820;
+  --canal-bank: #435261;
+  --canal-water: #305469;
+  --canal-sheen: #93b9c6;
   --rail-edge: #1b1a18;
   --rail-bed: #3a3631;
   --rail-tie: #5a4c3c;
-  --rail-steel: #c5bfb0;
+  --rail-steel: #a4afbc;
   --slot: #2a313c;
   --slot-ink: #d8d0bd;
   --slot-edge: #55606f;
@@ -67,20 +70,20 @@
   --danger-text: #96341f;
   --canal: #2a5d7c;
   --good: #35682f;
-  --world: #e5dbc3;
+  --world: var(--world-day);
   --land: #e6dcc6;
   --land-high: #ede5d2;
   --contour: #d3c6a9;
   --river: #b4cbd2;
   --grid: rgb(138 97 33 / 0.09);
-  --canal-edge: #3f3a2f;
-  --canal-bank: #8d836f;
-  --canal-water: #4d6972;
-  --canal-sheen: #b6c8c8;
+  --canal-edge: #463b2a;
+  --canal-bank: #897853;
+  --canal-water: #4a6c75;
+  --canal-sheen: #cad8ca;
   --rail-edge: #332e27;
   --rail-bed: #575044;
   --rail-tie: #7a6a53;
-  --rail-steel: #d2ccbd;
+  --rail-steel: #c4b595;
   --slot: #dccfb3;
   --slot-ink: #3a3529;
   --slot-edge: #a3906a;
@@ -301,19 +304,44 @@ dialog::backdrop {
 .board-svg [role='button'] {
   cursor: pointer;
 }
-.board-svg [role='button']:focus-visible {
-  outline: none;
+/*
+ * On the map the browser's own boxes are never right: they are drawn around the whole reach of a road, and around
+ * a picture that moves. The keyboard gets outlines in the shape of the thing itself, and the pointer gets none.
+ */
+.board-stage:is(:focus, :focus-visible),
+.board-stage .board-svg:is(:focus, :focus-visible),
+.board-stage .board-svg g:is(:focus, :focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.board-stage,
+.board-stage .board-svg,
+.board-stage .board-svg g {
+  -webkit-tap-highlight-color: transparent;
+}
+.board-nav-cue,
+.board-svg .kbd-ring {
+  opacity: 0;
+  pointer-events: none;
+}
+.board-stage:not([data-input='pointer']):focus-visible > .board-nav-cue,
+.board-stage:not([data-input='pointer']) .board-svg g[role='button']:focus-visible > .kbd-ring {
+  opacity: 1;
+}
+.board-svg .kbd-ring > * {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+@media (forced-colors: active) {
+  .kbd-ring > :first-child, .board-nav-cue > :first-child {
+    stroke: Canvas;
+  }
+  .kbd-ring > :last-child, .board-nav-cue > :last-child {
+    stroke: Highlight;
+  }
 }
 .quiet-capsule {
   opacity: 0;
-}
-.board-svg [role='button']:focus-visible .quiet-capsule {
-  opacity: 1;
-}
-.board-svg [role='button']:focus-visible .focus-ring {
-  stroke: var(--ink);
-  stroke-width: 4;
-  opacity: 1;
 }
 .token,
 .tile-land,
@@ -434,10 +462,26 @@ dialog::backdrop {
   /* The panel, the inch it stands off the edge, and a gap beside it. */
   --drawer-space: calc(var(--drawer-w) + 1.5rem);
 }
-.tabletop-world .board-safe {
+.board-world {
+  position: absolute;
+  inset: 0;
+  background: var(--world-night);
+}
+.board-world[data-theme='day'] {
+  background: var(--world-day);
+}
+.tabletop-world :is(.board-safe, .board-nav-cue) {
   /* A little more room on the right, so that Oxford stands clear of the arch in the corner. */
   inset: min(var(--safe-top), 28dvh) calc(var(--drawer-space) + var(--steam-rail-w, 8rem) + 0.5rem + 26 * var(--u, 0.8px))
     min(var(--safe-bottom), 44dvh) calc(max(var(--steam-plaque-w, 13rem), var(--steam-tower-w, 9rem)) + 0.5rem);
+}
+/* Top center of the free part of the map, and still while the map moves. */
+.tabletop-world .board-nav-cue {
+  position: absolute;
+  bottom: auto;
+  width: 40px;
+  height: 40px;
+  margin-inline: auto;
 }
 /* A dark edge under the ink instead of a blurred shadow, which the map would have to redraw at every zoom. */
 .place-name {
@@ -461,9 +505,6 @@ dialog::backdrop {
 }
 .board-svg[data-overview='true'] [data-testid^='slot-']:is(:hover, :focus-visible) .stock-count {
   display: none;
-}
-.board-svg:focus-visible {
-  outline-offset: -3px;
 }
 .board-svg:active [role='button'] {
   cursor: grabbing;
@@ -699,14 +740,15 @@ dialog::backdrop {
 .card-banner {
   position: absolute;
   z-index: 1;
-  top: 5.5cqw;
+  top: 5cqw;
   left: 7cqw;
   right: max(7cqw, 106cqw - var(--strip));
-  height: 14cqw;
+  height: 15cqw;
   display: grid;
   place-content: center;
-  border-block: 0.5cqw solid #cdb27a73;
-  color: #efe4cc;
+  border-top: 1px solid #efd49d80;
+  border-bottom: 1px solid #241508b3;
+  color: #fff0ce;
   background: linear-gradient(#ffffff1c, transparent 42%, #00000040), var(--enamel);
   box-shadow: 0 1.5cqw 2.5cqw #000a;
 }
@@ -717,7 +759,7 @@ dialog::backdrop {
   z-index: -1;
   top: 3cqw;
   width: 10cqw;
-  height: 14cqw;
+  height: 15cqw;
   background: linear-gradient(90deg, #0000 40%, #0009), linear-gradient(#0003, #0006), var(--enamel);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 38% 50%);
 }
@@ -731,14 +773,15 @@ dialog::backdrop {
 .card-banner > span {
   font-size: min(var(--size), (var(--strip) - 16cqw) / var(--ems));
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
+  letter-spacing: -0.015em;
   white-space: nowrap;
   text-shadow: 0 0.6cqw 0.8cqw #000c;
 }
 .card-frame[data-frame='wild'] .card-banner {
   color: #3a2305;
-  border-color: #ecdcb0;
+  border-top-color: #fff3c8b3;
   background: linear-gradient(#e6d5a6, #bf9a58 48%, #8f6c39);
 }
 .card-frame[data-frame='wild'] .card-banner > span {
@@ -756,8 +799,8 @@ dialog::backdrop {
 }
 .card-medallion {
   position: relative;
-  width: 24cqw;
-  height: 24cqw;
+  width: 25cqw;
+  height: 25cqw;
   padding: 1.7cqw;
   border-radius: 50%;
   background: conic-gradient(from 215deg, #4f3a1e, #cdb27a 14%, #86693c 30%, #45331a 50%, #b99b62 66%, #7a5f36 82%, #4f3a1e);
@@ -775,6 +818,15 @@ dialog::backdrop {
   height: 100%;
   border-radius: 50%;
   box-shadow: 0 0 0 0.7cqw #0b0907;
+  filter: brightness(1.13) contrast(1.05);
+}
+/* One light, from the upper left. */
+.card-medallion::after {
+  content: '';
+  position: absolute;
+  inset: 1.7cqw;
+  border-radius: 50%;
+  background: radial-gradient(circle at 27% 23%, #fff4d43d, transparent 30%);
 }
 
 @media (width < 86rem) {
@@ -796,7 +848,7 @@ dialog::backdrop {
   .tabletop-world[data-side='panel'] {
     --drawer-space: 0px;
   }
-  .tabletop-world .board-safe {
+  .tabletop-world :is(.board-safe, .board-nav-cue) {
     inset: min(var(--safe-top), 40dvh) calc(var(--steam-rail-w, 3rem) + 0.5rem)
       min(var(--safe-bottom), 44dvh) 0.5rem;
   }
@@ -835,7 +887,6 @@ dialog::backdrop {
   .fan-card > .card-frame {
     pointer-events: none;
     width: var(--card-w);
-    box-shadow: 0 4px 8px #000b;
   }
 }
 @media (prefers-reduced-motion: reduce) {

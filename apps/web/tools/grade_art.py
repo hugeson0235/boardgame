@@ -1,4 +1,4 @@
-"""Prepares the painted works for the pieces they stand on, and draws the three card frames.
+"""Prepares the painted works for the pieces they stand on, and draws the card frames.
 
     python apps/web/tools/grade_art.py
 
@@ -127,13 +127,23 @@ def shadow(mask, blur, shift, alpha):
 
 
 def window(kind, grow=0):
-    """The opening: a tall arch for a town, a broad one with heavy shoulders for a trade."""
+    """The opening: a tall arch for a town, a broad one with heavy shoulders for a trade, and one cut at the corners for a Wild card."""
     rail = 23 - grow
-    top = (38 if kind == 'location' else 27) - grow
-    foot = H - (30 if kind == 'location' else 24) + grow
-    arch = 152 if kind == 'location' else 122
+    wild = kind.startswith('wild')
+    top = (38 if kind == 'location' else 32 if wild else 27) - grow
+    foot = H - (30 if kind == 'location' else 26 if wild else 24) + grow
+    arch = 152 if kind == 'location' else 138 if wild else 122
 
     def paint(draw, _):
+        if wild:
+            cut = 52 - grow * 0.4
+            draw.polygon(scaled([(rail, top + arch), (W - rail, top + arch), (W - rail, foot - cut), (W - rail - cut, foot), (rail + cut, foot), (rail, foot - cut)]), fill=255)
+            across = np.linspace(rail, W - rail, 160)
+            # An arch of straight cuts, eight to the round.
+            crown = [(W / 2 - (W / 2 - rail) * np.cos(v), top + arch - arch * np.sin(v)) for v in np.linspace(0, np.pi, 9)]
+            crown = [(x, np.interp(x, *np.array(crown).T)) for x in across]
+            draw.polygon(scaled([*crown, (W - rail, top + arch + 2), (rail, top + arch + 2)]), fill=255)
+            return
         draw.rounded_rectangle([v * X for v in (rail, top + arch, W - rail, foot)], radius=(5 if kind == 'location' else 46) * X, fill=255)
         draw.rectangle([v * X for v in (rail, top + arch - 1, W - rail, foot - 80)], fill=255)
         t = np.linspace(0, np.pi, 160)
@@ -144,9 +154,24 @@ def window(kind, grow=0):
     return carve(paint)
 
 
+def seal(kind):
+    """The brass star at the foot of a Wild card: a roof stands for any town, a chimney for any trade."""
+    cx, cy = W / 2, H - 44
+    star = [(cx + r * np.sin(a), cy - r * np.cos(a)) for i in range(16) for r, a in [((39 if i % 2 == 0 else 28), i * np.pi / 8)]]
+    if kind == 'wild-location':
+        sign = [[(cx - 15, cy), (cx, cy - 14), (cx + 15, cy)], [(cx - 11, cy), (cx + 11, cy), (cx + 11, cy + 12), (cx + 3.5, cy + 12), (cx + 3.5, cy + 4), (cx - 3.5, cy + 4), (cx - 3.5, cy + 12), (cx - 11, cy + 12)]]
+    else:
+        sign = [[(cx - 14, cy + 12), (cx - 14, cy), (cx - 5, cy - 6), (cx - 5, cy), (cx + 4, cy - 6), (cx + 5, cy - 16), (cx + 12, cy - 16), (cx + 14, cy + 12)]]
+    plate = carve(lambda d, _: d.polygon(scaled(star), fill=255))
+    well = carve(lambda d, _: d.ellipse([v * X for v in (cx - 22, cy - 22, cx + 22, cy + 22)], fill=255))
+    mark = carve(lambda d, _: [d.polygon(scaled(part), fill=255) for part in sign])
+    return plate, well, mark
+
+
 def frame(kind):
-    gold = ('#2c1d0c', '#8d6c3d', '#f0d08c') if kind != 'wild' else ('#38230b', '#a7803f', '#ffe6a6')
-    metal = ('#1b1a1a', '#232120') if kind != 'wild' else ('#3a2b16', '#4b381d')
+    wild = kind.startswith('wild')
+    gold = ('#2c1d0c', '#8d6c3d', '#f0d08c') if not wild else ('#38230b', '#a7803f', '#ffe6a6')
+    metal = ('#1b1a1a', '#232120') if not wild else ('#3a2b16', '#4b381d')
     outer = carve(lambda d, _: d.rounded_rectangle((0, 0, W * X - 1, H * X - 1), radius=9 * X, fill=255))
     opening = window(kind)
     # The iron itself: a slow fall of light across it and a very fine cast grain.
@@ -164,7 +189,7 @@ def frame(kind):
     art.alpha_composite(inside)
     art.alpha_composite(plate)
 
-    lip = ImageChops.subtract(window(kind, 4.6), opening)
+    lip = ImageChops.subtract(window(kind, 5.2), opening)
 
     def ornament(draw, _):
         if kind == 'location':
@@ -176,13 +201,22 @@ def frame(kind):
                     draw.rounded_rectangle((cx - 6 * X, cy - 5 * X, cx + 6 * X, cy + 5 * X), radius=2 * X, fill=255)
             tapered(draw, bezier((20, 150), (22, 84), (66, 38), (142, 25)), 5.4)
             tapered(draw, spiral(35, 74, 17, 4, 120, -400), 4.4)
+        elif wild:
+            # Straight chased lines that follow the cut corners, above and below.
+            for line in ([(12, 190), (12, 84), (84, 12), (176, 12)], [(12, 330), (12, H - 74), (72, H - 13), (150, H - 13)]):
+                for side in both(line):
+                    draw.line(side, fill=255, width=int(4.2 * X), joint='curve')
+            for side in both([(28, 28)]):
+                (cx, cy), = side
+                draw.regular_polygon((cx, cy, 13 * X), 4, rotation=45, fill=255)
+            return
         else:
             # Heavy carved shoulders: one broad acanthus scroll and the leaf that springs from it.
             tapered(draw, bezier((14, 196), (10, 104), (58, 26), (168, 14)), 8.5)
             tapered(draw, spiral(47, 60, 25, 5, 150, -470), 7)
             tapered(draw, bezier((62, 40), (84, 20), (116, 34), (134, 24)), 6)
             tapered(draw, bezier((12, 430), (10, 520), (40, 570), (132, 589)), 6.4)
-        # The foot of every card carries the same boss.
+        # The foot of a town and of a trade carries the same boss.
         for reach in (62, 40):
             tapered(draw, bezier((W / 2 - 14, H - 14), (W / 2 - 30, H - 8), (W / 2 - reach, H - 20), (W / 2 - reach - 26, H - 13)), 3.6)
         draw.ellipse([v * X for v in (W / 2 - 17, H - 23, W / 2 + 17, H - 5)], fill=255)
@@ -198,16 +232,24 @@ def frame(kind):
         art.alpha_composite(shadow(plates, 2, 1, 0.7))
         art.alpha_composite(relief(plates, ('#20160a', '#6c5230', '#d9b878'), 2))
         rivets = carve(lambda d, _: [d.ellipse([v * X for v in (px - 5, py - 5, px + 5, py + 5)], fill=255) for px in (17, W - 17) for py in (17, H - 17)])
-    for mask, depth in ((carved, 2.6), (lip, 2.0), *(((rivets, 2.4),) if rivets else ())):
+    for mask, depth in ((carved, 2.6), (lip, 2.4), *(((rivets, 2.4),) if rivets else ())):
         art.alpha_composite(shadow(mask, 2.2, 2, 0.75))
         art.alpha_composite(relief(mask, gold, depth))
+    if wild:
+        plate, well, mark = seal(kind)
+        art.alpha_composite(shadow(plate, 4, 2, 0.8))
+        art.alpha_composite(relief(plate, ('#4a3010', '#b8904c', '#ffeab4'), 3))
+        art.alpha_composite(relief(well, ('#2c0a06', '#6e2016', '#93372a'), 2))
+        art.alpha_composite(shadow(mark, 1, 1, 0.8))
+        art.alpha_composite(relief(mark, ('#7a5420', '#e8c67e', '#fff3c8'), 1.6))
     draw = ImageDraw.Draw(art)
-    draw.ellipse([v * X for v in (W / 2 - 7, H - 18, W / 2 + 7, H - 10)], fill=(18, 13, 9, 255) if kind != 'wild' else (92, 24, 16, 255))
+    if not wild:
+        draw.ellipse([v * X for v in (W / 2 - 7, H - 18, W / 2 + 7, H - 10)], fill=(18, 13, 9, 255))
 
     # A clean dark cut around the card, and inside it an amber line that comes and goes.
     draw.rounded_rectangle((X, X, W * X - X, H * X - X), radius=8 * X, outline=(9, 7, 6, 255), width=int(6 * X))
     line = Image.new('L', art.size)
-    ImageDraw.Draw(line).rounded_rectangle((7 * X, 7 * X, (W - 7) * X, (H - 7) * X), radius=5 * X, outline=255, width=int(2.4 * X))
+    ImageDraw.Draw(line).rounded_rectangle((7 * X, 7 * X, (W - 7) * X, (H - 7) * X), radius=5 * X, outline=255, width=int(3.0 * X))
     worn = 0.5 + 0.5 * np.sin(x / X * 0.021 + np.sin(y / X * 0.013) * 2.2 + 0.6)
     warmth = np.clip(0.18 + worn * 0.8 - (x / (W * X) + y / (H * X)) * 0.22, 0, 1)
     edge = Image.new('RGBA', art.size, (214, 170, 100, 0))
@@ -220,4 +262,4 @@ def frame(kind):
 if __name__ == '__main__':
     with ProcessPoolExecutor(4) as pool:
         list(pool.map(cutout, CONTOURS))
-        list(pool.map(frame, ('industry', 'location', 'wild')))
+        list(pool.map(frame, ('industry', 'location', 'wild-location', 'wild-industry')))

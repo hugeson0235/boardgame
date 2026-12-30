@@ -11,6 +11,19 @@
   --barrel: #b9803d;
 }
 
+/* Where a played card is put down: beside the deck. It takes no room and is never seen. */
+.steam-counters dt:has(.fx-discard) {
+  position: relative;
+}
+.fx-discard {
+  position: absolute;
+  top: calc(50% - 4px);
+  right: calc(100% + 4px);
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+}
+
 .fx-flight, .fx-token {
   position: absolute;
   display: grid;
@@ -26,6 +39,20 @@
   transform-style: preserve-3d;
 }
 .fx-token > * { max-width: none; }
+
+/* A card is put down faster than goods are carted. */
+.fx-origin[data-fx='card-fly'] :is(.fx-flight, .fx-token) {
+  animation-duration: 320ms;
+  animation-delay: calc(var(--fx-delay) + var(--fx-index) * 38ms);
+}
+.fx-origin[data-to='discard'] .fx-token {
+  animation-name: fx-discard;
+}
+@keyframes fx-discard {
+  0% { transform: rotate(-6deg) scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.33, 0.66, 0.66, 1); }
+  50% { transform: translateY(calc(-0.6 * var(--fx-arc))) rotate(9deg) scale(0.94); opacity: 1; animation-timing-function: cubic-bezier(0.33, 0, 0.66, 0.33); }
+  100% { transform: rotate(16deg) scale(0.36); opacity: 0.25; }
+}
 
 @keyframes fx-travel {
   0% { opacity: 0; transform: translate3d(0, 0, 0); }

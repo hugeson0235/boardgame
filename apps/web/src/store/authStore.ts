@@ -21,7 +21,7 @@ interface AuthState {
   prompt: Prompt | null;
   init(): Promise<void>;
   login(identifier: string, password: string): Promise<void>;
-  register(input: { email: string; username: string; displayName: string; password: string }): Promise<void>;
+  register(input: { email: string; username?: string; displayName: string; password: string }): Promise<void>;
   startGuest(displayName: string): Promise<void>;
   logout(): Promise<void>;
   changeLocale(locale: Locale): void;

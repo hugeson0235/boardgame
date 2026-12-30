@@ -12,9 +12,11 @@ export default defineConfig({
   fullyParallel: true,
   workers: Math.min(4, Math.ceil(availableParallelism() / 2)),
   retries: 0,
+  globalSetup: './audit-manifest.ts',
   // The audit is the longest test by far. Listed first, it does not hold up the end of the run.
   projects: [
-    { name: 'visual-audit', testMatch: 'visual-audit.spec.ts' },
+    // Each of its tests lays out a whole game by hand and takes up to thirty pictures.
+    { name: 'visual-audit', testMatch: 'visual-audit.spec.ts', timeout: 150_000 },
     { name: 'chromium', testIgnore: 'visual-audit.spec.ts' },
   ],
   use: {

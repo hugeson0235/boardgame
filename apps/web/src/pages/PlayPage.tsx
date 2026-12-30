@@ -11,13 +11,13 @@ import { SteamTopBar } from '../components/board/SteamTopBar';
 import type { CameraHandle } from '../components/board/usePanZoom';
 import { TurnOrderTrack } from '../components/board/TurnOrderTrack';
 import { ActionFlowProvider, useFlow } from '../components/game/ActionFlow';
-import { ActionLog } from '../components/game/ActionLog';
+import { ActionLog, type LogTools } from '../components/game/ActionLog';
 import { BuildPicker } from '../components/game/ActionWizard';
 import { GloucesterDevelopModal } from '../components/game/GloucesterDevelopModal';
 import { HandBar } from '../components/game/HandBar';
 import { HotseatCurtain } from '../components/game/HotseatCurtain';
 import { PhysicalMatModal } from '../components/game/PhysicalMatModal';
-import { ReplayScrubber, ReplayTools } from '../components/game/ReplayScrubber';
+import { ReplayScrubber } from '../components/game/ReplayScrubber';
 import { SandboxEditorPanel } from '../components/game/SandboxEditorPanel';
 import { ScoreBreakdownModal } from '../components/game/ScoreBreakdownModal';
 import { ShortfallModal } from '../components/game/ShortfallModal';
@@ -33,10 +33,11 @@ export interface PlayPageSlots {
   renderNetworkOverlay?: (ctx: { state: BrassState; playerId: string | null }) => ReactNode;
   renderAmbient?: (ctx: { state: BrassState; svgRef: RefObject<SVGSVGElement | null> }) => ReactNode;
   renderEffects?: (ctx: {
-    state: BrassState; positionKey: string; mode: TableMode; svgRef: RefObject<SVGSVGElement | null>; suppress: boolean;
+    state: BrassState; positionKey: string; mode: TableMode; svgRef: RefObject<SVGSVGElement | null>; suppress: boolean; handOwnerId: string | null;
   }) => ReactNode;
   renderBanner?: (ctx: { state: BrassState; positionKey: string; curtained: boolean; mode: TableMode }) => ReactNode;
   renderGameMenu: (ctx: { open: boolean; onClose: () => void; table: Table }) => ReactNode;
+  logTools: LogTools;
 }
 
 type Tab = 'log' | 'sandbox' | 'chat';
@@ -76,7 +77,7 @@ function BoardArea({ svgRef, cameraRef, networkOverlay, onHover }: {
     onSlot(slotId);
   }, [cameraRef, svgRef, onSlot]);
   return (
-    <div className="board-stage absolute inset-0">
+    <div className="absolute inset-0">
       <BoardSvg fullBleed svgRef={svgRef} cameraRef={cameraRef} networkOverlay={networkOverlay}
         state={table.state} marks={marks} onSlot={tapSlot} onLink={onLink}
         onMerchant={onMerchant} onHover={onHover} overlay={<CardPreview table={table} />} />
@@ -85,7 +86,7 @@ function BoardArea({ svgRef, cameraRef, networkOverlay, onHover }: {
 }
 
 export function PlayPage({
-  table, cameraRef, renderGameMenu, renderAmbient, renderEffects, renderBanner, renderNetworkOverlay,
+  table, cameraRef, renderGameMenu, renderAmbient, renderEffects, renderBanner, renderNetworkOverlay, logTools,
 }: { table: Table; cameraRef: RefObject<CameraHandle | null> } & PlayPageSlots) {
   const t = useT();
   const { mode, state, positionKey } = table;
@@ -227,8 +228,7 @@ export function PlayPage({
                   )}
               </div>
               <div className="steam-drawer-page" role={tabs.length > 1 ? 'tabpanel' : undefined}>
-                {tab === 'log' && mode === 'replay' && <ReplayTools table={table} />}
-                {tab === 'log' && <ActionLog table={table} />}
+                {tab === 'log' && <ActionLog table={table} {...logTools} onLeave={() => setOpen(false)} />}
                 {tab === 'sandbox' && <SandboxEditorPanel table={table} />}
                 {tab === 'chat' && <div className="h-full"><ChatPanel /></div>}
               </div>
@@ -240,7 +240,7 @@ export function PlayPage({
           <BuildPicker />
         </div>
         {mode !== 'spectator' && <HandBar />}
-        {renderEffects?.({ state, positionKey, mode, svgRef, suppress: editing || curtained })}
+        {renderEffects?.({ state, positionKey, mode, svgRef, suppress: editing || curtained, handOwnerId: table.handOwnerId })}
         {renderBanner?.({ state, positionKey, curtained, mode })}
       </main>
       <SteamHoverCard info={info} />

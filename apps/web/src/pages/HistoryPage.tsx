@@ -76,10 +76,7 @@ export function HistoryPage() {
                   {data.matches.map((match) => (
                     <tr key={match.id} data-testid={`match-${match.id}`}>
                       <td className="whitespace-nowrap">{date.format(new Date(match.finishedAt ?? match.startedAt))}</td>
-                      <td>
-                        {t(`setup.${match.mode}`)}
-                        <div className="text-[13px] text-muted">{t(match.variant === 'introductory' ? 'setup.introductory' : 'setup.standard')}</div>
-                      </td>
+                      <td>{t(`setup.${match.mode}`)}</td>
                       <td>
                         <ol className="flex flex-wrap gap-x-5 gap-y-1">
                           {(match.finalScores ?? []).map((s) => (

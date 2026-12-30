@@ -27,8 +27,11 @@ import { Terrain } from './Terrain';
 import { usePanZoom, type CameraHandle } from './usePanZoom';
 import '../../styles/steam-bottom.css';
 
-/** Why a place is clickable. `selected` is part of the current draft; `edit` shows no highlight. */
-export type Mark = 'build' | 'sell' | 'source' | 'demolish' | 'link' | 'edit' | 'selected';
+/**
+ * Why a place is clickable. `selected` is part of the current draft. `edit` shows no highlight, and
+ * neither does `quiet`: a legal place while no action is chosen, which answers a press but never glows.
+ */
+export type Mark = 'quiet' | 'build' | 'sell' | 'source' | 'demolish' | 'link' | 'edit' | 'selected';
 export interface BoardMarks {
   /** Keyed by `locationId:slotIndex`. */
   slots: ReadonlyMap<string, Mark>;
@@ -55,9 +58,12 @@ export const REGION_COLORS: Record<Region, string> = {
 };
 const DISPLAY = 'var(--font-display)';
 
-const isGlowing = (mark: Mark) => mark !== 'selected' && mark !== 'edit';
+const isLit = (mark: Mark) => mark !== 'edit' && mark !== 'quiet';
+const isGlowing = (mark: Mark) => mark !== 'selected' && isLit(mark);
+/** What the page reports as marked. A quiet place is reported as nothing at all. */
+const shownMark = (mark: Mark | undefined) => (mark === 'quiet' ? undefined : mark);
 /** Emerald for what can be chosen, warm ivory for what has been. The glow is a second, wider stroke that never moves. */
-const LEGAL = { ring: '#58ff8a', halo: '#3ce86c' };
+export const LEGAL = { ring: '#58ff8a', halo: '#3ce86c' };
 const markColor = (mark: Mark) => (mark === 'demolish' ? 'var(--rust)' : mark === 'selected' ? '#ffe49c' : LEGAL.ring);
 const haloColor = (mark: Mark) => (mark === 'demolish' ? 'var(--rust)' : mark === 'selected' ? '#e9a93c' : LEGAL.halo);
 
@@ -302,7 +308,7 @@ function City({ location, board, marks, onSlot, locale }: LocationProps) {
             key={index}
             transform={`translate(${at.x} ${at.y})`}
             data-testid={`slot-${id}-${index}`}
-            data-mark={mark}
+            data-mark={shownMark(mark)}
             data-tile={tile && `${tile.industry}-${tile.level}`}
             data-flipped={tile?.flipped}
             {...buttonProps(mark, label, () => onSlot(slotId))}
@@ -311,14 +317,14 @@ function City({ location, board, marks, onSlot, locale }: LocationProps) {
             {tile && owner
               ? <PlacedTile key={`${tile.industry}${tile.level}${tile.ownerId}`} tile={tile} color={owner.color} />
               : <Socket industries={industries} />}
-            {mark && mark !== 'edit' && (
+            {mark && isLit(mark) && (
               <g className={isGlowing(mark) ? 'gaslight' : ''} fill="none">
                 <rect x="-4" y="-4" width={SLOT + 8} height={SLOT + 8} rx="8" stroke={haloColor(mark)} strokeOpacity="0.45" strokeWidth="6.5" />
                 <rect x="-1" y="-1" width={SLOT + 2} height={SLOT + 2} rx="5" stroke="#04210f" strokeOpacity="0.7" strokeWidth="5.5" />
               </g>
             )}
             {mark && (
-              <rect opacity={mark === 'edit' ? 0 : undefined} className={`focus-ring ${isGlowing(mark) ? 'gaslight' : ''}`} x="-1" y="-1" width={SLOT + 2} height={SLOT + 2} rx="5" fill="none" stroke={markColor(mark)} strokeWidth="3.5" />
+              <rect opacity={isLit(mark) ? undefined : 0} className={`focus-ring ${isGlowing(mark) ? 'gaslight' : ''}`} x="-1" y="-1" width={SLOT + 2} height={SLOT + 2} rx="5" fill="none" stroke={markColor(mark)} strokeWidth="3.5" />
             )}
           </g>
         );
@@ -440,7 +446,7 @@ function Merchant({ location, board, marks, onMerchant, locale }: {
             data-testid={`merchant-${location.id}-${i}`}
             data-type={space?.type}
             data-beer={space?.beer}
-            data-mark={mark}
+            data-mark={shownMark(mark)}
             {...buttonProps(mark, label, () => onMerchant(space!.id))}
           >
             <title>{label}</title>
@@ -532,7 +538,7 @@ function Links({ era, board, marks, onLink, locale }: Pick<BoardProps, 'marks' |
           <g
             key={shape.id}
             data-testid={`link-${shape.id}`}
-            data-mark={mark}
+            data-mark={shownMark(mark)}
             data-owner={placed?.ownerId}
             fill="none"
             {...buttonProps(mark, label, () => onLink(shape.id))}
@@ -554,7 +560,7 @@ function Links({ era, board, marks, onLink, locale }: Pick<BoardProps, 'marks' |
                 </>
               )}
             </g>
-            {mark && mark !== 'edit' && <path className={isGlowing(mark) ? 'gaslight' : ''} d={lines} stroke={haloColor(mark)} strokeOpacity={mark === 'selected' ? 0.9 : 0.55} strokeWidth={mark === 'selected' ? 7 : 3.5} strokeLinecap="round" />}
+            {mark && isLit(mark) && <path className={isGlowing(mark) ? 'gaslight' : ''} d={lines} stroke={haloColor(mark)} strokeOpacity={mark === 'selected' ? 0.9 : 0.55} strokeWidth={mark === 'selected' ? 7 : 3.5} strokeLinecap="round" />}
             {owner && (
               <>
                 <path d={lines} stroke="#0b0d10" strokeWidth="13" strokeLinecap="round" />
@@ -566,8 +572,8 @@ function Links({ era, board, marks, onLink, locale }: Pick<BoardProps, 'marks' |
             )}
             {/* An empty capsule where the barge or engine will go. */}
             {mark && (
-              <g transform={`translate(${shape.mid.x} ${shape.mid.y}) rotate(${shape.angle})`} opacity={mark === 'edit' ? 0 : undefined}>
-                {mark !== 'edit' && (
+              <g transform={`translate(${shape.mid.x} ${shape.mid.y}) rotate(${shape.angle})`} className={isLit(mark) ? undefined : 'quiet-capsule'}>
+                {isLit(mark) && (
                   <g className={isGlowing(mark) ? 'gaslight' : ''}>
                     <rect x="-30" y="-15.5" width="60" height="31" rx="15.5" stroke={haloColor(mark)} strokeOpacity="0.45" strokeWidth="6.5" />
                     <rect x={-CAPSULE.width / 2} y={-CAPSULE.height / 2} width={CAPSULE.width} height={CAPSULE.height} rx={CAPSULE.height / 2} stroke="#04210f" strokeOpacity="0.7" strokeWidth="5.5" />

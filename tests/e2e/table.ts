@@ -99,6 +99,20 @@ export function cards(page: Page) {
   return page.getByTestId('hand-bar').getByTestId(/^card-/);
 }
 
+/** Places the board lights up. An idle table has none, although its legal places still answer a press. */
+export const litPlaces = (page: Page) => page.getByTestId('svg-board').locator('[data-mark]');
+export async function expectSilentBoard(page: Page) {
+  await expect(litPlaces(page)).toHaveCount(0);
+  await expect(page.getByTestId('svg-board').locator('.gaslight')).toHaveCount(0);
+  await expect(page.getByTestId('hover-preview')).toHaveCount(0);
+}
+
+/** Every picture inside has arrived and is a real one. */
+export async function expectPainted(images: Locator, count: number) {
+  await expect(images).toHaveCount(count);
+  await expect.poll(() => images.evaluateAll((all) => all.filter((image) => !(image as HTMLImageElement).naturalWidth).length)).toBe(0);
+}
+
 export async function draftAction(page: Page, kind: 'loan' | 'pass' | 'network') {
   await page.getByTestId(`action-${kind}`).click();
   await cards(page).first().click();

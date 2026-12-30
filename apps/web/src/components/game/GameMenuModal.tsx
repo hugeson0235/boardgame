@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import {
-  CloudRain, Download, EyeOff, FlaskConical, History, Languages, Lightbulb, LogOut, MoonStar, Music, Pause, Play, Redo2, Sparkles,
+  CloudRain, Download, EyeOff, FlaskConical, History, Languages, LogOut, MoonStar, Music, Pause, Play, Redo2, SlidersHorizontal,
   Trophy, Undo2, Video, Volume2, Waypoints, type LucideIcon,
 } from 'lucide-react';
 import { useT } from '../../i18n';
@@ -8,7 +8,8 @@ import type { NetworkOverlayMode } from '../../lib/networkReach';
 import { toastError, useAuthStore } from '../../store/authStore';
 import { canRedo, canUndo, useGameStore, type Table } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
-import { Modal } from '../ui/Modal';
+import { SteamModal } from '../ui/SteamModal';
+import '../../styles/steam-bottom.css';
 import '../../styles/title.css';
 
 function Switch({ Icon, label, on, testId, onClick }: {
@@ -88,106 +89,102 @@ function GameMenu({ onClose, table, networkMode, onCycleNetwork, onReplayTurn }:
   });
 
   return (
-    <Modal title={t('gameMenu.title')} onClose={onClose} width="48rem" testId="game-menu-modal">
-      <div className="brass-dialog grid gap-5">
-        <p className="-mt-3 text-sm text-muted" data-testid="table-mode">{where}</p>
-        <button ref={resume} type="button" className="btn btn-primary min-h-12 w-full text-base" data-testid="btn-menu-resume" onClick={onClose}>
-          <Play size={17} />{t('gameMenu.resume')}
-        </button>
-        <div className="menu-columns">
-          <section>
-            <h3 className="dialog-heading">{t('gameMenu.tableTools')}</h3>
-            {table.state.gameOver && <Command Icon={Trophy} label={t('score.show')} testId="btn-show-score" onClick={leaving(() => showScoreboard('final'))} />}
-            {local && table.mode !== 'replay' && (
-              <div className="menu-pair">
-                <Command Icon={Undo2} label={t('table.undo')} testId="btn-undo" shortcut="Control+Z" disabled={!canUndo(local)} onClick={leaving(undo)} />
-                <Command Icon={Redo2} label={t('table.redo')} testId="btn-redo" shortcut="Control+Shift+Z" disabled={!canRedo(local)} onClick={leaving(redo)} />
-              </div>
-            )}
-            {casualSeat && !table.state.gameOver && (
-              <div className="menu-pair">
-                <Command Icon={Undo2} label={t('table.requestUndo')} testId="btn-request-undo"
-                  disabled={room.undo !== null || online.game?.seq === 0 || room.status !== 'playing'} onClick={request('undo:request')} />
-                {room.status === 'paused'
-                  ? <Command Icon={Play} label={t('table.resume')} testId="btn-resume" onClick={request('game:resume')} />
-                  : <Command Icon={Pause} label={t('table.pause')} testId="btn-pause" onClick={request('game:pause')} />}
-              </div>
-            )}
-            {onReplayTurn && <Command Icon={History} label={t('table.replayTurn')} testId="btn-replay-turn" onClick={leaving(onReplayTurn)} />}
-            {table.mode !== 'replay' && table.mode !== 'spectator' && (
-              <Switch Icon={Lightbulb} label={t('table.hints')} on={ui.hintsEnabled} testId="btn-toggle-hints" onClick={ui.toggleHints} />
-            )}
-            <button type="button" className="menu-row" aria-keyshortcuts="N" data-testid="btn-network-overlay" data-mode={networkMode} onClick={onCycleNetwork}>
-              <Waypoints size={17} aria-hidden className="shrink-0 text-accent-text" />
-              <span className="flex-1">{t('board.networkOverlay')} (N)</span>
-              <span className="menu-value">{t(`board.network.${networkMode}`)}</span>
-            </button>
-            {isHotseat && (
-              <Switch
-                Icon={EyeOff}
-                label={t('gameMenu.curtain')}
-                on={ui.hotseatCurtainEnabled}
-                testId="btn-toggle-curtain"
-                onClick={() => ui.setCurtain(!ui.hotseatCurtainEnabled)}
+    <SteamModal title={t('gameMenu.title')} onClose={onClose} surface="iron" width="43rem" testId="game-menu-modal">
+      <p className="menu-where" data-testid="table-mode">{where}</p>
+      <button ref={resume} type="button" className="steam-pill menu-pill" data-testid="btn-menu-resume" onClick={onClose}>
+        <Play size={17} aria-hidden />{t('gameMenu.resume')}
+      </button>
+      <section>
+        <h3 className="menu-heading">{t('gameMenu.settings')}</h3>
+        <div className="menu-grid">
+          <div>
+            <Switch Icon={Music} label={t('gameMenu.music')} on={ui.musicEnabled} testId="menu-music-toggle" onClick={ui.toggleMusic} />
+            <Switch Icon={Volume2} label={t('gameMenu.sfx')} on={ui.soundEnabled} testId="nav-sound-toggle" onClick={ui.toggleSound} />
+            <Switch Icon={CloudRain} label={t('gameMenu.ambient')} on={ui.ambientEnabled} testId="menu-ambient-toggle" onClick={ui.toggleAmbient} />
+            <label className="menu-row">
+              <SlidersHorizontal size={17} aria-hidden className="shrink-0 text-accent-text" />
+              <span className="shrink-0">{t('gameMenu.volume')}</span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={ui.masterVolume}
+                aria-valuetext={percent}
+                className="min-w-0 flex-1 accent-[var(--accent)]"
+                data-testid="menu-volume"
+                onChange={(e) => ui.setMasterVolume(e.target.valueAsNumber)}
               />
-            )}
-            {isHotseat && <Command Icon={FlaskConical} label={t('table.openSandbox')} testId="btn-open-in-sandbox" onClick={leaving(branchToSandbox)} />}
-            {canExport && <Command Icon={Download} label={t('table.exportJson')} testId="btn-export-table" onClick={() => { exportReplay().catch(toastError); }} />}
-          </section>
-          <div className="grid content-start gap-5">
-            <section>
-              <h3 className="dialog-heading">{t('gameMenu.audio')}</h3>
-              <Switch Icon={Music} label={t('gameMenu.music')} on={ui.musicEnabled} testId="menu-music-toggle" onClick={ui.toggleMusic} />
-              <Switch Icon={Volume2} label={t('gameMenu.sfx')} on={ui.soundEnabled} testId="nav-sound-toggle" onClick={ui.toggleSound} />
-              <Switch Icon={CloudRain} label={t('gameMenu.ambient')} on={ui.ambientEnabled} testId="menu-ambient-toggle" onClick={ui.toggleAmbient} />
-              <Switch Icon={Sparkles} label={t('gameMenu.ambientFx')} on={ui.ambientFxEnabled} testId="menu-fx-toggle" onClick={ui.toggleAmbientFx} />
-              <label className="menu-row">
-                <span className="shrink-0">{t('gameMenu.volume')}</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={ui.masterVolume}
-                  aria-valuetext={percent}
-                  className="min-w-0 flex-1 accent-[var(--accent)]"
-                  data-testid="menu-volume"
-                  onChange={(e) => ui.setMasterVolume(e.target.valueAsNumber)}
-                />
-                <span className="w-11 text-right text-muted" data-testid="menu-volume-value">{percent}</span>
-              </label>
-            </section>
-            <section>
-              <h3 className="dialog-heading">{t('gameMenu.display')}</h3>
-              <Choice
-                Icon={MoonStar}
-                label={t('gameMenu.theme')}
-                values={[t('gameMenu.night'), t('gameMenu.day')]}
-                picked={ui.theme === 'night' ? 0 : 1}
-                testId="nav-theme-toggle"
-                onClick={ui.toggleTheme}
-              />
-              <Choice
-                Icon={Languages}
-                label={t('gameMenu.language')}
-                values={['한국어', 'EN']}
-                picked={ui.locale === 'ko' ? 0 : 1}
-                testId="nav-lang-toggle"
-                onClick={() => changeLocale(ui.locale === 'ko' ? 'en' : 'ko')}
-              />
-              <Switch Icon={Video} label={t('gameMenu.autoCamera')} on={ui.autoCameraEnabled} testId="menu-camera-toggle" onClick={ui.toggleAutoCamera} />
-            </section>
+              <span className="w-10 text-right text-muted" data-testid="menu-volume-value">{percent}</span>
+            </label>
+          </div>
+          <div>
+            <Choice
+              Icon={MoonStar}
+              label={t('gameMenu.theme')}
+              values={[t('gameMenu.night'), t('gameMenu.day')]}
+              picked={ui.theme === 'night' ? 0 : 1}
+              testId="nav-theme-toggle"
+              onClick={ui.toggleTheme}
+            />
+            <Choice
+              Icon={Languages}
+              label={t('gameMenu.language')}
+              values={['한국어', 'EN']}
+              picked={ui.locale === 'ko' ? 0 : 1}
+              testId="nav-lang-toggle"
+              onClick={() => changeLocale(ui.locale === 'ko' ? 'en' : 'ko')}
+            />
+            <Switch Icon={Video} label={t('gameMenu.autoCamera')} on={ui.autoCameraEnabled} testId="menu-camera-toggle" onClick={ui.toggleAutoCamera} />
           </div>
         </div>
-        <button
-          type="button"
-          className="btn menu-leave min-h-11 w-full"
-          data-testid="btn-leave-table"
-          onClick={() => { disconnect(); onClose(); ui.navigate({ view: 'hub' }); }}
-        >
-          <LogOut size={16} />{t('gameMenu.leaveTitle')}
-        </button>
-      </div>
-    </Modal>
+      </section>
+      <section>
+        <h3 className="menu-heading">{t('gameMenu.tableTools')}</h3>
+        <div className="menu-grid menu-tools">
+          {local && table.mode !== 'replay' && (
+            <>
+              <Command Icon={Undo2} label={t('table.undo')} testId="btn-undo" shortcut="Control+Z" disabled={!canUndo(local)} onClick={leaving(undo)} />
+              <Command Icon={Redo2} label={t('table.redo')} testId="btn-redo" shortcut="Control+Shift+Z" disabled={!canRedo(local)} onClick={leaving(redo)} />
+            </>
+          )}
+          {casualSeat && !table.state.gameOver && (
+            <>
+              <Command Icon={Undo2} label={t('table.requestUndo')} testId="btn-request-undo"
+                disabled={room.undo !== null || online.game?.seq === 0 || room.status !== 'playing'} onClick={request('undo:request')} />
+              {room.status === 'paused'
+                ? <Command Icon={Play} label={t('table.resume')} testId="btn-resume" onClick={request('game:resume')} />
+                : <Command Icon={Pause} label={t('table.pause')} testId="btn-pause" onClick={request('game:pause')} />}
+            </>
+          )}
+          {isHotseat && <Command Icon={FlaskConical} label={t('table.openSandbox')} testId="btn-open-in-sandbox" onClick={leaving(branchToSandbox)} />}
+          {isHotseat && (
+            <Switch
+              Icon={EyeOff}
+              label={t('gameMenu.curtain')}
+              on={ui.hotseatCurtainEnabled}
+              testId="btn-toggle-curtain"
+              onClick={() => ui.setCurtain(!ui.hotseatCurtainEnabled)}
+            />
+          )}
+          <button type="button" className="menu-row" aria-keyshortcuts="N" data-testid="btn-network-overlay" data-mode={networkMode} onClick={onCycleNetwork}>
+            <Waypoints size={17} aria-hidden className="shrink-0 text-accent-text" />
+            <span className="flex-1">{t('board.networkOverlay')} (N)</span>
+            <span className="menu-value">{t(`board.network.${networkMode}`)}</span>
+          </button>
+          {onReplayTurn && <Command Icon={History} label={t('table.replayTurn')} testId="btn-replay-turn" onClick={leaving(onReplayTurn)} />}
+          {canExport && <Command Icon={Download} label={t('table.exportJson')} testId="btn-export-table" onClick={() => { exportReplay().catch(toastError); }} />}
+          {table.state.gameOver && <Command Icon={Trophy} label={t('score.show')} testId="btn-show-score" onClick={leaving(() => showScoreboard('final'))} />}
+        </div>
+      </section>
+      <button
+        type="button"
+        className="steam-pill steam-pill-red menu-pill"
+        data-testid="btn-leave-table"
+        onClick={() => { disconnect(); onClose(); ui.navigate({ view: 'hub' }); }}
+      >
+        <LogOut size={16} aria-hidden />{t('gameMenu.leaveTitle')}
+      </button>
+    </SteamModal>
   );
 }

@@ -9,6 +9,7 @@ import {
   EmptySocket, LinkHex, LockSeal, TileCost, TileFace, TileRewards, VpHex,
 } from '../board/RightIndustryDock';
 import { CoinIcon } from '../board/TurnOrderTrack';
+import { LedgerCorners } from '../ui/LedgerCorners';
 import { Medallion } from '../ui/PlayerChip';
 import { useFlow } from './ActionFlow';
 import { useDevelopToggle } from './ActionWizard';
@@ -108,21 +109,6 @@ function IndustryZone({ player, era, industry, develop }: {
   );
 }
 
-/** The yard the works stand in: a canal, a kiln court and the railway to the pit. */
-const YardScene = () => (
-  <svg className="steam-yard-scene" viewBox="0 0 1200 760" preserveAspectRatio="none" aria-hidden>
-    <path d="M206 116H1200V196H1130C1080 200 1040 210 980 205 700 188 440 208 270 208 246 208 238 220 238 250V760H186V250C186 160 190 116 206 116Z" fill="#20434a" />
-    <path d="M206 116H1200M1200 196H1130C1080 200 1040 210 980 205 700 188 440 208 270 208 246 208 238 220 238 250V760M186 760V250C186 160 190 116 206 116" fill="none" stroke="#8b826c" strokeWidth="5" />
-    <g fill="none" stroke="#7fb3b2" strokeOpacity=".28" strokeWidth="2"><path d="M300 138h90M470 176h130M690 142h70M880 180h110M1040 140h90M212 330v70M206 470v90M216 610v60" /></g>
-    <g stroke="#1b0f08" strokeWidth="2"><path d="M520 150h118l16 9-16 9H520l-10-9z" fill="#8c3c26" /><path d="M534 152h40v14h-40z" fill="#d8b46a" /><path d="M838 138h96l14 8-14 8h-96l-9-8z" fill="#2f5b46" /><path d="M850 140h30v12h-30z" fill="#e4d2a4" /></g>
-    <g fill="none"><path d="M236 652C420 640 760 640 1200 646" stroke="#12100e" strokeWidth="15" /><path d="M236 652C420 640 760 640 1200 646" stroke="#7a6a52" strokeWidth="11" strokeDasharray="4 9" /><path d="M236 648C420 636 760 636 1200 642M236 656C420 644 760 644 1200 650" stroke="#c9c2b2" strokeWidth="2" /></g>
-    <g stroke="#1d0f09" strokeWidth="2" opacity="0.82">
-      <path d="M828 560C814 500 846 452 850 372H878C882 452 914 500 900 560Z" fill="#6f3827" /><path d="M847 390h34" stroke="#c08a5a" strokeWidth="4" /><path d="M828 500q36 10 72 0M840 452q24 7 48 0" fill="none" stroke="#4a2116" /><path d="M852 560v-26q12-16 24 0v26z" fill="#150a06" />
-      <path d="M912 612C898 548 930 498 934 412H964C968 498 1000 548 986 612Z" fill="#83432e" /><path d="M931 432h36" stroke="#c08a5a" strokeWidth="4" /><path d="M912 550q37 11 74 0M924 498q25 7 50 0" fill="none" stroke="#4a2116" /><path d="M936 612v-28q13-17 26 0v28z" fill="#e8842f" />
-    </g>
-  </svg>
-);
-
 function PlayerTabs({ selected, select, panelId }: { selected: string; select(id: string): void; panelId: string }) {
   const { state } = useFlow().table;
   const t = useT();
@@ -217,8 +203,8 @@ function OpenMat({ onClose, initialPlayerId }: Omit<Props, 'open'>) {
             <h2>{locale === 'ko' ? t('tab.mat') : 'Industries'}</h2>
           </header>
           <div role="tabpanel" id={panelId} aria-labelledby={`${panelId}-tab-${player.id}`} className="steam-yard">
-            <YardScene />
-            <i className="steam-corner" /><i className="steam-corner" /><i className="steam-corner" /><i className="steam-corner" />
+            <img src="/assets/player-mat-bg.webp" alt="" draggable={false} className="steam-yard-scene" data-testid="mat-bg-image" />
+            <LedgerCorners />
             {zone('manufacturer')}
             {zone('brewery')}
             {zone('cotton')}

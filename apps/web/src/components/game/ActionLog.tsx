@@ -18,27 +18,25 @@ export function ActionLog({ table }: { table: Table }) {
   }, [active]);
 
   return (
-    <div className="p-3" data-testid="action-log">
-      {online && <p className="mb-2 text-[13px] text-muted">{t('log.since')}</p>}
-      {entries.length === 0 && <p className="text-muted">{t('log.empty')}</p>}
-      <ol className="space-y-0.5 text-sm">
+    <div className="steam-log" data-testid="action-log">
+      {online && <p className="steam-log-note">{t('log.since')}</p>}
+      {entries.length === 0 && <p className="steam-log-note">{t('log.empty')}</p>}
+      <ol>
         {entries.map((entry) => {
           const player = table.state.players.find((p) => p.id === entry.playerId);
           const content = (
             <>
-              <span className="w-7 shrink-0 text-right text-[13px] text-muted">{entry.seq}</span>
-              <Medallion color={player?.color ?? ''} name={player?.displayName ?? '?'} characterId={player?.characterId} size={22} />
-              <span className="min-w-0 text-left"><span className="font-semibold">{player?.displayName}</span> {logText(entry.event, locale)}</span>
+              <span className="seq">{entry.seq}</span>
+              <Medallion color={player?.color ?? ''} name={player?.displayName ?? '?'} characterId={player?.characterId} size={30} />
+              <span className="min-w-0"><b>{player?.displayName}</b> {logText(entry.event, locale)}</span>
             </>
           );
           const isActive = entry.seq === active;
           return (
             <li key={entry.seq} ref={isActive ? activeRow : undefined}>
-              {isReplay ? (
-                <button type="button" aria-current={isActive ? 'step' : undefined} className="flex w-full items-start gap-2 rounded px-1 py-1 hover:bg-raised aria-[current]:bg-raised" onClick={() => goToStep(entry.seq)}>{content}</button>
-              ) : (
-                <div className="flex items-start gap-2 px-1 py-1">{content}</div>
-              )}
+              {isReplay
+                ? <button type="button" aria-current={isActive ? 'step' : undefined} className="entry" onClick={() => goToStep(entry.seq)}>{content}</button>
+                : <div className="entry">{content}</div>}
             </li>
           );
         })}

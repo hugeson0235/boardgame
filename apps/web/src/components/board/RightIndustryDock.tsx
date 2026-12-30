@@ -8,7 +8,8 @@ import { playerColor } from '../../lib/colors';
 import { useDraftStore } from '../../store/draftStore';
 import { useFlow } from '../game/ActionFlow';
 import { useDevelopToggle } from '../game/ActionWizard';
-import { IndustryArt, useTileDetails } from '../game/TileArt';
+import { useTileDetails } from '../game/TileArt';
+import { IndustryThumb } from './IndustryArt';
 import { Barrel, Cube, IndustryIcon } from './icons';
 import '../../styles/steam-hud.css';
 
@@ -101,7 +102,7 @@ export function TileFace({ def, color, produced, shadow, children }: {
   const { industry } = def;
   return (
     <span className="steam-tile" style={{ '--seat': playerColor(color), boxShadow: shadow } as CSSProperties}>
-      <span className="art"><IndustryArt industry={industry} /></span>
+      <span className="art"><IndustryThumb industry={industry} className="size-full" /></span>
       {def.beerToFlip > 0 && (
         <span className="steam-badge" data-at="beer">{Array.from({ length: def.beerToFlip }, (_, i) => <Barrel key={i} />)}</span>
       )}

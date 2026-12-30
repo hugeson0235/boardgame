@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { exportJson, importFromHub, placeLink, placeTile } from './sandbox.js';
 import {
-  buildLink, cards, closeDrawer, draftAction, horizontalOverflow, openDrawerTab, openGameMenu, openHub,
+  buildLink, cards, closeDrawer, draftAction, expectSilentBoard, horizontalOverflow, openDrawerTab, openGameMenu, openHub,
   openOnlineModal, saveAuditShot, startHotseat, switchTableThemeAndLanguage, useMenu,
 } from './table.js';
 
@@ -57,7 +57,6 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
   await openGameMenu(page);
   await page.getByTestId('btn-open-in-sandbox').click();
   await expect(page.getByTestId('game-menu-modal')).toHaveCount(0);
-  await useMenu(page, 'btn-toggle-hints');
   await openDrawerTab(page, 'sandbox');
   await placeTile(page, 'dudley:0', 'coal', 'p1');
   await placeTile(page, 'birmingham:0', 'cotton', 'p1');
@@ -88,6 +87,7 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
   // The table opens on the whole map, with nothing on it but the board.
   const board = page.getByTestId('svg-board');
   await expect(board).toHaveAttribute('data-overview', 'true');
+  await expectSilentBoard(page);
   await capture('03-board-night-ko', 'sandbox');
   await page.keyboard.press('+');
   await page.keyboard.press('+');
@@ -102,6 +102,11 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
   await page.keyboard.press('n');
   await page.keyboard.press('n');
   await expect(page.getByTestId('network-overlay')).toHaveAttribute('data-mode', 'off');
+  // An action that wants a card brings the whole hand up.
+  await page.getByTestId('action-pass').click();
+  await expect(cards(page).first()).toBeInViewport({ ratio: 0.99 });
+  await capture('03f-cards-raised-ko', 'sandbox');
+  await page.getByTestId('action-reset').click();
   // Capture Steam centered Build Industry Selection Overlay and Income Track panel.
   await page.getByTestId('action-build').click();
   await page.getByTestId('slot-kidderminster-0').click();

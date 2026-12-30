@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   cards, draftAction, horizontalOverflow, openGameMenu, openHub, openLocalModal, openOnlineModal, openSandboxModal,
-  inMenu, openDrawerTab, saveAuditShot, startHotseat, useMenu,
+  closeDrawer, expectPainted, expectSilentBoard, inMenu, litPlaces, openDrawerTab, saveAuditShot, startHotseat, useMenu,
 } from './table.js';
 
 const DESKTOP = [{ width: 1440, height: 900 }, { width: 1280, height: 720 }];
@@ -32,7 +32,6 @@ async function dragCard(page: Page, testId: string, to: { x: number; y: number }
   await page.mouse.down();
   await page.mouse.move(from.x, from.y - 40, { steps: 4 });
   await expect(page.getByTestId('drag-card-ghost')).toBeVisible();
-  await expect(page.getByTestId('drag-drop-zones')).toBeVisible();
   await page.mouse.move(to.x, to.y, { steps: 12 });
 }
 
@@ -92,9 +91,13 @@ test('Korean mode shows no English anywhere, and English mode no Korean', async 
     for (const name of await places.allTextContents()) expect(name).toMatch(/^[가-힣 ]+$/);
     await expect(board.getByTestId('city-kidderminster').locator('.place-name')).toHaveText('키더민스터');
     await expect(board.getByTestId('merchant-city-shrewsbury').locator('.place-name')).toHaveText('슈루즈베리');
-    const faces = await cards(page).locator('.card-nameplate').allTextContents();
-    expect(faces).toHaveLength(8);
-    for (const face of faces) expect(face).toMatch(/^[가-힣 ]+$/);
+    // A town is named on its ribbon. An industry card carries pictures, and its name is there for assistive technology.
+    await expect(cards(page)).toHaveCount(8);
+    for (const card of await cards(page).all()) await expect(card).toHaveAccessibleName(/^[가-힣 /]+$/);
+    const towns = page.getByTestId('hand-bar').locator('[data-card-type="location"]');
+    const ribbons = await towns.locator('.card-banner').allTextContents();
+    expect(ribbons).toHaveLength(await towns.count());
+    for (const name of ribbons) expect(name).toMatch(/^[가-힣 ]+$/);
     expect(await latinText(page, '[data-testid="page-play"]', UNIVERSAL)).toEqual([]);
   });
   await test.step('physical mat', async () => {
@@ -121,8 +124,115 @@ test('Korean mode shows no English anywhere, and English mode no Korean', async 
     await expect(page).toHaveTitle('Brass: Birmingham');
     await expect(board.locator('.place-subname')).toHaveCount(0);
     for (const name of await board.locator('.place-name').allTextContents()) expect(name).not.toMatch(/[가-힣]/);
-    for (const face of await cards(page).locator('.card-nameplate').allTextContents()) expect(face).not.toMatch(/[가-힣]/);
+    for (const card of await cards(page).all()) await expect(card).not.toHaveAccessibleName(/[가-힣]/);
+    for (const name of await cards(page).locator('.card-banner').allTextContents()) expect(name).not.toMatch(/[가-힣]/);
   });
+});
+
+test('the idle board is silent and lights only what a card or an action can use', async ({ page }) => {
+  await startHotseat(page);
+  const mill = page.getByTestId('slot-birmingham-0');
+  await expectSilentBoard(page);
+
+  await test.step('hovering or selecting a card', async () => {
+    await page.getByTestId(BIRMINGHAM).hover();
+    await expect(page.getByTestId('hover-preview')).not.toHaveAttribute('data-slots', '0');
+    await page.mouse.move(700, 300);
+    await expectSilentBoard(page);
+    await page.getByTestId(BIRMINGHAM).click();
+    await expect(mill).toHaveAttribute('data-mark', 'build');
+    await page.keyboard.press('Escape');
+    await page.mouse.move(700, 300);
+    await expectSilentBoard(page);
+  });
+  await test.step('choosing an action', async () => {
+    await page.getByTestId('action-network').click();
+    await expect(page.getByTestId('link-birmingham-dudley')).toHaveAttribute('data-mark', 'link');
+    await expect(litPlaces(page)).not.toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expectSilentBoard(page);
+  });
+  await test.step('pressing the unlit board first', async () => {
+    await mill.click();
+    await expect(page.getByTestId('action-wizard')).toHaveAttribute('data-kind', 'build');
+    await page.keyboard.press('Escape');
+    await page.getByTestId('link-birmingham-dudley').dispatchEvent('click');
+    await expect(page.getByTestId('execution-arch')).toHaveAttribute('data-kind', 'network');
+    await page.keyboard.press('Escape');
+    await expectSilentBoard(page);
+  });
+});
+
+test('every kind of card is painted, and its ribbon holds the longest names', async ({ page }) => {
+  await openSandboxModal(page);
+  await page.getByTestId('sandbox-count-2').click();
+  await page.getByTestId('btn-start-sandbox').click();
+  await openDrawerTab(page, 'sandbox');
+  const editor = page.getByTestId('sandbox-hand');
+  await editor.locator('summary').click();
+  const held = editor.locator('ul button');
+  await expect(held).toHaveCount(8);
+  for (let left = 7; left >= 0; left--) {
+    await held.first().click();
+    await expect(held).toHaveCount(left);
+  }
+  const hand = ['버튼온트렌트', '스토크온트렌트', '콜브룩데일', '만능 지역', '만능 산업', '제철소', '방직소 / 제조 공장'];
+  for (const label of hand) await page.getByTestId('sandbox-add-card').selectOption({ label });
+  await closeDrawer(page);
+  await expect(cards(page)).toHaveCount(hand.length);
+
+  const face = (type: string) => page.getByTestId('hand-bar').locator(`[data-card-type="${type}"]`);
+  await expectPainted(face('location').locator('.card-painting[src*="/cards/region-"]'), 3);
+  await expectPainted(face('industry').locator('.card-painting[src*="/cards/ind-"]'), 3);
+  await expectPainted(face('wild-location').locator('.card-painting[src$="/cards/wild-location.webp"]'), 1);
+  await expectPainted(face('wild-industry').locator('.card-painting[src$="/cards/wild-industry.webp"]'), 1);
+  await expectPainted(cards(page).locator('.card-filigree'), hand.length);
+  await expect(face('industry').locator('.card-medallion')).toHaveCount(3);
+  await expect(face('industry').locator('.card-banner')).toHaveCount(0);
+  await expect(cards(page).locator('.card-window[data-split="true"]')).toHaveCount(1);
+
+  for (const locale of ['ko', 'en']) {
+    if (locale === 'en') await inMenu(page, (menu) => menu.getByTestId('nav-lang-toggle').click());
+    await page.evaluate(() => document.fonts.ready);
+    const spilled = await cards(page).locator('.card-banner').evaluateAll((ribbons) => ribbons.flatMap((ribbon) => {
+      const text = ribbon.firstElementChild!.getBoundingClientRect();
+      const box = ribbon.getBoundingClientRect();
+      return text.left < box.left - 1 || text.right > box.right + 1 || text.height > box.height ? [ribbon.textContent] : [];
+    }));
+    expect(spilled, `Names wider than their ribbon (${locale})`).toEqual([]);
+  }
+});
+
+test('the income track hangs from its tab as a ledger from +30 to -10', async ({ page }) => {
+  await startHotseat(page);
+  const track = page.getByTestId('progress-track');
+  await expect(track).toHaveCount(0);
+  await page.getByTestId('progress-toggle').click();
+  await expect(track).toHaveAttribute('data-expanded', 'true');
+  const levels = await track.locator('[data-income-level]').evaluateAll((rows) => rows.map((row) => Number(row.getAttribute('data-income-level'))));
+  expect(levels).toEqual(Array.from({ length: 41 }, (_, i) => 30 - i));
+  const spaces = await track.locator('[data-income-space]').evaluateAll((all) => all.map((space) => Number(space.getAttribute('data-income-space'))));
+  expect(spaces).toEqual(Array.from({ length: 100 }, (_, i) => 99 - i));
+
+  for (const [id, name] of [['p1', 'Ada'], ['p2', 'James']] as const) {
+    const token = track.locator('[data-income-space="10"]').getByTestId(`income-token-${id}`);
+    await expect(token).toHaveAccessibleName(new RegExp(name));
+    await expectPainted(token.locator('img'), 1);
+  }
+  await expect(track.locator('[data-current="true"]')).toHaveAttribute('data-income-level', '0');
+  await expect(track.locator('[data-current="true"]')).toBeInViewport({ ratio: 0.99 });
+  await page.getByTestId('progress-close').click();
+  await expect(track).toHaveCount(0);
+
+  // A loan costs three levels, and the token moves down with them.
+  await draftAction(page, 'loan');
+  await page.getByTestId('action-confirm').click();
+  await expect(page.getByTestId('turn-player-p2')).toHaveAttribute('aria-current', 'true');
+  await page.getByTestId('progress-toggle').click();
+  await expect(track.locator('[data-income-level="-3"]').getByTestId('income-token-p1')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(track).toHaveCount(0);
+  await expect(page.getByTestId('game-menu-modal')).toHaveCount(0);
 });
 
 test('the camera slides one finished picture and redraws it only when it stops', async ({ page }) => {
@@ -318,7 +428,8 @@ test('the table carries only what the Steam client shows', async ({ page }) => {
   await test.step('everything else is in the menu', async () => {
     await inMenu(page, async (menu) => {
       await expect(menu.getByTestId('table-mode')).toBeVisible();
-      for (const id of ['btn-undo', 'btn-redo', 'btn-network-overlay', 'btn-toggle-hints']) await expect(menu.getByTestId(id)).toBeVisible();
+      for (const id of ['btn-undo', 'btn-redo', 'btn-network-overlay']) await expect(menu.getByTestId(id)).toBeVisible();
+      for (const id of ['btn-toggle-hints', 'menu-fx-toggle']) await expect(menu.getByTestId(id)).toHaveCount(0);
       await expect(menu.getByTestId('btn-replay-turn')).toHaveCount(0); // Nobody has moved yet.
     });
   });
@@ -429,11 +540,12 @@ test('a card dragged from the hand builds, borrows or returns without moving the
     await expect(arch).toHaveCount(0);
     await expect(page.getByTestId('game-menu-modal')).toHaveCount(0);
   });
-  await test.step('the loan seal', async () => {
+  await test.step('the loan medallion', async () => {
     const card = cards(page).first();
     const id = (await card.getAttribute('data-testid'))!;
     await dragCard(page, id, { x: 720, y: 500 });
-    const loan = page.locator('[data-drop-action="loan"]');
+    await expect(zones).toHaveCount(0);
+    const loan = page.locator('.steam-medallion[data-drop-action="loan"]');
     const box = (await loan.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
     await expect(loan).toHaveAttribute('data-target', 'true');
@@ -449,6 +561,11 @@ test('a card dragged from the hand builds, borrows or returns without moving the
     await dragCard(page, BIRMINGHAM, await centerOf(page, 'slot-birmingham-0'));
     await expect(page.getByTestId('hover-preview')).not.toHaveAttribute('data-slots', '0');
     await expect(ghost).toContainText('버밍엄');
+    await expect(zones).toHaveCount(0);
+    await page.mouse.move(720, 20, { steps: 5 });
+    await saveAuditShot(page, '03g-card-drag-no-bar');
+    const site = await centerOf(page, 'slot-birmingham-0');
+    await page.mouse.move(site.x, site.y, { steps: 8 });
     await saveAuditShot(page, '10-card-drag-drop');
     await page.mouse.up();
     await expect(ghost).toHaveCount(0);
@@ -498,8 +615,14 @@ test('a barrel opens its owner\'s mat and Escape opens a working game menu', asy
   await expect(page.getByTestId('btn-leave-table')).toBeInViewport({ ratio: 0.99 });
   await page.mouse.move(0, 0);
   await saveAuditShot(page, '11-game-menu-overlay');
+  for (const size of [DESKTOP[1]!, DESKTOP[0]!]) {
+    await page.setViewportSize(size);
+    await expect(page.getByTestId('btn-leave-table')).toBeInViewport({ ratio: 1 });
+    expect(await menu.evaluate((el) => Math.max(...[el, ...el.querySelectorAll('*')].map((part) =>
+      getComputedStyle(part).overflowY === 'visible' ? 0 : part.scrollHeight - part.clientHeight))), `Scrolling at ${size.width}x${size.height}`).toBeLessThanOrEqual(1);
+  }
 
-  for (const id of ['menu-music-toggle', 'nav-sound-toggle', 'menu-ambient-toggle', 'menu-fx-toggle', 'menu-camera-toggle', 'btn-toggle-hints', 'btn-toggle-curtain']) {
+  for (const id of ['menu-music-toggle', 'nav-sound-toggle', 'menu-ambient-toggle', 'menu-camera-toggle', 'btn-toggle-curtain']) {
     const toggle = page.getByTestId(id);
     const before = await toggle.getAttribute('aria-checked');
     await toggle.click();

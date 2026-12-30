@@ -14,9 +14,12 @@ interface DraftStore extends Draft {
   /** The hand card under the pointer or focus. The board previews where it can be played. */
   hoveredCardId: string | null;
   draggingCardId: string | null;
+  /** The building site under the held card, as `locationId:slotIndex`. */
+  dropSlotId: string | null;
   /** Screen coordinates of the card played, retained across submit for the discard flight. */
   lastCardRect: CardRect | null;
   setDraggingCard(cardId: string | null): void;
+  setDropSlot(slotId: string | null): void;
   setLastCardRect(rect: CardRect | null): void;
   reset(): void;
   start(kind: ActionKind): void;
@@ -42,10 +45,12 @@ export const useDraftStore = create<DraftStore>()((set) => ({
   editTarget: null,
   hoveredCardId: null,
   draggingCardId: null,
+  dropSlotId: null,
   lastCardRect: null,
-  setDraggingCard: (draggingCardId) => set({ draggingCardId }),
+  setDraggingCard: (draggingCardId) => set({ draggingCardId, dropSlotId: null }),
+  setDropSlot: (dropSlotId) => set({ dropSlotId }),
   setLastCardRect: (lastCardRect) => set({ lastCardRect }),
-  reset: () => set({ ...EMPTY_DRAFT, sellTileId: null, sourcing: false, draggingCardId: null }),
+  reset: () => set({ ...EMPTY_DRAFT, sellTileId: null, sourcing: false, draggingCardId: null, dropSlotId: null }),
   start: (kind) =>
     set((s) => ({
       ...EMPTY_DRAFT,

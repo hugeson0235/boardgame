@@ -10,7 +10,6 @@
   --steam-corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 70'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cg stroke='%230c1a18' stroke-width='6.5'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3Cg transform='matrix(0 1 1 0 0 0)'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%234f8d80' stroke-width='3.6'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3Cg transform='matrix(0 1 1 0 0 0)'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23a5d2c2' stroke-opacity='.7' stroke-width='1'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3Cg transform='matrix(0 1 1 0 0 0)'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
   --steam-tab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d9c49b'/%3E%3Cstop offset='.35' stop-color='%23f4e8cd'/%3E%3Cstop offset='.8' stop-color='%23fdf6e4'/%3E%3Cstop offset='1' stop-color='%23d8c194'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C7 6 9 14 10 24 12 45 26 60 48 60H112C134 60 148 45 150 24 151 14 153 6 160 0Z' fill='%232a1a0e'/%3E%3Cpath d='M7 -4C13 6 14 14 15 23 17 42 29 54 49 54H111C131 54 143 42 145 23 146 14 147 6 153 -4Z' fill='url(%23f)' stroke='%23a57c3f' stroke-width='1.6'/%3E%3C/svg%3E");
   --steam-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231b1714'/%3E%3Cstop offset='.6' stop-color='%230f0d0c'/%3E%3Cstop offset='1' stop-color='%231d1813'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C10 4 14 12 20 24L34 48C39 56 44 60 54 60H106C116 60 121 56 126 48L140 24C146 12 150 4 160 0Z' fill='%230a0806'/%3E%3Cpath d='M8 -4C17 6 20 12 26 24L39 45C43 52 47 55 55 55H105C113 55 117 52 121 45L134 24C140 12 143 6 152 -4Z' fill='url(%23f)' stroke='%23a57c3f' stroke-width='1.6'/%3E%3C/svg%3E");
-  --steam-cobble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='48'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.34' stroke-width='1.6'%3E%3Cpath d='M0 12H72M0 24H72M0 36H72M0 .5H72'/%3E%3Cpath d='M12 0V12M30 0V12M51 0V12M3 12V24M22 12V24M42 12V24M62 12V24M14 24V36M34 24V36M52 24V36M5 36V48M25 36V48M44 36V48M64 36V48'/%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='.035'%3E%3Cpath d='M13 1h16v10H13zM43 13h18v10H43zM15 25h18v10H15zM45 37h18v10H45z'/%3E%3C/g%3E%3C/svg%3E");
 }
 :root[data-theme='day'] {
   --steam-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233a2c1f'/%3E%3Cstop offset='.6' stop-color='%23231a13'/%3E%3Cstop offset='1' stop-color='%2335281b'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C10 4 14 12 20 24L34 48C39 56 44 60 54 60H106C116 60 121 56 126 48L140 24C146 12 150 4 160 0Z' fill='%23130d08'/%3E%3Cpath d='M8 -4C17 6 20 12 26 24L39 45C43 52 47 55 55 55H105C113 55 117 52 121 45L134 24C140 12 143 6 152 -4Z' fill='url(%23f)' stroke='%23c79a52' stroke-width='1.6'/%3E%3C/svg%3E");
@@ -288,25 +287,207 @@
   font: 700 11px / 1 var(--font-sans);
 }
 
-.steam-drawer-title {
-  flex: 1;
-  padding: 0.375rem 0.625rem;
-  font: italic 700 1.0625rem / 1.5 var(--steam-serif);
-  color: var(--accent-text);
+/* Paper and iron ------------------------------------------------------------------------------- */
+/*
+ * What is read at the table is written on cream ledger paper: the income track, the game log and the
+ * scores. The paper is light in either theme, so it brings its own inks for whatever is put on it.
+ */
+.steam-ledger, .steam-ironwork {
+  --frame: 6px;
+  border: var(--frame) solid transparent;
+  border-radius: 4px;
+}
+.steam-ledger {
+  --ink: #2a1f14;
+  --muted: #62513c;
+  --accent-text: #6b430d;
+  --danger-text: #8c2216;
+  --line: #ab9468;
+  --raised: #efe5cd;
+  --surface: #e6dabd;
+  --brass: #8a6430;
+  --accent: #8a5a1a;
+  --accent-strong: #6f450c;
+  --accent-ink: #fff6e0;
+  --rule: #a08c6680;
+  color: var(--ink);
+  color-scheme: light;
+  background:
+    radial-gradient(circle at 0 0, #5d9c8dd9, transparent 5rem) padding-box,
+    radial-gradient(circle at 100% 0, #5d9c8dd9, transparent 5rem) padding-box,
+    radial-gradient(circle at 0 100%, #5d9c8dd9, transparent 5rem) padding-box,
+    radial-gradient(circle at 100% 100%, #5d9c8dd9, transparent 5rem) padding-box,
+    radial-gradient(ellipse at 50% 42%, #e3d8be, #d8caaa 62%, #c4ac86) padding-box,
+    linear-gradient(135deg, #f0d595, #a57c3f 22%, #6d4c1d 48%, #d8b46a 72%, #7a5727) border-box;
+  box-shadow: 0 0 0 2px #0d0906, inset 0 0 0 1px #0d0906, inset 0 0 0 4px #4b8577, inset 0 0 0 5px #17302b,
+    inset 0 0 1.75rem #a06a5073, 0 14px 40px #000b;
+}
+.steam-ironwork {
+  background:
+    radial-gradient(circle at 0 0, #2f5f55b3, transparent 6rem) padding-box,
+    radial-gradient(circle at 100% 0, #2f5f55b3, transparent 6rem) padding-box,
+    radial-gradient(circle at 0 100%, #2f5f55b3, transparent 6rem) padding-box,
+    radial-gradient(circle at 100% 100%, #2f5f55b3, transparent 6rem) padding-box,
+    linear-gradient(#171310e0, #171310e0) padding-box,
+    var(--steam-tracery) padding-box,
+    linear-gradient(165deg, #25201b, #100e0d 55%, #1a1613) padding-box,
+    linear-gradient(135deg, #f0d595, #a57c3f 22%, #6d4c1d 48%, #d8b46a 72%, #7a5727) border-box;
+  box-shadow: 0 0 0 2px #0d0906, inset 0 0 0 1px #0d0906, inset 0 0 0 4px #3c6b60, inset 0 0 0 5px #0d0906,
+    0 18px 50px #000c;
+}
+/* Riveted brass clasps over the corners of the frame. */
+:is(.steam-ledger, .steam-ironwork) > .steam-corner::before {
+  content: '';
+  position: absolute;
+  left: calc(-5px - var(--frame));
+  top: calc(-5px - var(--frame));
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 1px solid #0d0906;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle at 4px 4px, #ffeab4 0.5px, #3a230c 2.4px, transparent 2.8px),
+    radial-gradient(circle at 13px 4px, #ffeab4 0.5px, #3a230c 2.4px, transparent 2.8px),
+    radial-gradient(circle at 4px 13px, #ffeab4 0.5px, #3a230c 2.4px, transparent 2.8px),
+    linear-gradient(135deg, #d8b46a, #8a6430 60%, #a57c3f);
+}
+:is(.steam-ledger, .steam-ironwork) > .steam-close {
+  position: absolute;
+  z-index: 4;
+  top: -1.125rem;
+  right: -1rem;
 }
 
-/* Progress track ------------------------------------------------------------------------------ */
-.steam-progress {
+/* Dialogs in the same frame. The body scrolls inside it. */
+.steam-modal {
+  width: calc(100vw - 2.5rem);
+  max-height: calc(100dvh - 2.5rem);
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+}
+.steam-modal[open] {
+  display: flex;
+}
+.steam-modal::backdrop {
+  background: linear-gradient(#2a0c0ad1, #0b0a0ed9 45%, #07121cd9);
+}
+.steam-modal-body {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem 2.25rem 1.75rem;
+}
+.steam-modal h2 {
+  width: fit-content;
+  margin: 0 auto 0.75rem;
+  padding: 0 1.75rem 0.375rem;
+  background: linear-gradient(90deg, transparent, currentColor 35% 65%, transparent) 50% 100% / 100% 1px no-repeat;
+  color: var(--accent-text);
+  font: italic 700 1.625rem / 1.3 var(--steam-serif);
+  letter-spacing: 0.05em;
+  text-align: center;
+}
+.steam-modal h2 > span {
+  color: var(--steam-gold);
+}
+.steam-modal-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem 1rem;
+  margin-top: 1.25rem;
+  padding-bottom: 0.25rem;
+}
+
+/* The side drawer */
+.steam-drawer-head {
+  flex: none;
+  display: flex;
+  margin: 0.625rem 2.75rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.steam-drawer-title {
+  flex: 1;
+  padding: 0.125rem 0 0.375rem;
+  font: italic 700 1.1875rem / 1.4 var(--steam-serif);
+  text-align: center;
+  color: var(--accent-text);
+}
+.steam-drawer-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.25rem;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font: italic 700 1rem / 1.4 var(--steam-serif);
+}
+.steam-drawer-tab:hover {
+  color: var(--ink);
+}
+.steam-drawer-tab[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--accent-text);
+}
+.steam-drawer-page {
+  flex: 1;
+  position: relative;
+  z-index: 3;
+  min-height: 0;
+  margin: 0.25rem 0.625rem 1rem;
+  padding-bottom: 1.75rem;
+  /* What scrolls on fades out before it meets the scrollwork in the corners. */
+  mask-image: linear-gradient(#000 calc(100% - 2.25rem), transparent calc(100% - 0.5rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.steam-log {
+  padding-bottom: 1.5rem;
+  font: 0.9375rem / 1.4 var(--steam-serif);
+}
+.steam-log-note {
+  padding: 0.5rem 0.75rem;
+  color: var(--muted);
+  font-style: italic;
+  text-align: center;
+}
+.steam-log .entry {
+  display: grid;
+  grid-template-columns: 1.75rem auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.3125rem 0.5rem 0.3125rem 0.25rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+}
+.steam-log button.entry:hover {
+  background: #fff6df80;
+}
+.steam-log .entry[aria-current] {
+  background: #8fa6c059;
+}
+.steam-log .seq {
+  color: var(--muted);
+  font-style: italic;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: right;
+}
+
+/* The income track */
+.steam-income {
   position: absolute;
   z-index: 2;
-  top: calc(100% + 0.375rem);
-  right: calc(30 * var(--u));
-  width: min(78rem, 100vw - 60 * var(--u));
-  max-height: calc(100dvh - var(--steam-top-h) - 2rem);
-  overflow: auto;
-  overscroll-behavior: contain;
-  border-radius: 0.625rem;
-  padding: 0.5rem 0.875rem 0.875rem;
+  top: calc(100% + 0.75rem);
+  right: calc(30 * var(--u) + 0.5rem);
+  display: flex;
+  width: clamp(24rem, 27vw, 29rem);
+  height: calc(100dvh - var(--steam-top-h) - var(--corner-h, 12rem) - 1.25rem);
   animation: steamDrop 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes steamDrop {
@@ -315,30 +496,171 @@
     transform: translateY(-0.75rem);
   }
 }
-.steam-progress header {
-  position: sticky;
-  left: 0;
+.income-rows {
+  --row: 2.125rem;
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  min-width: 0;
+  margin: 1rem 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #7a5d3a transparent;
+  /* The margin line and the two money columns of an account book. */
+  background:
+    linear-gradient(#b0785f80, #b0785f80) 1.75rem 0 / 1px 100% no-repeat,
+    linear-gradient(90deg, #b5826633, transparent) 0 0 / 1.75rem 100% no-repeat,
+    linear-gradient(var(--rule), var(--rule)) 33% 0 / 1px 100% no-repeat,
+    linear-gradient(var(--rule), var(--rule)) 66% 0 / 1px 100% no-repeat;
+}
+.income-row {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding-bottom: 0.375rem;
+  justify-content: flex-end;
+  height: var(--row);
+  padding-right: 0.5rem;
+  border-bottom: 1px solid var(--rule);
 }
-.steam-progress h2 {
-  font: italic 700 1.125rem / 1.4 var(--steam-serif);
-  color: var(--steam-gold-hi);
-  text-transform: uppercase;
+.income-row[data-current='true'] {
+  background: linear-gradient(90deg, transparent, #fff3c4b3 45%, #ffe39a99);
 }
-.steam-progress .key {
+.income-band {
+  --wash: #c7c3ae80;
+  position: relative;
+  isolation: isolate;
   display: flex;
+  height: 100%;
+  padding-left: 1rem;
+}
+.income-band::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 1px -1.125rem 1px 0;
+  clip-path: polygon(0.5625rem 0, 100% 0, 100% 100%, 0.5625rem 100%, 0 50%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--wash) 88%, #24395c), var(--wash) 30%, color-mix(in srgb, var(--wash) 45%, transparent));
+}
+.income-row[data-width='2'] .income-band {
+  --wash: #9dbdbbcc;
+}
+.income-row[data-width='3'] .income-band {
+  --wash: #8ea9c9d9;
+}
+.income-row[data-width='4'] .income-band {
+  --wash: #8398c2e0;
+}
+.income-space {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  font: italic 600 1.125rem / 1 var(--steam-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.income-token {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #17100a, 0 2px 5px #000a;
+}
+.income-coin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.8125rem;
+  height: 1.8125rem;
+  margin-left: 0.3125rem;
+  border: 1.5px solid #1a0f05;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, #f8e2a0, #cf9f45 52%, #8a5f1e);
+  box-shadow: 0 0 0 1.5px #c69a54, 0 0 0 2.5px #1a0f05, inset 0 0 0 2px #6d4a1a8c, 0 2px 4px 2px #0007;
+  color: #2a1706;
+  font: italic 700 0.9375rem / 1 var(--steam-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.income-coin[data-negative='true'] {
+  background: radial-gradient(circle at 36% 28%, #edc29a, #b87647 52%, #74401d);
+}
+
+/* The scores */
+.score-winner {
+  margin-bottom: 0.875rem;
+  color: #7c2015;
+  font: italic 700 1.25rem / 1.4 var(--steam-serif);
+  text-align: center;
+}
+.score-pages {
+  display: grid;
+  grid-template-columns: minmax(15rem, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: 1rem 1.75rem;
+}
+.score-seats {
+  display: grid;
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid var(--rule);
+}
+.score-seats > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.375rem;
-  font-size: 0.8125rem;
+  gap: 0.75rem;
+  padding: 0.4375rem 0.875rem;
+  border: 1px solid var(--rule);
+  box-shadow: 0 3px 0 -1px #e0d4b8, 0 3px 0 0 var(--rule);
+}
+.score-seats .who {
+  overflow: hidden;
+  font: italic 600 1.1875rem / 1.3 var(--steam-serif);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.score-seats .steam-hex {
+  --mark: 3rem;
+}
+.score-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 0.9375rem / 1.35 var(--steam-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.score-table :is(th, td) {
+  padding: 0.375rem 0.625rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+  white-space: nowrap;
+}
+.score-table :is(th, td):first-child {
+  text-align: left;
+  white-space: normal;
+}
+.score-table th {
   color: var(--muted);
+  font-style: italic;
+  font-weight: 600;
 }
-.steam-progress .track {
-  min-width: 56rem;
-  border: 1px solid var(--steam-gold);
-  box-shadow: 0 0 0 2px #0d0906, 0 0 0 3px #8a6430;
+.score-table .total td {
+  border-block: 2px double #8a6430;
+  color: var(--accent-text);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.score-table .note td {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+@media (width < 48rem) {
+  .steam-modal-body {
+    padding-inline: 1rem;
+  }
+  .score-pages {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .steam-close {
   display: grid;
@@ -819,13 +1141,16 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   padding: 0.625rem;
-  background: var(--steam-cobble), radial-gradient(ellipse at 55% 45%, #4b4c49, #2e2f2f 55%, #1b1a19);
-}
-:root[data-theme='day'] .steam-yard {
-  background: var(--steam-cobble), radial-gradient(ellipse at 55% 45%, #857b69, #5b5346 55%, #3b342b);
+  overflow: hidden;
+  background: #26221e;
 }
 .steam-yard-scene {
-  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
 }
 .steam-zone {
   position: relative;
@@ -987,9 +1312,9 @@
     max-width: 76rem;
   }
   .steam-mat-frame {
-    --row: clamp(72px, min((100dvh - 200px) / 7, 13.4vw), 112px);
+    --row: clamp(72px, min((100dvh - 178px) / 7, 13.4vw), 112px);
     --face: calc(var(--row) - 22px - 9px);
-    --mark: clamp(20px, calc(var(--row) * 0.3), 30px);
+    --mark: clamp(20px, calc(var(--row) * 0.28), 29px);
     margin-top: 2.5rem;
     margin-bottom: 0.75rem;
   }
@@ -1039,13 +1364,6 @@
     gap: 0 0.875rem;
     padding: 0.625rem 1.125rem 0.75rem;
   }
-  .steam-yard-scene {
-    display: block;
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
   .steam-zone, .steam-zone.wide {
     align-content: stretch;
     gap: 0 inherit;
@@ -1059,10 +1377,10 @@
     content: '';
     position: absolute;
     inset: 0 -0.3125rem -0.125rem;
-    border: 1px solid #a07a44aa;
-    border-radius: 3px;
-    background: linear-gradient(#171513e6, #100f0ed9);
-    box-shadow: inset 0 0 14px #000a, 0 3px 8px #0009;
+    border: 1px solid rgba(198, 154, 84, 0.65);
+    border-radius: 4px;
+    background: rgba(16, 15, 14, 0.72);
+    box-shadow: inset 0 0 18px #0009, 0 3px 10px #0008;
   }
   .steam-zone > * {
     position: relative;
@@ -1084,9 +1402,8 @@
     right: auto;
     width: calc((100% - 5 * 0.875rem) / 6 + 0.625rem);
     border-top: 0;
-    border-radius: 0 0 3px 3px;
-    background: #110f0ee0;
-    box-shadow: 0 3px 8px #0009;
+    border-radius: 0 0 4px 4px;
+    box-shadow: inset 0 -8px 18px -8px #0009, 0 3px 10px #0008;
   }
   .steam-zone.brewery {
     grid-area: 5 / 1 / 9 / 2;
@@ -1119,9 +1436,11 @@
     z-index: 0;
     grid-area: 1 / 2 / 2 / 3;
     margin: 0 -0.3125rem;
-    border: 1px solid #a07a44aa;
-    border-radius: 3px;
-    background: #110f0ee0;
+    border: 1px solid rgba(198, 154, 84, 0.65);
+    border-left: 0;
+    border-radius: 0 4px 4px 0;
+    background: rgba(16, 15, 14, 0.72);
+    box-shadow: inset 0 0 18px #0009, 0 3px 10px #0008;
   }
 }
 /* The seats line up with the plaques they cover, on the left edge of the table. */
@@ -1235,9 +1554,9 @@
     border-width: 0 1rem;
     gap: 0.5rem;
   }
-  .steam-progress {
-    right: 0.5rem;
-    width: calc(100vw - 1rem);
+  .steam-income {
+    right: 0.75rem;
+    width: min(26rem, 100vw - 1.5rem);
   }
 
   .steam-plaques {

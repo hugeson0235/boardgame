@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cards, openHub, saveAuditShot, startHotseat, switchTableThemeAndLanguage } from './table.js';
+import { cards, expectPainted, openHub, saveAuditShot, startHotseat, switchTableThemeAndLanguage } from './table.js';
 
 const stock = {
   manufacturer: [1, 2, 1, 1, 2, 1, 1, 2],
@@ -57,7 +57,8 @@ test('inspect the full physical mat, switch players and develop directly from th
   }
   await expect(cotton).toBeDisabled();
   await expect(mat.locator('img[src^="/assets/portraits/"]')).toHaveCount(2);
-  await expect(mat.locator('img[src^="/assets/industries/"]')).toHaveCount(21);
+  await expect(mat.locator('img[src^="/assets/industries/"]')).toHaveCount(25);
+  await expectPainted(mat.getByTestId('mat-bg-image'), 1);
   await mat.evaluate((el) => Promise.all(Array.from(el.querySelectorAll('img'), (image) => image.decode())));
   await page.mouse.move(0, 0);
   await saveAuditShot(page, '09-physical-mat-overlay');

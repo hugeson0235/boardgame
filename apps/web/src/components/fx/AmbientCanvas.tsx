@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import type { BrassState } from '@boardgame/game-brass-birmingham';
 import { boardMatrix, projectPoint, REDUCED_MOTION } from '../../lib/fxTypes';
-import { useUiStore, type Theme } from '../../store/uiStore';
+import type { Theme } from '../../store/uiStore';
 import { BOXES, type Box } from '../board/geometry';
 
 export interface AmbientCanvasProps {
@@ -9,7 +9,6 @@ export interface AmbientCanvasProps {
   theme: Theme;
   state?: BrassState;
   svgRef?: RefObject<SVGSVGElement | null>;
-  enabled?: boolean;
   className?: string;
 }
 
@@ -32,11 +31,9 @@ function sprite(color: string, core: number) {
 const FPS = { title: 24, board: 20 };
 const pulse = (phase: number) => Math.sin(Math.PI * phase);
 
-export function AmbientCanvas({ mode, theme, state, svgRef, enabled, className = '' }: AmbientCanvasProps) {
+export function AmbientCanvas({ mode, theme, state, svgRef, className = '' }: AmbientCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cities = useRef<Box[]>([]);
-  const preference = useUiStore((ui) => (ui as { ambientFxEnabled?: boolean }).ambientFxEnabled);
-  const active = enabled ?? preference ?? true;
 
   useEffect(() => {
     const occupied = new Set(state?.boardTiles.map((tile) => tile.locationId));
@@ -46,7 +43,7 @@ export function AmbientCanvas({ mode, theme, state, svgRef, enabled, className =
   useEffect(() => {
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext('2d');
-    if (!ctx || !active) return;
+    if (!ctx) return;
     const reduced = window.matchMedia(REDUCED_MOTION);
     const night = theme === 'night';
     const title = mode === 'title';
@@ -157,7 +154,7 @@ export function AmbientCanvas({ mode, theme, state, svgRef, enabled, className =
       reduced.removeEventListener('change', sync);
       document.removeEventListener('visibilitychange', sync);
     };
-  }, [active, mode, theme, svgRef]);
+  }, [mode, theme, svgRef]);
 
   return (
     <canvas ref={canvasRef} aria-hidden="true" data-testid="ambient-canvas"

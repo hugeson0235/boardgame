@@ -34,12 +34,9 @@ interface UiState {
   locale: 'ko' | 'en';
   theme: Theme;
   soundEnabled: boolean;
-  hintsEnabled: boolean;
   hotseatCurtainEnabled: boolean;
   /** The procedural Victorian soundscape, separate from the move cues. */
   ambientEnabled: boolean;
-  /** Smoke, embers and dust drifting over the board and the title screen. */
-  ambientFxEnabled: boolean;
   /** The synthesised chamber music, separate from the soundscape. */
   musicEnabled: boolean;
   /** Lets the camera follow an opponent's turn across the map. */
@@ -53,12 +50,10 @@ interface UiState {
   setLocale(locale: 'ko' | 'en'): void;
   toggleTheme(): void;
   toggleSound(): void;
-  toggleHints(): void;
   setCurtain(enabled: boolean): void;
   setMatModalOpen(open: boolean): void;
   toggleMatModal(): void;
   toggleAmbient(): void;
-  toggleAmbientFx(): void;
   toggleMusic(): void;
   toggleAutoCamera(): void;
   setMasterVolume(volume: number): void;
@@ -69,18 +64,16 @@ interface UiState {
 
 type PersistedUiState = Pick<
   UiState,
-  | 'locale' | 'theme' | 'soundEnabled' | 'hintsEnabled' | 'hotseatCurtainEnabled'
-  | 'ambientEnabled' | 'ambientFxEnabled' | 'masterVolume' | 'musicEnabled' | 'autoCameraEnabled'
+  | 'locale' | 'theme' | 'soundEnabled' | 'hotseatCurtainEnabled'
+  | 'ambientEnabled' | 'masterVolume' | 'musicEnabled' | 'autoCameraEnabled'
 >;
 
 const DEFAULT_PERSISTED_UI: PersistedUiState = {
   locale: 'ko',
   theme: 'night',
   soundEnabled: false,
-  hintsEnabled: true,
   hotseatCurtainEnabled: true,
   ambientEnabled: false,
-  ambientFxEnabled: true,
   masterVolume: 0.75,
   musicEnabled: false,
   autoCameraEnabled: true,
@@ -98,12 +91,10 @@ export const useUiStore = create<UiState>()(
       setLocale: (locale) => set({ locale }),
       toggleTheme: () => set((s) => ({ theme: s.theme === 'night' ? 'day' : 'night' })),
       toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled })),
-      toggleHints: () => set((s) => ({ hintsEnabled: !s.hintsEnabled })),
       setCurtain: (hotseatCurtainEnabled) => set({ hotseatCurtainEnabled }),
       setMatModalOpen: (matModalOpen) => set({ matModalOpen }),
       toggleMatModal: () => set((s) => ({ matModalOpen: !s.matModalOpen })),
       toggleAmbient: () => set((s) => ({ ambientEnabled: !s.ambientEnabled })),
-      toggleAmbientFx: () => set((s) => ({ ambientFxEnabled: !s.ambientFxEnabled })),
       toggleMusic: () => set((s) => ({ musicEnabled: !s.musicEnabled })),
       toggleAutoCamera: () => set((s) => ({ autoCameraEnabled: !s.autoCameraEnabled })),
       setMasterVolume: (volume) => set({ masterVolume: Math.min(1, Math.max(0, volume)) }),
@@ -121,20 +112,21 @@ export const useUiStore = create<UiState>()(
     }),
     {
       name: 'boardgame-ui',
-      version: 4,
+      version: 5,
       migrate: (persisted): PersistedUiState => {
         // Version 2 added the ambience and volume settings, version 3 the music and the automatic
-        // camera, and version 4 dropped the drawer's mat. The defaults fill in what an older save lacks.
-        const { matView: _, ...prev } = (persisted && typeof persisted === 'object' ? persisted : {}) as
-          Partial<PersistedUiState> & { matView?: unknown };
+        // camera, and version 4 dropped the drawer's mat. Version 5 dropped the idle legal-move hints, so the
+        // board is silent for everyone, and the smoke switch. The defaults fill in what an older save lacks.
+        const { matView: _mat, hintsEnabled: _hints, ambientFxEnabled: _fx, ...prev } = (persisted && typeof persisted === 'object' ? persisted : {}) as
+          Partial<PersistedUiState> & { matView?: unknown; hintsEnabled?: unknown; ambientFxEnabled?: unknown };
         return { ...DEFAULT_PERSISTED_UI, ...prev };
       },
       partialize: ({
-        locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled,
-        ambientEnabled, ambientFxEnabled, masterVolume, musicEnabled, autoCameraEnabled,
+        locale, theme, soundEnabled, hotseatCurtainEnabled,
+        ambientEnabled, masterVolume, musicEnabled, autoCameraEnabled,
       }): PersistedUiState => ({
-        locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled,
-        ambientEnabled, ambientFxEnabled, masterVolume, musicEnabled, autoCameraEnabled,
+        locale, theme, soundEnabled, hotseatCurtainEnabled,
+        ambientEnabled, masterVolume, musicEnabled, autoCameraEnabled,
       }),
     },
   ),

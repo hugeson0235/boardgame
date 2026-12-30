@@ -4,8 +4,9 @@ import { useT } from '../../i18n';
 import { toastError } from '../../store/authStore';
 import { useGameStore, type Table } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
+import { VpHex } from '../board/RightIndustryDock';
 import { Medallion } from '../ui/PlayerChip';
-import { Modal } from '../ui/Modal';
+import { SteamModal } from '../ui/SteamModal';
 
 const CANAL: (keyof ScoreBreakdown)[] = ['canalLinks', 'canalIndustries', 'merchant', 'shortfall'];
 const RAIL: (keyof ScoreBreakdown)[] = ['railLinks', 'railIndustries'];
@@ -34,34 +35,44 @@ export function ScoreBreakdownModal({ table }: { table: Table }) {
   const close = () => showScoreboard(null);
 
   return (
-    <Modal title={t(isFinal ? 'score.final' : 'score.canal')} onClose={close} width="46rem" testId="score-modal">
+    <SteamModal title={t(isFinal ? 'score.final' : 'score.canal')} onClose={close} surface="parchment" width="52rem" testId="score-modal">
       {isFinal && winners.length > 0 && (
-        <p className="display mb-4 border-y border-brass py-3 text-center text-2xl text-accent-text" data-testid="score-winner">
+        <p className="score-winner" data-testid="score-winner">
           {t(winners.length > 1 ? 'score.tie' : 'score.winner', { name: winners.join(', ') })}
         </p>
       )}
-      <div className="overflow-x-auto">
-        <table className="data-table">
+      <div className="score-pages">
+        <ol className="score-seats">
+          {players.map((p) => (
+            <li key={p.id}>
+              <Medallion color={p.color} name={p.displayName} characterId={p.characterId} size={46} />
+              <span className="who">{p.displayName}</span>
+              <span role="img" aria-label={`${t('table.vp')} ${p.vp}`} data-testid={`score-total-${p.id}`}><VpHex value={p.vp} /></span>
+            </li>
+          ))}
+        </ol>
+        <div className="min-w-0 overflow-x-auto">
+        <table className="score-table">
           <thead>
             <tr>
               <th>{t('score.category')}</th>
               {players.map((p) => (
-                <th key={p.id} className="!text-right"><span className="inline-flex items-center gap-1.5 text-ink"><Medallion color={p.color} name={p.displayName} characterId={p.characterId} size={30} />{p.displayName}</span></th>
+                <th key={p.id} title={p.displayName}><Medallion color={p.color} name={p.displayName} characterId={p.characterId} size={26} /><span className="sr-only">{p.displayName}</span></th>
               ))}
             </tr>
           </thead>
           <tbody>
             {keys.map((key) => (
-              <tr key={key}><td>{t(`score.${key}`)}</td>{players.map((p) => <td key={p.id} className="text-right">{p.breakdown[key]}</td>)}</tr>
+              <tr key={key}><td>{t(`score.${key}`)}</td>{players.map((p) => <td key={p.id}>{p.breakdown[key]}</td>)}</tr>
             ))}
             {other.some((n) => n !== 0) && (
-              <tr><td>{t('score.other')}</td>{other.map((n, i) => <td key={players[i]!.id} className="text-right">{n}</td>)}</tr>
+              <tr><td>{t('score.other')}</td>{other.map((n, i) => <td key={players[i]!.id}>{n}</td>)}</tr>
             )}
-            <tr className="text-base font-bold"><td>{t('score.total')}</td>{players.map((p) => <td key={p.id} className="text-right text-accent-text" data-testid={`score-total-${p.id}`}>{p.vp}</td>)}</tr>
+            <tr className="total"><td>{t('score.total')}</td>{players.map((p) => <td key={p.id}>{p.vp}</td>)}</tr>
             {isFinal && (
-              <tr className="text-[13px] text-muted">
+              <tr className="note">
                 <td>{t('score.tiebreak')}</td>
-                {players.map((p) => <td key={p.id} className="text-right">{incomeLevel(p.incomeSpace)}, £{p.money}</td>)}
+                {players.map((p) => <td key={p.id}>{incomeLevel(p.incomeSpace)}, £{p.money}</td>)}
               </tr>
             )}
             {isFinal && online?.finalScores?.some((s) => s.eloAfter !== undefined) && (
@@ -69,22 +80,23 @@ export function ScoreBreakdownModal({ table }: { table: Table }) {
                 <td>{t('lb.elo')}</td>
                 {players.map((p) => {
                   const entry = online.finalScores!.find((s) => s.playerId === p.id);
-                  return <td key={p.id} className="text-right">{Math.round(entry?.eloBefore ?? 0)} → {Math.round(entry?.eloAfter ?? 0)}</td>;
+                  return <td key={p.id}>{Math.round(entry?.eloBefore ?? 0)} → {Math.round(entry?.eloAfter ?? 0)}</td>;
                 })}
               </tr>
             )}
           </tbody>
         </table>
+        </div>
       </div>
-      <div className="mt-5 flex flex-wrap justify-end gap-2">
+      <div className="steam-modal-pills">
         {!isFinal ? (
-          <button type="button" className="btn btn-primary" data-testid="score-continue" onClick={close}>{t('score.continue')}</button>
+          <button type="button" className="steam-pill" data-testid="score-continue" onClick={close}>{t('score.continue')}</button>
         ) : (
           <>
-            <button type="button" className="btn" data-testid="score-export" onClick={() => exportReplay().catch(toastError)}>{t('table.exportJson')}</button>
+            <button type="button" className="steam-pill" data-testid="score-export" onClick={() => exportReplay().catch(toastError)}>{t('table.exportJson')}</button>
             <button
               type="button"
-              className="btn"
+              className="steam-pill"
               data-testid="score-replay"
               onClick={() => {
                 close();
@@ -97,10 +109,10 @@ export function ScoreBreakdownModal({ table }: { table: Table }) {
             >
               {t('score.watch')}
             </button>
-            <button type="button" className="btn btn-primary" data-testid="score-hub" onClick={() => { close(); disconnect(); navigate({ view: 'hub' }); }}>{t('score.hub')}</button>
+            <button type="button" className="steam-pill steam-pill-red" data-testid="score-hub" onClick={() => { close(); disconnect(); navigate({ view: 'hub' }); }}>{t('score.hub')}</button>
           </>
         )}
       </div>
-    </Modal>
+    </SteamModal>
   );
 }

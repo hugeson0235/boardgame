@@ -43,7 +43,6 @@ const NETWORK_MODES: NetworkOverlayMode[] = ['off', 'network', 'coal'];
 
 function WiredPlayPage({ table }: { table: Table }) {
   const theme = useUiStore((s) => s.theme);
-  const ambientFxEnabled = useUiStore((s) => s.ambientFxEnabled);
   const curtained = useGameStore((s) => s.awaitingRevealForPlayerId !== null);
   const entries = useLogEntries();
   const [networkMode, setNetworkMode] = useState<NetworkOverlayMode>('off');
@@ -68,7 +67,7 @@ function WiredPlayPage({ table }: { table: Table }) {
 
   const slots = useMemo(() => ({
     renderAmbient: ({ state, svgRef }: Parameters<NonNullable<Parameters<typeof PlayPage>[0]['renderAmbient']>>[0]) => (
-      <AmbientCanvas mode="board" theme={theme} state={state} svgRef={svgRef} enabled={ambientFxEnabled} />
+      <AmbientCanvas mode="board" theme={theme} state={state} svgRef={svgRef} />
     ),
     renderEffects: (props: Parameters<NonNullable<Parameters<typeof PlayPage>[0]['renderEffects']>>[0]) => (
       <TableEffectsLayer {...props} />
@@ -83,7 +82,7 @@ function WiredPlayPage({ table }: { table: Table }) {
     renderNetworkOverlay: ({ state, playerId }: Parameters<NonNullable<Parameters<typeof PlayPage>[0]['renderNetworkOverlay']>>[0]) => (
       <NetworkOverlay state={state} playerId={playerId} mode={networkMode} focusTarget={activeStep?.target ?? null} />
     ),
-  }), [theme, ambientFxEnabled, networkMode, cycleNetwork, activeStep, hasLastTurn, replayLastTurn]);
+  }), [theme, networkMode, cycleNetwork, activeStep, hasLastTurn, replayLastTurn]);
 
   return <PlayPage table={table} cameraRef={cameraRef} {...slots} />;
 }
@@ -143,13 +142,13 @@ function LocalPage({ matchId, isReplay }: { matchId?: string; isReplay: boolean 
   return ready ? <WiredPlayPage key={table.mode} table={table} /> : <Notice text={t('ui.loading')} />;
 }
 
-/** Both paintings, held ready so that changing the theme never shows an empty background. */
+/** Both maps and the player mat, held ready so that opening either never shows an empty background. */
 const paintings: HTMLImageElement[] = [];
 function preloadPaintings() {
   if (paintings.length) return;
-  for (const side of ['night', 'day']) {
+  for (const name of ['board-night', 'board-day', 'player-mat-bg']) {
     const image = new Image();
-    image.src = `/assets/board-${side}.webp`;
+    image.src = `/assets/${name}.webp`;
     paintings.push(image);
   }
 }
@@ -176,7 +175,7 @@ function ToastLayer() {
 }
 
 export function App() {
-  const { route, theme, locale, musicEnabled, ambientEnabled, ambientFxEnabled, masterVolume } = useUiStore();
+  const { route, theme, locale, musicEnabled, ambientEnabled, masterVolume } = useUiStore();
   const activeEra = useGameStore((s) => s.online?.state?.era ?? s.local?.states[s.local.step]?.era);
   const immersive = useImmersive();
   const init = useAuthStore((s) => s.init);
@@ -202,7 +201,7 @@ export function App() {
     <div className="flex h-full flex-col">
       {!immersive && <TopNav />}
       <ErrorBoundary>
-        {route.view === 'hub' && <LobbyPage ambientSlot={<AmbientCanvas mode="title" theme={theme} enabled={ambientFxEnabled} />} />}
+        {route.view === 'hub' && <LobbyPage ambientSlot={<AmbientCanvas mode="title" theme={theme} />} />}
         {route.view === 'history' && <Scroll><HistoryPage /></Scroll>}
         {route.view === 'leaderboard' && <Scroll><LeaderboardPage /></Scroll>}
         {route.view === 'room-lobby' && <RoomPage key={route.roomId} roomId={route.roomId} spectate={route.spectate} />}

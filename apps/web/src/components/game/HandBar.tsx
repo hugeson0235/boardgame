@@ -1,41 +1,18 @@
 import { memo, type CSSProperties } from 'react';
-import { CITIES, cardName, type Card } from '@boardgame/game-brass-birmingham';
+import { cardName } from '@boardgame/game-brass-birmingham';
 import { Check, X } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLocale, useT } from '../../i18n';
-import { ACTION_KINDS } from '../../lib/draft';
+import { ACTION_KINDS, type ActionKind } from '../../lib/draft';
 import { useDraftStore } from '../../store/draftStore';
 import { useGameStore } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
-import { REGION_COLORS } from '../board/BoardSvg';
-import { IndustryThumb } from '../board/IndustryArt';
 import { useFlow } from './ActionFlow';
 import { ActionMedallion, useBuildPicker } from './ActionWizard';
 import { CardFace } from './CardFace';
 import { DragCardOverlay } from './DragCardOverlay';
 import { useCardDrag } from './useCardDrag';
 import '../../styles/steam-bottom.css';
-
-/** What a tucked card is, on the strip that shows: its town's banner, or its industries as seals. */
-const PeekCrest = memo(function PeekCrest({ card }: { card: Card }) {
-  const locale = useLocale();
-  if (card.type === 'industry') {
-    return (
-      <span className="steam-peek" aria-hidden>
-        {card.industries.map((industry) => <IndustryThumb key={industry} industry={industry} className="steam-peek-seal" />)}
-      </span>
-    );
-  }
-  const city = card.type === 'location' ? CITIES.find((c) => c.id === card.locationId) : undefined;
-  const name = cardName(card)[locale];
-  // Long names are set smaller, so that the whole of each fits across its card.
-  const ems = [...name].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 1 : c === ' ' ? 0.3 : 0.74), 0);
-  return (
-    <span className="steam-peek" aria-hidden>
-      <span className="steam-peek-banner" style={{ backgroundColor: city ? REGION_COLORS[city.region] : '#7d5715', fontSize: `min(0.8125rem, var(--card-w) * ${(0.84 / ems).toFixed(3)})` }}>{name}</span>
-    </span>
-  );
-});
 
 /** Where each seal sits on the arc, as fractions of its width from the middle of its foot. */
 const ARC: [number, number][] = [
@@ -86,7 +63,7 @@ function useActionCount() {
   return { total, done: total - state.actionsRemaining };
 }
 
-function ActionArc() {
+function ActionArc({ dropKind }: { dropKind: ActionKind | null }) {
   const t = useT();
   const { total, done } = useActionCount();
   const beads = Array.from({ length: total }, (_, i) => (
@@ -97,7 +74,7 @@ function ActionArc() {
       <div className="steam-arc-seals" role="group" aria-label={t('tab.action')}>
         {ACTION_KINDS.map((kind, i) => (
           <span key={kind} className="steam-arc-seat" style={{ '--ax': ARC[i]![0], '--ay': ARC[i]![1] } as CSSProperties}>
-            <ActionMedallion kind={kind} />
+            <ActionMedallion kind={kind} targeted={dropKind === kind} />
           </span>
         ))}
       </div>
@@ -165,19 +142,23 @@ function ExecutionArch() {
 }
 
 /** The corner arch: the actions while none is chosen, with or without a card, and then the one being composed. */
-const CornerArch = memo(function CornerArch() {
+const CornerArch = memo(function CornerArch({ dropKind }: { dropKind: ActionKind | null }) {
   const { state, canAct } = useFlow().table;
-  const drafting = useDraftStore((s) => s.kind !== null) && canAct && !state.pendingDecision && !state.gameOver;
+  const kind = useDraftStore((s) => s.kind);
+  const drafting = kind !== null && canAct && !state.pendingDecision && !state.gameOver;
   return (
-    <div className="steam-iron steam-arc" data-testid="action-arc" data-mode={drafting ? 'draft' : 'idle'}>
+    <div className="steam-iron steam-arc" data-testid="action-arc" data-mode={drafting ? 'draft' : 'idle'}
+      // A card dropped on the arch pays for the action being composed there.
+      data-drop-action={drafting && kind !== 'build' ? kind : undefined} data-target={drafting && dropKind === kind}>
       <ArchFrame />
-      <div key={String(drafting)} className="steam-arc-face">{drafting ? <ExecutionArch /> : <ActionArc />}</div>
+      <div key={String(drafting)} className="steam-arc-face">{drafting ? <ExecutionArch /> : <ActionArc dropKind={dropKind} />}</div>
     </div>
   );
 });
 
 export function HandBar() {
   const t = useT();
+  const locale = useLocale();
   const { table, resolution } = useFlow();
   const { enabled, drag, handlers, onCardPointerDown, onCardClick } = useCardDrag();
   const { cardId, scoutIds, kind, setHoveredCard } = useDraftStore(
@@ -231,17 +212,18 @@ export function HandBar() {
               data-spent={spent === card.id}
               data-testid={`card-${card.id}`}
               data-card-type={card.type}
+              aria-label={cardName(card)[locale]}
+              title={cardName(card)[locale]}
               {...handlers}
               onPointerDown={(event) => onCardPointerDown(card, event)}
               onClick={(event) => onCardClick(card, event)}
             >
               <CardFace card={card} />
-              <PeekCrest card={card} />
             </button>
           </span>
         ))}
       </div>
-      {mode !== 'replay' && <CornerArch />}
+      {mode !== 'replay' && <CornerArch dropKind={drag?.target?.kind ?? null} />}
       {drag && <DragCardOverlay drag={drag} />}
     </section>
   );

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { MAIN_DECK, ROUNDS_PER_ERA, type PlayerCount } from '@boardgame/game-brass-birmingham';
-import { useLocale, useT } from '../../i18n';
+import { useT } from '../../i18n';
 import type { Table } from '../../store/gameStore';
 import { ProgressTrack } from './ProgressTrack';
 import { EraBadge } from './RightIndustryDock';
@@ -60,7 +60,6 @@ function Counter({ icon, title, testId, anchor, children }: {
 /** The era and the piles on the left, two parchment tabs on the right, and nothing but map between them. */
 export function SteamTopBar({ table, drawerOpen, onToggleDrawer, onMenu, newMessages }: SteamTopBarProps) {
   const t = useT();
-  const locale = useLocale();
   const [progressOpen, setProgressOpen] = useState(false);
   const progressTab = useRef<HTMLButtonElement>(null);
   const closeProgress = useCallback(() => {
@@ -71,7 +70,11 @@ export function SteamTopBar({ table, drawerOpen, onToggleDrawer, onMenu, newMess
   const players = state.players.length;
   const totalCards = MAIN_DECK.filter((card) => card.minPlayers <= players).length;
   const menuLabel = `${t('table.menu')} (Esc)`;
-  const incomeTab = locale === 'ko' ? '수입 트랙' : 'Income track';
+  // The ledger covers the drawer, so its tab first uncovers a drawer that is already open.
+  const pressLog = () => {
+    setProgressOpen(false);
+    if (!(progressOpen && drawerOpen)) onToggleDrawer();
+  };
   return (
     <header className="steam-topbar steam-iron pointer-events-none">
       <div className="steam-crest pointer-events-auto">
@@ -92,14 +95,14 @@ export function SteamTopBar({ table, drawerOpen, onToggleDrawer, onMenu, newMess
       </div>
       <div className="steam-tabs pointer-events-auto">
         <button ref={progressTab} type="button" className="steam-tab" data-testid="progress-toggle" aria-expanded={progressOpen}
-          aria-controls={progressOpen ? 'progress-panel' : undefined} onClick={() => setProgressOpen(!progressOpen)}>{incomeTab}</button>
+          aria-controls={progressOpen ? 'progress-panel' : undefined} onClick={() => setProgressOpen(!progressOpen)}>{t('table.incomeTrack')}</button>
         <button type="button" className="steam-tab" data-testid="btn-drawer-toggle" aria-expanded={drawerOpen}
-          title={t(drawerOpen ? 'tab.collapse' : 'tab.expand')} onClick={onToggleDrawer}>
+          title={t(drawerOpen ? 'tab.collapse' : 'tab.expand')} onClick={pressLog}>
           {t('table.log')}
           {newMessages > 0 && <span className="unread">{newMessages}</span>}
         </button>
       </div>
-      <ProgressTrack state={state} open={progressOpen} onClose={closeProgress} />
+      <ProgressTrack state={state} activeId={table.currentId ?? table.handOwnerId} open={progressOpen} onClose={closeProgress} />
     </header>
   );
 }

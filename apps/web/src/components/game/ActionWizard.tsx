@@ -9,6 +9,7 @@ import { industryName, locationName, roman, useLocale, useT, type Locale, type S
 import { inkOn, playerColor } from '../../lib/colors';
 import { EMPTY_DRAFT, resolveDraft, type ActionKind, type BuildTarget } from '../../lib/draft';
 import { useDraftStore } from '../../store/draftStore';
+import { REGION_COLORS } from '../board/BoardSvg';
 import { IndustryThumb } from '../board/IndustryArt';
 import { Barrel, Cube } from '../board/icons';
 import { useFlow } from './ActionFlow';
@@ -21,18 +22,19 @@ const WHY: Partial<Record<ActionKind, StringKey>> = {
   build: 'why.build', network: 'why.network', develop: 'why.develop', sell: 'why.sell', loan: 'why.loan', scout: 'why.scout',
 };
 
-/** One brass action seal. A card picked first lights the seals it can pay for. */
-export function ActionMedallion({ kind }: { kind: ActionKind }) {
+/** One brass action seal. A card picked first lights the seals it can pay for, and a held card can be dropped on them. */
+export function ActionMedallion({ kind, targeted = false }: { kind: ActionKind; targeted?: boolean }) {
   const t = useT();
   const { table, startAction } = useFlow();
   const Icon = MEDALLION_ICONS[kind];
-  const cardId = useDraftStore((s) => (s.kind ? null : s.cardId));
+  const cardId = useDraftStore((s) => (s.kind ? null : s.draggingCardId ?? s.cardId));
   const legal = table.canAct && table.hints.actions.includes(kind);
   const lit = legal && cardId !== null && (kind !== 'build' || table.hints.builds.some((b) => b.cardId === cardId));
   const why = legal ? undefined : t(!table.canAct ? 'why.notTurn' : WHY[kind] ?? 'action.unavailable');
   const name = t(`action.${kind}`);
   return (
-    <span className="steam-medallion" data-kind={kind} data-lit={lit} title={why}>
+    <span className="steam-medallion" data-kind={kind} data-lit={lit} title={why}
+      data-drop-action={kind === 'build' ? undefined : kind} data-target={targeted}>
       <button type="button" aria-label={name} aria-description={why} disabled={!legal}
         data-testid={`action-${kind}`} onClick={() => startAction(kind)}>
         {kind === 'pass' ? <span className="steam-pass-word">{name}</span> : <Icon aria-hidden />}
@@ -205,7 +207,8 @@ export function BuildPicker() {
   const build = useDraftStore((s) => s.build);
   const reset = useDraftStore((s) => s.reset);
   if (!picking || !build || !table.canAct || table.state.pendingDecision || table.state.gameOver) return null;
-  const { slots } = BUILD_LOCATIONS.find((l) => l.id === build.locationId)!;
+  const place = BUILD_LOCATIONS.find((l) => l.id === build.locationId)!;
+  const { slots } = place;
   const industries = slots[build.slotIndex]!;
   return (
     <div className="steam-iron steam-picker" data-testid="action-wizard" data-kind="build" data-view="picker"
@@ -220,7 +223,7 @@ export function BuildPicker() {
               </span>
             ))}
           </span>
-          <h2 className="steam-picker-name">{locationName(build.locationId, locale)}</h2>
+          <h2 className="steam-picker-name" style={{ backgroundColor: 'region' in place ? REGION_COLORS[place.region] : '#4b4a22' }}>{locationName(build.locationId, locale)}</h2>
         </li>
       </ul>
     </div>

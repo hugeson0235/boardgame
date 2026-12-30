@@ -10,10 +10,13 @@ React client for the platform hub and the Brass: Birmingham table. All rules run
 - `src/lib/log.ts` infers online log entries from consecutive public views, because the server does not send other players' actions.
 - `src/components/board/geometry.ts` holds city positions and link curves.
 - `src/components/board/CardPreview.tsx` lights the slots a hovered card can use. It reads `hoveredCardId` by itself, so hovering never redraws the map. `ActionFlow` leaves that field out of its draft for the same reason.
+- While no action is chosen, `ActionFlow` marks legal places `quiet`: they answer a press and take focus, but nothing on the board glows. A chosen action or card lights them.
+- `src/components/game/CardFace.tsx` lays an oil painting from `public/assets/cards/` under a prerendered frame (`frame-{location,industry,wild}.webp`). The frames replace SVG lighting filters, so nothing on a card is filtered while it moves.
+- `src/components/ui/SteamModal.tsx` is the brass-framed dialog, in parchment or iron. The drawer and the income ledger share its `.steam-ledger` surface.
 - The table shows only what the Steam client shows. Before adding a label or button to it, consider the game menu (`GameMenuModal.tsx`) or a tooltip.
 - `src/components/board/Terrain.tsx` draws the painted maps at 110%, so their printed border falls outside the board and the brass frame takes its place.
 - `src/lib/tabletopAudio.ts` picks the sound for each move. Call `playTabletopCue` rather than `playCue`.
-- In `styles.css`, `.tabletop` recolors panels to walnut or oak; `.rail`, `.leather` and `.plaque` are the brass-edged surfaces on it.
+- In `styles.css`, `.tabletop` recolors panels to walnut or oak; `.rail` and `.plaque` are the brass-edged surfaces on it.
 
 Sandbox edits start a new replay document from the edited state. Undo steps back across them. Changing "player to act" swaps two places in the turn order, since the engine has no patch for it.
 
@@ -29,30 +32,30 @@ Routes: `#/`, `#/history`, `#/leaderboard`, `#/play`, `#/room/<id>`, `#/watch/<i
 | Local setup (`modal-local-setup`, `modal-sandbox`) | `hotseat-count-{2,3,4}`, `hotseat-variant-{standard,introductory}`, `hotseat-name-<i>`, `hotseat-seat-<i>-color-<color>`, `hotseat-seat-<i>-character`, `hotseat-curtain-toggle`, `hotseat-seed`, `btn-start-hotseat`, `sandbox-count-<n>`, `btn-start-sandbox`, `btn-import-json`, `input-import-json`, `btn-resume-local` |
 | Rooms (`modal-online` and the room) | `live-rooms`, `rooms-error`, `room-mode-{casual,ranked}`, `room-variant-*`, `room-count-<n>`, `btn-create-room`, `input-room-code`, `btn-join-code`, `room-row-<code>`, `btn-room-join`, `btn-room-spectate`, `room-code`, `btn-copy-code`, `my-seat-color-<color>`, `my-seat-character`, `btn-ready`, `btn-start-game`, `btn-leave-room`, `chat-input`, `chat-send` |
 | Table | `page-play` (`data-mode`), `btn-game-menu`, `table-round`, `board-era` (`data-era`), `{deck,wild-location,wild-industry}-count`, `progress-toggle`, `btn-drawer-toggle`, `drawer` (`data-open`), `drawer-title`, `tab-{action,log,sandbox,chat}`, `undo-banner`, `undo-approve`, `undo-reject` |
-| Game menu | `game-menu-modal`, `btn-menu-resume`, `table-mode`, `btn-show-score`, `btn-undo`, `btn-redo`, `btn-request-undo`, `btn-pause`, `btn-resume`, `btn-replay-turn`, `btn-toggle-hints`, `btn-network-overlay` (`data-mode`), `menu-music-toggle`, `nav-sound-toggle`, `menu-ambient-toggle`, `menu-fx-toggle`, `menu-volume`, `menu-volume-value`, `nav-theme-toggle`, `nav-lang-toggle`, `menu-camera-toggle`, `btn-toggle-curtain`, `btn-open-in-sandbox`, `btn-export-table`, `btn-leave-table` |
+| Game menu | `game-menu-modal`, `btn-menu-resume`, `table-mode`, `btn-show-score`, `btn-undo`, `btn-redo`, `btn-request-undo`, `btn-pause`, `btn-resume`, `btn-replay-turn`, `btn-network-overlay` (`data-mode`), `menu-music-toggle`, `nav-sound-toggle`, `menu-ambient-toggle`, `menu-volume`, `menu-volume-value`, `nav-theme-toggle`, `nav-lang-toggle`, `menu-camera-toggle`, `btn-toggle-curtain`, `btn-open-in-sandbox`, `btn-export-table`, `btn-leave-table` |
 | Effects | `ambient-canvas`, `table-fx-layer`, `cinematic-banner` (`data-variant`) |
-| Board | `svg-board` (`data-overview`), `network-overlay` (`data-mode`), `turn-focus-reticle`, `slot-<city>-<i>` (`data-tile`, `data-flipped`, `data-mark`), `link-<id>` (`data-owner`, `data-mark`), `merchant-<city>-<i>` (`data-type`, `data-beer`, `data-mark`), `merchant-bonus-<city>` (`data-bonus`), `btn-market-expand` (phones only), `coal-market` and `iron-market` (`data-count`), `right-industry-dock`, `btn-open-mat`, `dock-industry-<industry>` (`data-develop`), `progress-track`, `turn-player-<id>`, `{money,vp,income,spent}-<id>`, `hover-preview` (`data-slots`) |
-| Dragging a card | `drag-card-ghost`, `drag-drop-zones`, `[data-drop-action="<action>"]` (`data-target`, `aria-disabled`) |
+| Board | `svg-board` (`data-overview`), `network-overlay` (`data-mode`), `turn-focus-reticle`, `slot-<city>-<i>` (`data-tile`, `data-flipped`, `data-mark`), `link-<id>` (`data-owner`, `data-mark`), `merchant-<city>-<i>` (`data-type`, `data-beer`, `data-mark`), `merchant-bonus-<city>` (`data-bonus`), `btn-market-expand` (phones only), `coal-market` and `iron-market` (`data-count`), `right-industry-dock`, `btn-open-mat`, `dock-industry-<industry>` (`data-develop`), `progress-track` (`data-expanded`), `progress-close`, `income-token-<id>` (`data-space`), `turn-player-<id>`, `{money,vp,income,spent}-<id>`, `hover-preview` (`data-slots`) |
+| Dragging a card | `drag-card-ghost`, `[data-drop-action="<action>"]` (`data-target`) |
 | Hand and actions | `action-arc` (`data-mode`), `execution-arch` (`data-kind`), `action-wizard` (the build picker), `action-counter`, `action-step`, `hand-bar`, `card-<cardId>` (`data-card-type`), `hand-viewer`, `action-{build,network,develop,sell,loan,scout,pass}`, `action-confirm`, `action-reset`, `build-card-<industry>`, `build-blocked-<industry>`, `build-industry-<industry>`, `develop-<industry>` |
-| Decisions | `hotseat-curtain`, `hotseat-curtain-reveal`, `hotseat-curtain-disable`, `gloucester-modal`, `gloucester-<industry>`, `gloucester-skip`, `shortfall-modal`, `demolish-<tileId>`, `score-modal`, `score-winner`, `score-continue`, `score-replay`, `score-export`, `score-hub` |
-| Player mat | `physical-mat-modal`, `fullmat-tab-<id>`, `fullmat-zone-<industry>`, `fullmat-<industry>-<level>` (`data-left`), `fullmat-develop`, `btn-close-mat-modal` |
+| Decisions | `hotseat-curtain`, `hotseat-curtain-reveal`, `hotseat-curtain-disable`, `gloucester-modal`, `gloucester-<industry>`, `gloucester-skip`, `shortfall-modal`, `demolish-<tileId>`, `score-modal`, `score-total-<id>`, `score-winner`, `score-continue`, `score-replay`, `score-export`, `score-hub` |
+| Player mat | `physical-mat-modal`, `mat-bg-image`, `fullmat-tab-<id>`, `fullmat-zone-<industry>`, `fullmat-<industry>-<level>` (`data-left`), `fullmat-develop`, `btn-close-mat-modal` |
 | Replay | `replay-scrubber`, `replay-{first,prev,play,next,last,range,step}`, `btn-branch-sandbox`, `btn-export-json` |
 | Sandbox editor | `sandbox-editor-panel`, `sandbox-act-as`, `sandbox-rail-jump`, `sandbox-{money,vp,income,coal,iron}`, `sandbox-add-card`, `sandbox-slot`, `sandbox-tile-{owner,industry,level}`, `sandbox-{place,flip,remove}-tile`, `sandbox-link-select`, `sandbox-{place,remove}-link`, `sandbox-merchant-<id>`, `sandbox-merchant-beer-<id>` |
 
 Notes for tests:
 
 - Choosing an action only starts a draft. Pick a card, then press `action-confirm`. Building needs no confirmation: `build-industry-<industry>` builds at once, unless a resource source still has to be picked on the board. Demolishing a tile and the Gloucester develop apply at once.
-- Only places with `data-mark` react to clicks. Links are thin and curved, so click them with `dispatchEvent('click')`.
-- `#/`, `#/play` and `#/replay` have no site header. At the table, theme, language, sound, export and leaving are in the game menu (`btn-game-menu`, or Escape when no action is under way). So are undo, pause, hints and the network overlay. Undo, redo, pause and replaying a turn close the menu; switches leave it open. Ctrl+Z, Ctrl+Shift+Z and N work without it.
+- `data-mark` is on the places that are lit. At rest nothing is lit, but every legal slot and link still takes a press. Links are thin and curved, so click them with `dispatchEvent('click')`.
+- `#/`, `#/play` and `#/replay` have no site header. At the table, theme, language, sound, export and leaving are in the game menu (`btn-game-menu`, or Escape when no action is under way). So are undo, pause and the network overlay. Undo, redo, pause and replaying a turn close the menu; switches leave it open. Ctrl+Z, Ctrl+Shift+Z and N work without it.
 - The side drawer starts closed in hotseat, online and spectator games, and open in the sandbox and replays. Use `btn-drawer-toggle` before choosing a tab. Hotseat games and replays have only the log there, with `drawer-title` in place of tabs. `tab-action` is its close button; closing it also ends sandbox editing.
 - `execution-arch` replaces the seven medallions while an action is chosen, and says what to pick next. Rejected moves appear as a `toast`.
 - Developing opens the physical mat once a card is chosen. Press a stack again for a second tile, and once more to put both back. `develop-<industry>` on the right rail does the same for one tile.
 - After a turn the camera shows the move with `turn-focus-reticle`. Any press, key or wheel ends it.
 - `btn-open-mat` (the right rail), M and a player's panel open `physical-mat-modal` without touching the drawer.
-- A card has to move more than 8 px to become a drag. Only the topmost element under the pointer accepts it.
+- A card has to move more than 8 px to become a drag. Only the topmost element under the pointer accepts it: a legal slot builds, and an action's medallion starts that action. While an action is under way its arch takes the card.
 - Every name is shown in the chosen language only. Names on the map grow when the whole map is in view (`.board-far` in `styles.css`).
 - While the map moves, `usePanZoom` slides the finished picture with a CSS transform. The `viewBox` is written, and the map redrawn, only when it stops.
-- Card and industry paintings are drawn once to a bitmap (`lib/bakedArt.ts`), because their SVG filters are too slow to run on every redraw.
+- The map and the drawn industry pictures are drawn once to a bitmap (`lib/bakedArt.ts`), because their SVG filters are too slow to run on every redraw.
 - The curtain is on by default. Uncheck `hotseat-curtain-toggle` for faster runs.
 - A fixed `hotseat-seed` gives the same deal every time.
 - The hand, markets and player mat sections of the sandbox editor may be collapsed; click their `summary` first.

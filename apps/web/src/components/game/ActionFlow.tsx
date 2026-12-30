@@ -63,9 +63,8 @@ interface Props {
 export function ActionFlowProvider({ table, editing, children }: Props) {
   const { state, hints, currentId, canAct, positionKey } = table;
   // Hovering, pressing or holding a card changes no draft, and must not make the whole table resolve it again.
-  const draft = useDraftStore(useShallow(({ hoveredCardId: _, draggingCardId: _held, lastCardRect: _rect, ...rest }) => rest));
+  const draft = useDraftStore(useShallow(({ hoveredCardId: _, draggingCardId: _held, dropSlotId: _drop, lastCardRect: _rect, ...rest }) => rest));
   const submit = useGameStore((s) => s.submit);
-  const hintsEnabled = useUiStore((s) => s.hintsEnabled);
   const [busy, setBusy] = useState(false);
   const { reset, kind, cardId, build, linkIds, sales, sellTileId, editTarget } = draft;
 
@@ -108,7 +107,9 @@ export function ActionFlowProvider({ table, editing, children }: Props) {
       if (editTarget && 'link' in editTarget) links.set(editTarget.link, 'selected');
       return { slots, links, merchants };
     }
-    const idle = kind === null && hintsEnabled;
+    // With no action chosen the board stays silent, yet a press on a legal place still starts one there.
+    const idle = kind === null;
+    const lit = (mark: Mark): Mark => (idle ? 'quiet' : mark);
     if (resolution.unresolved) {
       for (const source of resolution.unresolved.sources) {
         (state.boardTiles.some((t) => t.id === source) ? slots : merchants).set(source, 'source');
@@ -118,28 +119,28 @@ export function ActionFlowProvider({ table, editing, children }: Props) {
     for (const id of hints.shortfallTileIds) slots.set(id, 'demolish');
     if (idle || kind === 'sell') {
       for (const option of saleOptions) {
-        slots.set(option.tileId, 'sell');
+        slots.set(option.tileId, lit('sell'));
         if (option.tileId === sellTileId) merchants.set(option.merchantId, 'sell');
       }
       for (const sale of sales) slots.set(sale.tileId, 'selected');
       if (sellTileId) slots.set(sellTileId, 'selected');
     }
-    // A card picked first lights up everywhere it can build, whether or not hints are on.
-    if (idle || kind === 'build' || (!kind && cardId)) {
-      for (const b of hints.builds) if (!cardId || build || b.cardId === cardId) slots.set(slotOf(b), 'build');
+    // A card picked first lights up everywhere it can build.
+    if (idle || kind === 'build') {
+      for (const b of hints.builds) if (!cardId || build || b.cardId === cardId) slots.set(slotOf(b), cardId ? 'build' : lit('build'));
       if (build) slots.set(slotOf(build), 'selected');
     }
     if (idle || kind === 'network') {
       const [first] = linkIds;
       if (!first || state.era === 'canal') {
-        for (const index of hints.networkableLinkIndices) links.set(LINKS[index]!.id, 'link');
+        for (const index of hints.networkableLinkIndices) links.set(LINKS[index]!.id, lit('link'));
       } else if (linkIds.length === 1) {
         for (const n of hints.networks) if (n.linkIds[0] === first && n.linkIds[1]) links.set(n.linkIds[1], 'link');
       }
       for (const id of linkIds) links.set(id, 'selected');
     }
     return { slots, links, merchants };
-  }, [editing, editTarget, kind, hintsEnabled, resolution.unresolved, state, hints, saleOptions, sellTileId, sales, cardId, build, linkIds]);
+  }, [editing, editTarget, kind, resolution.unresolved, state, hints, saleOptions, sellTileId, sales, cardId, build, linkIds]);
 
   const perform = useCallback(async (action: BrassAction) => {
     setBusy(true);

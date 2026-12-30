@@ -21,6 +21,7 @@ import { ScoreBreakdownModal } from '../components/game/ScoreBreakdownModal';
 import { ShortfallModal } from '../components/game/ShortfallModal';
 import { UndoVoteBanner } from '../components/game/UndoVoteBanner';
 import { ChatPanel } from '../components/ui/ChatPanel';
+import { LedgerCorners } from '../components/ui/LedgerCorners';
 import { useT, type StringKey } from '../i18n';
 import { useDraftStore } from '../store/draftStore';
 import { useGameStore, type Table, type TableMode } from '../store/gameStore';
@@ -175,11 +176,14 @@ export function PlayPage({
           <GloucesterDevelopModal />
           <ShortfallModal />
         </div>
-        <aside className="leather reference-drawer absolute z-30 flex flex-col rounded-lg border border-brass"
+        <aside className="steam-ledger reference-drawer absolute z-30 flex flex-col"
           data-testid="drawer" data-open={open} inert={!open} aria-hidden={!open} data-own-keys>
           {open && (
             <>
-              <div className="flex shrink-0 border-b border-brass/50 px-1">
+              <LedgerCorners />
+              <button type="button" className="steam-close" aria-label={t('tab.collapse')} title={t('tab.collapse')} data-testid="tab-action"
+                onClick={() => setOpen(false)}><X size={17} strokeWidth={3} /></button>
+              <div className="steam-drawer-head">
                 {tabs.length === 1
                   ? <h2 className="steam-drawer-title" data-testid="drawer-title">{t('table.log')}</h2>
                   : (
@@ -188,7 +192,7 @@ export function PlayPage({
                         const { label, Icon } = TABS[id];
                         return (
                           <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`tab-${id}`}
-                            className="flex flex-1 items-center justify-center gap-1 border-b-2 border-transparent px-1 py-2 text-[13px] text-muted hover:text-ink aria-selected:border-accent aria-selected:font-semibold aria-selected:text-ink"
+                            className="steam-drawer-tab"
                             onClick={() => show(id)}>
                             <Icon size={15} aria-hidden />{t(label)}
                             {id === 'chat' && newMessages > 0 && <span className="text-accent-text">({newMessages})</span>}
@@ -197,10 +201,8 @@ export function PlayPage({
                       })}
                     </div>
                   )}
-                <button type="button" className="brass-tool" aria-label={t('tab.collapse')} title={t('tab.collapse')} data-testid="tab-action"
-                  onClick={() => setOpen(false)}><X size={17} /></button>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto" role={tabs.length > 1 ? 'tabpanel' : undefined}>
+              <div className="steam-drawer-page" role={tabs.length > 1 ? 'tabpanel' : undefined}>
                 {tab === 'log' && <ActionLog table={table} />}
                 {tab === 'sandbox' && <SandboxEditorPanel table={table} />}
                 {tab === 'chat' && <div className="h-full"><ChatPanel /></div>}

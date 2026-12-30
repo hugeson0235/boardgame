@@ -132,10 +132,6 @@ export const Terrain = memo(function Terrain() {
           <stop offset="0.35" stopColor="#8a5a22" stopOpacity="0.3" />
           <stop offset="1" stopColor="#8a5a22" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="lantern">
-          <stop offset="0" stopColor="#ffe3a0" stopOpacity="0.85" />
-          <stop offset="1" stopColor="#ffb52e" stopOpacity="0.25" />
-        </radialGradient>
       </defs>
       <rect x={-WORLD_PAD_X} y={-WORLD_PAD_Y} width={MAP_WIDTH + WORLD_PAD_X * 2}
         height={MAP_HEIGHT + WORLD_PAD_Y * 2} fill="var(--world)" />

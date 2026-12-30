@@ -34,7 +34,7 @@ function targetAt(x: number, y: number, hints: BrassLegalHints, cardId: string):
   const surface = document.elementsFromPoint(x, y)[0];
   const action = surface?.closest('[data-drop-action]')?.getAttribute('data-drop-action');
   const kind = ACTION_KINDS.find((k) => k === action);
-  if (kind && kind !== 'build' && hints.actions.includes(kind)) return { kind };
+  if (kind && kind !== 'build') return hints.actions.includes(kind) ? { kind } : null;
   const slot = surface?.closest('[data-testid^="slot-"]')?.getAttribute('data-testid');
   if (!slot) return null;
   // Split only at the last dash (e.g. stoke-on-trent-1).
@@ -112,7 +112,10 @@ export function useCardDrag() {
     held.x = x;
     held.y = y;
     held.time = timeStamp;
-    setDrag({ card: held.card, x, y, tilt, target: targetAt(x, y, table.hints, held.card.id) });
+    const target = targetAt(x, y, table.hints, held.card.id);
+    const slot = target?.kind === 'build' ? `${target.build.locationId}:${target.build.slotIndex}` : null;
+    if (draft.dropSlotId !== slot) draft.setDropSlot(slot);
+    setDrag({ card: held.card, x, y, tilt, target });
   }
 
   function onPointerUp(event: CardPointer) {

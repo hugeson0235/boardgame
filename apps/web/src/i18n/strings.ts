@@ -42,20 +42,18 @@ export const STRINGS = {
   // In-game menu
   'gameMenu.title': ['게임 메뉴', 'Game menu'],
   'gameMenu.resume': ['게임으로 돌아가기', 'Return to game'],
-  'gameMenu.audio': ['소리와 분위기', 'Sound & atmosphere'],
+  'gameMenu.settings': ['설정', 'Settings'],
   'gameMenu.sfx': ['효과음', 'Sound effects'],
   'gameMenu.music': ['배경 음악', 'Chamber music'],
   'gameMenu.ambient': ['배경 환경음', 'Victorian ambience'],
-  'gameMenu.ambientFx': ['연기 · 불티 효과', 'Smoke & ember effects'],
   'gameMenu.volume': ['전체 음량', 'Master volume'],
-  'gameMenu.display': ['화면과 언어', 'Display & language'],
   'gameMenu.theme': ['보드 테마', 'Board theme'],
   'gameMenu.night': ['밤', 'Night'],
   'gameMenu.day': ['낮', 'Day'],
   'gameMenu.language': ['언어', 'Language'],
   'gameMenu.autoCamera': ['상대 턴 자동 카메라', 'Follow opponent turns'],
   'gameMenu.tableTools': ['테이블 도구', 'Table tools'],
-  'gameMenu.curtain': ['차례가 바뀔 때 손패 가리기', 'Hide hands between turns'],
+  'gameMenu.curtain': ['손패 가리기', 'Hide hands between turns'],
   'gameMenu.leaveTitle': ['타이틀 화면으로 나가기', 'Leave to title screen'],
 
   // Generic
@@ -221,11 +219,8 @@ export const STRINGS = {
   'table.incomeLevel': ['수입 레벨', 'Income level'],
   'table.incomeSpace': ['수입 칸', 'Income space'],
   'table.linksLeft': ['남은 연결 타일 {n}개', '{n} link tiles left'],
-  'table.progress': ['진행 트랙', 'Progress track'],
-  'table.expand': ['펼치기', 'Expand'],
-  'table.collapse': ['접기', 'Collapse'],
+  'table.incomeTrack': ['수입 트랙', 'Income track'],
   'table.log': ['게임 기록', 'Game log'],
-  'table.hints': ['합법 수 표시', 'Show legal moves'],
   'table.undo': ['되돌리기', 'Undo'],
   'table.redo': ['다시 실행', 'Redo'],
   'table.requestUndo': ['무르기 요청', 'Request undo'],
@@ -335,8 +330,8 @@ export const STRINGS = {
   'short.demolish': ['철거 +£{n}', 'Demolish +£{n}'],
 
   // Score
-  'score.final': ['최종 결과', 'Final result'],
-  'score.canal': ['운하 시대 결산', 'Canal Era scoring'],
+  'score.final': ['게임 종료', 'GAME END'],
+  'score.canal': ['운하 시대 결산', 'CANAL ERA SCORING'],
   'score.winner': ['{name} 승리', '{name} wins'],
   'score.tie': ['{name} 공동 승리', '{name} share the win'],
   'score.canalLinks': ['운하 연결', 'Canal links'],
@@ -354,7 +349,7 @@ export const STRINGS = {
   'score.watch': ['리플레이 보기', 'Watch replay'],
   'score.hub': ['홈으로', 'Return to hub'],
   'score.continue': ['철도 시대 시작', 'Begin the Rail Era'],
-  'score.show': ['결과 보기', 'Show result'],
+  'score.show': ['최종 결과', 'Final result'],
   'score.category': ['항목', 'Category'],
 
   // Curtain

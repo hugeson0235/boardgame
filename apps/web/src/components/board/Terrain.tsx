@@ -1,12 +1,31 @@
 import { memo } from 'react';
 import { BUILD_LOCATIONS, ROUNDS_PER_ERA, type BrassState, type LocationId, type PlayerCount } from '@boardgame/game-brass-birmingham';
 import { useT } from '../../i18n';
+import { bakeArt, useBakedArt } from '../../lib/bakedArt';
 import { useUiStore } from '../../store/uiStore';
 import { BOXES, MAP_HEIGHT, MAP_WIDTH, WORLD_PAD_X, WORLD_PAD_Y } from './geometry';
 
 /** Furnace towns that light the sky around them on the Night board. */
 const HUBS: LocationId[] = ['birmingham', 'wolverhampton', 'coalbrookdale', 'stoke-on-trent', 'derby'];
 const PAINTING = { x: -260, y: -200, width: 1600, height: 1360 };
+
+/**
+ * Banks of mist that close in on the county from every side. Turbulence is far too slow to draw with the
+ * map, so it is baked once into a small bitmap; until then the soft banks alone stand in for it.
+ */
+const MIST = (() => {
+  const edge = '<radialGradient id="edge" cx=".5" cy=".5" r=".5"><stop offset=".28" stop-color="#000"/><stop offset=".36" stop-color="#444"/><stop offset=".44" stop-color="#bbb"/><stop offset=".54" stop-color="#fff"/><stop offset=".74" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>';
+  const body = (cloud: string, defs = '') => `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768"><defs>${edge}${defs}<mask id="m"><rect width="768" height="768" fill="url(#edge)"/></mask></defs><g mask="url(#m)">${cloud}</g></svg>`)}`;
+  const plain = body('<rect width="768" height="768" fill="#c3cbd1" opacity=".45"/>');
+  const billows = body(
+    '<rect width="768" height="768" fill="#c3cbd1" opacity=".3"/><rect width="768" height="768" filter="url(#c)"/>',
+    '<filter id="c" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".013 .017" numOctaves="5" seed="11"/><feColorMatrix values="0 0 0 0 .8 0 0 0 0 .83 0 0 0 0 .85 1.9 1.9 0 0 -1.45"/></filter>',
+  );
+  return bakeArt(plain, 768, billows);
+})();
+/** Far wider than the world, and faded out again, so that no screen shape shows where the mist ends. */
+const SKY = { x: MAP_WIDTH / 2 - 2000, y: MAP_HEIGHT / 2 - 1780, width: 4000, height: 3560 };
 
 /** Repeatable scatter, so a town looks the same on every visit. */
 const seeded = (n: number) => {
@@ -76,19 +95,28 @@ function Towns({ day }: { day: boolean }) {
  * viewport before reaching them, even beyond the padded world at low zoom. */
 export const Terrain = memo(function Terrain() {
   const theme = useUiStore((s) => s.theme);
+  const mist = useBakedArt(MIST);
   return (
     <g aria-hidden>
       <defs>
         <linearGradient id="mist-x" x2="1" y2="0">
           <stop offset="0.01" stopColor="var(--world)" />
-          <stop offset="0.16" stopColor="var(--world)" stopOpacity="0" />
-          <stop offset="0.84" stopColor="var(--world)" stopOpacity="0" />
+          <stop offset="0.07" stopColor="var(--world)" stopOpacity="0.78" />
+          <stop offset="0.13" stopColor="var(--world)" stopOpacity="0.32" />
+          <stop offset="0.21" stopColor="var(--world)" stopOpacity="0" />
+          <stop offset="0.79" stopColor="var(--world)" stopOpacity="0" />
+          <stop offset="0.87" stopColor="var(--world)" stopOpacity="0.32" />
+          <stop offset="0.93" stopColor="var(--world)" stopOpacity="0.78" />
           <stop offset="0.99" stopColor="var(--world)" />
         </linearGradient>
         <linearGradient id="mist-y" x2="0" y2="1">
           <stop offset="0.06" stopColor="var(--world)" />
-          <stop offset="0.18" stopColor="var(--world)" stopOpacity="0" />
-          <stop offset="0.82" stopColor="var(--world)" stopOpacity="0" />
+          <stop offset="0.1" stopColor="var(--world)" stopOpacity="0.78" />
+          <stop offset="0.15" stopColor="var(--world)" stopOpacity="0.32" />
+          <stop offset="0.21" stopColor="var(--world)" stopOpacity="0" />
+          <stop offset="0.79" stopColor="var(--world)" stopOpacity="0" />
+          <stop offset="0.85" stopColor="var(--world)" stopOpacity="0.32" />
+          <stop offset="0.9" stopColor="var(--world)" stopOpacity="0.78" />
           <stop offset="0.94" stopColor="var(--world)" />
         </linearGradient>
         <radialGradient id="gaslight">
@@ -116,6 +144,7 @@ export const Terrain = memo(function Terrain() {
       <rect {...PAINTING} fill="var(--scrim)" />
       <rect {...PAINTING} fill="url(#mist-x)" />
       <rect {...PAINTING} fill="url(#mist-y)" />
+      <image {...SKY} href={mist} preserveAspectRatio="none" opacity={theme === 'day' ? 0.85 : 0.5} />
       {theme === 'night' && HUBS.map((id) => (
         <circle key={id} cx={BOXES[id].cx} cy={BOXES[id].cy} r="185" fill="url(#gaslight)" />
       ))}

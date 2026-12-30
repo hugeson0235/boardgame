@@ -20,12 +20,13 @@ import { Maximize, Minimize, Minus, Plus } from 'lucide-react';
 import {
   bilingual, bilingualLocation, industryName, linkName, locationName, roman, tileName, useLocale, useT, type Locale,
 } from '../../i18n';
-import { inkOn, playerColor } from '../../lib/colors';
+import { playerColor } from '../../lib/colors';
 import { BOXES, LINK_SHAPES, MAP_CENTER, MAP_HEIGHT, MAP_WIDTH, MERCHANT_WIDTH, RIBBON, SLOT, TAIL, slotOffset } from './geometry';
 import { Barrel, Cube } from './icons';
 import { IndustryArt, MerchantHandshakeArt } from './IndustryArt';
 import { Cartouche, Terrain } from './Terrain';
 import { usePanZoom, type CameraHandle } from './usePanZoom';
+import '../../styles/steam-bottom.css';
 
 /** Why a place is clickable. `selected` is part of the current draft; `edit` shows no highlight. */
 export type Mark = 'build' | 'sell' | 'source' | 'demolish' | 'link' | 'edit' | 'selected';
@@ -56,7 +57,10 @@ export const REGION_COLORS: Record<Region, string> = {
 const DISPLAY = 'var(--font-display)';
 
 const isGlowing = (mark: Mark) => mark !== 'selected' && mark !== 'edit';
-const markColor = (mark: Mark) => (mark === 'demolish' ? 'var(--rust)' : mark === 'selected' ? 'var(--ink)' : 'var(--glow)');
+/** Emerald for what can be chosen, warm ivory for what has been. The glow is a second, wider stroke that never moves. */
+const LEGAL = { ring: '#58ff8a', halo: '#3ce86c' };
+const markColor = (mark: Mark) => (mark === 'demolish' ? 'var(--rust)' : mark === 'selected' ? '#ffe49c' : LEGAL.ring);
+const haloColor = (mark: Mark) => (mark === 'demolish' ? 'var(--rust)' : mark === 'selected' ? '#e9a93c' : LEGAL.halo);
 
 function buttonProps(mark: Mark | undefined, label: string, onActivate: () => void) {
   if (!mark) return {};
@@ -308,9 +312,14 @@ function City({ location, board, marks, onSlot, locale }: LocationProps) {
             {tile && owner
               ? <PlacedTile key={`${tile.industry}${tile.level}${tile.ownerId}`} tile={tile} color={owner.color} />
               : <Socket industries={industries} />}
-            {mark && isGlowing(mark) && <rect className="gaslight" x="-7" y="-7" width={SLOT + 14} height={SLOT + 14} rx="10" fill="none" stroke={markColor(mark)} strokeOpacity="0.36" strokeWidth="6" />}
+            {mark && mark !== 'edit' && (
+              <g className={isGlowing(mark) ? 'gaslight' : ''} fill="none">
+                <rect x="-4" y="-4" width={SLOT + 8} height={SLOT + 8} rx="8" stroke={haloColor(mark)} strokeOpacity="0.45" strokeWidth="6.5" />
+                <rect x="-1" y="-1" width={SLOT + 2} height={SLOT + 2} rx="5" stroke="#04210f" strokeOpacity="0.7" strokeWidth="5.5" />
+              </g>
+            )}
             {mark && (
-              <rect opacity={mark === 'edit' ? 0 : undefined} className={`focus-ring ${isGlowing(mark) ? 'gaslight' : ''}`} x="-3" y="-3" width={SLOT + 6} height={SLOT + 6} rx="6" fill="none" stroke={markColor(mark)} strokeWidth="3.5" />
+              <rect opacity={mark === 'edit' ? 0 : undefined} className={`focus-ring ${isGlowing(mark) ? 'gaslight' : ''}`} x="-1" y="-1" width={SLOT + 2} height={SLOT + 2} rx="5" fill="none" stroke={markColor(mark)} strokeWidth="3.5" />
             )}
           </g>
         );
@@ -399,6 +408,7 @@ function Merchant({ location, board, marks, onMerchant, locale }: {
             {space && space.type !== 'blank' && (space.beer > 0
               ? <g className="token"><Barrel size={18} x={43} y={16} /></g>
               : <ellipse cx="53" cy="35" rx="6" ry="3" fill="#0b0d10" fillOpacity="0.5" stroke="var(--brass)" strokeWidth="1" strokeDasharray="2.5 2" />)}
+            {mark && <path className="gaslight" d={SHIELD} transform="translate(-4.6 -5) scale(1.2)" fill="none" stroke={haloColor(mark)} strokeOpacity="0.42" strokeWidth="6" />}
             {mark && <path className="focus-ring gaslight" d={SHIELD} transform="translate(-2.5 -2.7) scale(1.109)" fill="none" stroke={markColor(mark)} strokeWidth="3.5" />}
           </g>
         );
@@ -426,32 +436,40 @@ function Merchant({ location, board, marks, onMerchant, locale }: {
   );
 }
 
-/** A brass-rimmed plaque carrying a laden barge or a steam locomotive. */
+const CAPSULE = { width: 54, height: 25 };
+/** A stadium of enamelled iron in its owner's color, cradling a laden barge or a steam locomotive. */
 function LinkToken({ era, color }: { era: BrassState['era']; color: string }) {
-  const ink = inkOn(color);
+  const paint = playerColor(color);
   return (
     <>
-      <rect x="-24" y="-10" width="48" height="26" rx="6" fill="#000" opacity="0.4" />
-      <rect x="-24" y="-13" width="48" height="26" rx="6" fill="#5e4012" stroke="#0b0d10" strokeWidth="1.2" />
-      <rect x="-24" y="-14" width="48" height="25" rx="6" fill="#d8b46a" stroke="#0b0d10" strokeWidth="1" />
-      <rect x="-21" y="-11.4" width="42" height="19.8" rx="3.5" fill={playerColor(color)} stroke="#3a270a" strokeWidth="1" />
+      <rect x="-28" y="-10.5" width="56" height="28" rx="14" fill="#000" opacity="0.45" />
+      <rect x="-28.5" y="-14" width="57" height="28" rx="14" fill="#0b0d10" />
+      <rect x="-27" y="-12.5" width="54" height="25" rx="12.5" fill={paint} />
+      <rect x="-25.8" y="-11.3" width="51.6" height="22.6" rx="11.3" fill="none" stroke="#fff" strokeOpacity="0.5" strokeWidth="1.3" />
+      <path d="M-14.5 11.6H14.5A11.6 11.6 0 0 0 26.1 0" fill="none" stroke="#000" strokeOpacity="0.35" strokeWidth="1.6" />
+      <rect x="-22.5" y="-8.5" width="45" height="17" rx="8.5" fill="url(#wrought)" stroke="#0b0d10" strokeWidth="1.6" />
       {era === 'canal' ? (
-        <g fill={ink}>
-          <path d="M-17-1h33q-1 5-4.5 6h-23q-4.5-1-5.5-6z" />
-          <path d="M-13-7.5h9V-2h-9z" />
-          <path d="M-1-2q1.5-4 3.5-4T6-2q1.5-3.5 3.5-3.5T13-2z" />
-          <path d="M-11.5-6h2.5v2.2h-2.5zM-7.5-6H-5v2.2h-2.5z" fill={playerColor(color)} />
-          <path d="M-15.5 1.2h30" stroke={playerColor(color)} strokeWidth="0.9" />
+        <g stroke="#0b0d10" strokeWidth="0.7" strokeLinejoin="round">
+          <path d="M-18-.5h36q-1.5 6-6 6.5h-23q-5.5-.5-7-6.5z" fill="#8a5a2c" />
+          <path d="M-15.5 1.3h31.5" stroke="#e3bd68" strokeWidth="1.1" />
+          <path d="M-14-6.5h9.5V-.5H-14z" fill="#c8a368" />
+          <path d="M-15-7.3h11.5v1.5H-15z" fill={paint} />
+          <path d="M-12.3-4.8h2.2v2.2h-2.2zM-8.5-4.8h2.2v2.2h-2.2z" fill="#ffd37a" />
+          <path d="M-2.5-.5q1.5-4.5 4-4.5T5-2q1.5-4 4-4t4.5 5.5z" fill="#39424d" />
+          <path d="M0-3l2-1.2M7.5-4.2l2-.9" stroke="#aebccb" strokeWidth="0.9" />
         </g>
       ) : (
-        <g fill={ink}>
-          <path d="M-16-8.5h9.5v2H-7V-4H7v-4.5h-1V-10h5v1.5h-1V-4q4 0 4 3.5V3h-30V-6.5h-.5z" />
-          <path d="M-13.5-6h4v3.2h-4zM-7 0H8" fill={playerColor(color)} stroke={playerColor(color)} strokeWidth="0.9" />
-          <path d="M13 3h4.5L14 .2zM-3-6.2h4V-4h-4z" />
-          {[-12, -5, 2, 9].map((x) => <circle key={x} cx={x} cy="4.2" r="3" stroke={playerColor(color)} strokeWidth="0.9" />)}
+        <g stroke="#0b0d10" strokeWidth="0.7" strokeLinejoin="round">
+          <path d="M-17-6.8h10v8.8h-10z" fill="#56616d" />
+          <path d="M-18.2-8h12.4v1.7h-12.4z" fill={paint} />
+          <path d="M-14.8-4.8h5v3.3h-5z" fill="#ffd37a" />
+          <path d="M-7-4.3H9.5q3.5 0 3.5 3.3v3H-7z" fill="#8592a0" />
+          <path d="M-6-3h16" stroke="#e7eef5" strokeWidth="0.9" />
+          <path d="M6-7.5h4.5v3.3H6zM-2.5-6h3.5v1.8h-3.5z" fill="#c8a368" />
+          <path d="M-18 2h32l4 3h-36z" fill="#2b3239" />
+          {[-13.5, -6, 1.5, 9].map((x) => <circle key={x} cx={x} cy="4.2" r="2.9" fill="#20262c" stroke="#e3bd68" strokeWidth="1" />)}
         </g>
       )}
-      <path d="M-20-12.6h40" stroke="#fff3cf" strokeWidth="0.9" strokeLinecap="round" />
     </>
   );
 }
@@ -496,7 +514,7 @@ function Links({ era, board, marks, onLink, locale }: Pick<BoardProps, 'marks' |
                 </>
               )}
             </g>
-            {mark && mark !== 'edit' && <path className={isGlowing(mark) ? 'gaslight' : ''} d={lines} stroke={markColor(mark)} strokeWidth={mark === 'selected' ? 8 : 4.5} strokeLinecap="round" />}
+            {mark && mark !== 'edit' && <path className={isGlowing(mark) ? 'gaslight' : ''} d={lines} stroke={haloColor(mark)} strokeOpacity={mark === 'selected' ? 0.9 : 0.55} strokeWidth={mark === 'selected' ? 7 : 3.5} strokeLinecap="round" />}
             {owner && (
               <>
                 <path d={lines} stroke="#0b0d10" strokeWidth="13" strokeLinecap="round" />
@@ -506,7 +524,19 @@ function Links({ era, board, marks, onLink, locale }: Pick<BoardProps, 'marks' |
                 </g>
               </>
             )}
-            {mark && <circle opacity={mark === 'edit' ? 0 : undefined} className="focus-ring" cx={shape.mid.x} cy={shape.mid.y} r="11" fill={mark === 'selected' ? 'var(--accent)' : 'var(--plate)'} stroke={markColor(mark)} strokeWidth="3.5" />}
+            {/* An empty capsule where the barge or engine will go. */}
+            {mark && (
+              <g transform={`translate(${shape.mid.x} ${shape.mid.y}) rotate(${shape.angle})`} opacity={mark === 'edit' ? 0 : undefined}>
+                {mark !== 'edit' && (
+                  <g className={isGlowing(mark) ? 'gaslight' : ''}>
+                    <rect x="-30" y="-15.5" width="60" height="31" rx="15.5" stroke={haloColor(mark)} strokeOpacity="0.45" strokeWidth="6.5" />
+                    <rect x={-CAPSULE.width / 2} y={-CAPSULE.height / 2} width={CAPSULE.width} height={CAPSULE.height} rx={CAPSULE.height / 2} stroke="#04210f" strokeOpacity="0.7" strokeWidth="5.5" />
+                  </g>
+                )}
+                <rect className="focus-ring" x={-CAPSULE.width / 2} y={-CAPSULE.height / 2} width={CAPSULE.width} height={CAPSULE.height} rx={CAPSULE.height / 2}
+                  fill={mark === 'selected' ? '#e9a93c' : LEGAL.halo} fillOpacity={mark === 'selected' ? 0.6 : 0.16} stroke={markColor(mark)} strokeWidth="3.5" />
+              </g>
+            )}
             {mark && <path d={lines} stroke="transparent" strokeWidth="30" pointerEvents="stroke" />}
           </g>
         );
@@ -620,7 +650,7 @@ export function BoardSvg({
           </g>
         </svg>
       </div>
-      <div className="hud-glass board-zoom absolute right-2 bottom-2 z-20 flex rounded-full p-0.5">
+      <div className="hud-glass board-zoom steam-camera-dock absolute z-20 flex rounded-full p-0.5">
         <button type="button" className="brass-tool" aria-label={t('board.zoomIn')} title={t('board.zoomIn')} data-testid="board-zoom-in" onClick={camera.zoomIn}><Plus size={17} /></button>
         <button type="button" className="brass-tool" aria-label={t('board.zoomOut')} title={t('board.zoomOut')} data-testid="board-zoom-out" onClick={camera.zoomOut}><Minus size={17} /></button>
         <button type="button" className="brass-tool camera-preset" aria-label={toggleLabel} title={toggleLabel}

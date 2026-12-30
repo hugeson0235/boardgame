@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { INCOME_TRACK, incomeLevel, type BrassState } from '@boardgame/game-brass-birmingham';
+import { INCOME_TRACK, LINK_LIMIT, incomeLevel, type BrassState } from '@boardgame/game-brass-birmingham';
 import { WifiOff } from 'lucide-react';
 import { characterName, useLocale, useT } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
 import { Medallion } from '../ui/PlayerChip';
 import { IncomeArrow, VpHex } from './RightIndustryDock';
+import { hoverTarget, type OnHover } from './SteamHoverCard';
 import '../../styles/steam-hud.css';
 
 export function CoinIcon({ plus = false }: { plus?: boolean }) {
@@ -21,8 +22,8 @@ export function CoinIcon({ plus = false }: { plus?: boolean }) {
 }
 
 /** Where every player stands, in turn order down the left edge. A plaque opens its owner's mat. */
-export function TurnOrderTrack({ state, currentId, onInspectPlayer }: {
-  state: BrassState; currentId: string | null; onInspectPlayer?(playerId: string): void;
+export function TurnOrderTrack({ state, currentId, onInspectPlayer, onHover }: {
+  state: BrassState; currentId: string | null; onInspectPlayer?(playerId: string): void; onHover?: OnHover;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -34,21 +35,33 @@ export function TurnOrderTrack({ state, currentId, onInspectPlayer }: {
         const active = id === currentId;
         const offline = seats?.find((s) => s.playerId === id)?.connected === false;
         const level = incomeLevel(p.incomeSpace);
+        const tooltip = (text: string | undefined) => (onHover ? undefined : text);
+        const describe = () => ({
+          title: p.displayName,
+          subtitle: characterName(p.characterId, locale) ?? undefined,
+          lines: [
+            `${t('table.vp')}: ${p.vp}`,
+            `${t('table.money')}: £${p.money}`,
+            `${t('table.income')}: ${level > 0 ? `+${level}` : level}`,
+            t('table.linksLeft', { n: LINK_LIMIT - state.links.filter((link) => link.ownerId === id).length }),
+          ],
+        });
         const stat = (label: string, icon: ReactNode, value: string | number, testId?: string, className?: string) => (
-          <div title={label}>
+          <div title={tooltip(label)}>
             <dt><span role="img" aria-label={label}>{icon}</span></dt>
             <dd data-testid={testId} className={className}>{value}</dd>
           </div>
         );
         return (
           <article key={id} aria-current={active ? 'true' : undefined} data-testid={`turn-player-${id}`}
-            data-fx-anchor={`player-${id}`} className="steam-plaque">
+            data-fx-anchor={`player-${id}`} className="steam-plaque"
+            {...hoverTarget(onHover, describe)}>
             <header className="steam-plaque-name">
               <span className="min-w-0 truncate">{p.displayName}</span>
               {offline && <span role="img" aria-label={t('room.disconnected')} title={t('room.disconnected')}><WifiOff size={14} className="text-[#ffb59c]" /></span>}
             </header>
             <div className="steam-frame steam-plaque-body">
-              <span className="steam-portrait" title={characterName(p.characterId, locale) ?? undefined}>
+              <span className="steam-portrait" title={tooltip(characterName(p.characterId, locale) ?? undefined)}>
                 <Medallion color={p.color} name={p.displayName} characterId={p.characterId} size={active ? 52 : 48} />
               </span>
               <dl className="steam-stats">
@@ -64,7 +77,7 @@ export function TurnOrderTrack({ state, currentId, onInspectPlayer }: {
             </p>
             {onInspectPlayer && (
               <button type="button" aria-haspopup="dialog" aria-label={`${p.displayName} · ${t('hand.openMat')}`}
-                title={`${p.displayName} · ${t('table.spent')} £${p.spent} · ${t('hand.openMat')}`} onClick={() => onInspectPlayer(id)} />
+                title={tooltip(`${p.displayName} · ${t('table.spent')} £${p.spent} · ${t('hand.openMat')}`)} onClick={() => onInspectPlayer(id)} />
             )}
           </article>
         );

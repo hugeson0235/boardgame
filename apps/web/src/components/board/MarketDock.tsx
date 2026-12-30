@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { COAL_MARKET, IRON_MARKET, buyPrice } from '@boardgame/game-brass-birmingham';
-import { useT } from '../../i18n';
+import { useLocale, useT } from '../../i18n';
 import { Cube } from './icons';
+import { hoverTarget, hoverText, type OnHover } from './SteamHoverCard';
 import '../../styles/steam-hud.css';
 
 const MARKETS = { coal: COAL_MARKET, iron: IRON_MARKET };
 type Mineral = keyof typeof MARKETS;
 
 /** Two sockets per price, filled from the dearest down. The capital is the price once it is empty. */
-function Column({ kind, count }: { kind: Mineral; count: number }) {
+function Column({ kind, count, onHover }: { kind: Mineral; count: number; onHover?: OnHover }) {
   const t = useT();
+  const locale = useLocale();
   const market = MARKETS[kind];
   const buy = buyPrice(market, count);
   const name = t(kind === 'coal' ? 'board.coalMarket' : 'board.ironMarket');
@@ -17,7 +19,8 @@ function Column({ kind, count }: { kind: Mineral; count: number }) {
   const rows = [...new Set(market.prices)].map((price, row) => ({ price, slots: [row * 2 + 1, row * 2] })).reverse();
   return (
     <div className="steam-column" role="group" aria-label={`${name}: ${t('res.left', { n: count })}, ${t('board.buy', { n: buy })}`}
-      title={name} data-testid={`${kind}-market`} data-count={count} data-resource={kind} data-fx-anchor={`market-${kind}`}>
+      title={onHover ? undefined : name} data-testid={`${kind}-market`} data-count={count} data-resource={kind} data-fx-anchor={`market-${kind}`}
+      {...hoverTarget(onHover, () => ({ title: name, lines: [hoverText('price', locale, buy), t('res.left', { n: count })] }))}>
       <span className="steam-quote" aria-hidden><Cube kind={kind} size={18} />{count}</span>
       <div className="steam-ladder" aria-hidden>
         <span className="cap" aria-current={buy === market.fallback ? 'true' : undefined}><span className="steam-coin">{market.fallback}</span></span>
@@ -38,14 +41,14 @@ function Column({ kind, count }: { kind: Mineral; count: number }) {
 }
 
 /** The two towers. On a small screen they fold into a pill of stock counts, and a tap on it stands them up. */
-export function MarketDock({ coal, iron, drawerOpen }: { coal: number; iron: number; drawerOpen: boolean }) {
+export function MarketDock({ coal, iron, drawerOpen, onHover }: { coal: number; iron: number; drawerOpen: boolean; onHover?: OnHover }) {
   const t = useT();
   const [expanded, setExpanded] = useState(false);
   return (
     <aside className="steam-iron steam-market-tower" data-drawer={drawerOpen} data-expanded={expanded} aria-label={t('market.title')}>
       <div className="steam-columns">
-        <Column kind="coal" count={coal} />
-        <Column kind="iron" count={iron} />
+        <Column kind="coal" count={coal} onHover={onHover} />
+        <Column kind="iron" count={iron} onHover={onHover} />
       </div>
       <button type="button" data-testid="btn-market-expand" aria-expanded={expanded} className="steam-market-fold"
         aria-label={t(expanded ? 'market.collapse' : 'market.expand')} onClick={() => setExpanded(!expanded)}

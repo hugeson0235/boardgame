@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import {
-  BUILD_LOCATIONS, tileDefinition, validateAction, type BrassState, type Industry, type TileDefinition,
+  BUILD_LOCATIONS, tileDefinition, validateAction, type BrassLegalHints, type BrassState, type Industry, type TileDefinition,
 } from '@boardgame/game-brass-birmingham';
 import {
   Coins, FlaskConical, Hammer, PoundSterling, Route, Search, SkipForward, type LucideIcon,
@@ -10,7 +11,7 @@ import { inkOn, playerColor } from '../../lib/colors';
 import { EMPTY_DRAFT, resolveDraft, type ActionKind, type BuildTarget } from '../../lib/draft';
 import { useDraftStore } from '../../store/draftStore';
 import { REGION_COLORS } from '../board/BoardSvg';
-import { IndustryThumb } from '../board/IndustryArt';
+import { IndustryCutout, IndustryThumb } from '../board/IndustryArt';
 import { Barrel, Cube } from '../board/icons';
 import { useFlow } from './ActionFlow';
 import '../../styles/steam-bottom.css';
@@ -35,7 +36,7 @@ export function ActionMedallion({ kind, targeted = false }: { kind: ActionKind; 
   return (
     <span className="steam-medallion" data-kind={kind} data-lit={lit} title={why}
       data-drop-action={kind === 'build' ? undefined : kind} data-target={targeted}>
-      <button type="button" aria-label={name} aria-description={why} disabled={!legal}
+      <button type="button" aria-label={name} title={why ? `${name} · ${why}` : name} aria-description={why} disabled={!legal}
         data-testid={`action-${kind}`} onClick={() => startAction(kind)}>
         {kind === 'pass' ? <span className="steam-pass-word">{name}</span> : <Icon aria-hidden />}
       </button>
@@ -143,19 +144,70 @@ function TileGains({ def }: { def: TileDefinition }) {
   );
 }
 
-function BuildCard({ build, industry, locale }: { build: BuildTarget; industry: Industry; locale: Locale }) {
+type BuildHint = BrassLegalHints['builds'][number];
+/** The least flexible card first, so that a build never spends a Wild card unasked. */
+const CARD_PRIORITY = ['location', 'industry', 'wild-industry', 'wild-location'];
+
+/** One industry this city can take, and the slot it would go to. */
+interface Offer {
+  target: BuildTarget;
+  option: BuildHint | null;
+  side: 'left' | 'right';
+}
+/** The slot whose obstacle to show: the pressed one, unless it only defers to a slot printed for this industry alone. */
+function blockedSlot(state: BrassState, playerId: string, build: BuildTarget, industry: Industry, slots: Industry[][]): number {
+  const taking = slots.flatMap((slot, i) => (slot.includes(industry) ? [i] : []));
+  const first = taking.includes(build.slotIndex) ? build.slotIndex : taking[0]!;
+  const defers = (slotIndex: number) => whyBlocked(state, playerId, { locationId: build.locationId, slotIndex, industry }) === 'SINGLE_SLOT';
+  return defers(first) ? taking.find((i) => !defers(i)) ?? first : first;
+}
+/**
+ * Everything the city takes, once per industry. The pressed slot comes first where it is legal, then any
+ * other legal slot, an empty one before a rebuild. With no legal slot, `blockedSlot` says what is missing.
+ */
+function offersIn(state: BrassState, playerId: string, builds: BuildHint[], build: BuildTarget, cardId: string | null): Offer[] {
+  const { slots } = BUILD_LOCATIONS.find((l) => l.id === build.locationId)!;
+  const hand = state.players.find((p) => p.id === playerId)?.hand ?? [];
+  const rank = (b: BuildHint) => [
+    b.slotIndex === build.slotIndex ? 0 : 1,
+    b.overbuild ? 1 : 0,
+    b.slotIndex,
+    b.cardId === cardId ? -1 : CARD_PRIORITY.indexOf(hand.find((c) => c.id === b.cardId)?.type ?? ''),
+  ];
+  const before = (a: number[], b: number[]) => a.map((x, i) => x - b[i]!).find((d) => d !== 0) ?? 0;
+  const here = builds.filter((b) => b.locationId === build.locationId).sort((a, b) => before(rank(a), rank(b)));
+  const offers = [...new Set(slots.flat())].map((industry): Offer => {
+    const option = here.find((b) => b.industry === industry) ?? null;
+    const slotIndex = option?.slotIndex ?? blockedSlot(state, playerId, build, industry, slots);
+    // A slot's cards stand on its own side of the city. The middle one of three leans left.
+    const onRight = slots.length === 4 ? slotIndex % 2 === 1 : slotIndex > (slots.length - 1) / 2;
+    return { target: { locationId: build.locationId, slotIndex, industry }, option, side: onRight ? 'right' : 'left' };
+  });
+  // Neither side may tower over the other: a card whose industry the other half takes as well is moved first.
+  for (;;) {
+    const left = offers.filter((o) => o.side === 'left');
+    const right = offers.filter((o) => o.side === 'right');
+    if (Math.abs(left.length - right.length) < 2) return offers;
+    const [crowded, side] = left.length > right.length ? [left, 'right' as const] : [right, 'left' as const];
+    const shared = crowded.find((o) => slots.some((slot, i) => i !== o.target.slotIndex && slot.includes(o.target.industry)));
+    (shared ?? crowded.at(-1)!).side = side;
+  }
+}
+
+function BuildCard({ offer, row, rows, locale, onPoint }: {
+  offer: Offer; row: number; rows: number; locale: Locale; onPoint(slotIndex: number | null): void;
+}) {
   const t = useT();
-  const { table, buildsHere, busy, perform } = useFlow();
-  const { cardId, setBuild, startSourcing, setHoveredCard } = useDraftStore(
-    useShallow(({ cardId, setBuild, startSourcing, setHoveredCard }) => ({ cardId, setBuild, startSourcing, setHoveredCard })),
+  const { table, busy, perform } = useFlow();
+  const { setBuild, startSourcing, setHoveredCard } = useDraftStore(
+    useShallow(({ setBuild, startSourcing, setHoveredCard }) => ({ setBuild, startSourcing, setHoveredCard })),
   );
   const { state } = table;
+  const { target, option, side } = offer;
+  const { industry } = target;
   const player = state.players.find((p) => p.id === table.currentId)!;
   const level = player.mat[industry][0];
   const def = level ? tileDefinition(industry, level) : null;
-  const options = buildsHere.filter((b) => b.industry === industry);
-  const option = options.find((b) => b.cardId === cardId) ?? options[0];
-  const target = { ...build, industry };
   const reason = option ? null : BLOCKED[whyBlocked(state, player.id, target)][locale === 'ko' ? 0 : 1];
   /** Builds at once, unless equally near mines or works leave the player something to choose. */
   const choose = () => {
@@ -165,18 +217,28 @@ function BuildCard({ build, industry, locale }: { build: BuildTarget; industry: 
     if (action) void perform(action);
     else startSourcing();
   };
-  // The hand lifts the card this building would spend.
-  const point = () => setHoveredCard(option?.cardId ?? null);
-  const leave = () => setHoveredCard(null);
+  // The hand lifts the card this building would spend, and the city shows where it would stand.
+  const point = () => {
+    setHoveredCard(option?.cardId ?? null);
+    onPoint(target.slotIndex);
+  };
+  const leave = () => {
+    setHoveredCard(null);
+    onPoint(null);
+  };
   return (
     <li className="steam-build-card" data-state={reason ? 'blocked' : 'legal'} data-testid={`build-card-${industry}`}
+      data-slot={target.slotIndex} data-side={side} style={{ gridRow: rows > 0 ? `${row} / span ${rows}` : row }}
       onPointerEnter={point} onPointerLeave={leave} onFocus={point} onBlur={leave}>
       <h3>{industryName(industry, locale)}</h3>
       <div className="steam-build-body">
         {def ? <TileCosts def={def} /> : <span className="steam-build-side" />}
         <span className="steam-build-tile">
           <span className="steam-build-art" style={{ backgroundColor: playerColor(player.color), color: inkOn(player.color) }} onClick={choose}>
-            <IndustryThumb industry={industry} className="size-full" />
+            <svg viewBox="0 0 100 100" className="size-full" aria-hidden>
+              <ellipse cx="50" cy="78" rx="42" ry="15" fill="#000" opacity="0.3" />
+              <IndustryCutout industry={industry} x={2} y={2} size={96} />
+            </svg>
             {def && def.beerToFlip > 0 && (
               <span className="steam-build-beer" title={t('board.beer', { n: def.beerToFlip })}>
                 {Array.from({ length: def.beerToFlip }, (_, i) => <Barrel key={i} size={13} />)}
@@ -198,27 +260,34 @@ function BuildCard({ build, industry, locale }: { build: BuildTarget; industry: 
   );
 }
 
-/** The city's industry cards, laid over the dimmed map. One press on a card's pill builds it. */
+/** Every industry of the city, laid over the dimmed map on either side of it. One press on a card's pill builds it. */
 export function BuildPicker() {
   const t = useT();
   const locale = useLocale();
   const { table } = useFlow();
   const picking = useBuildPicker();
   const build = useDraftStore((s) => s.build);
+  const cardId = useDraftStore((s) => s.cardId);
   const reset = useDraftStore((s) => s.reset);
-  if (!picking || !build || !table.canAct || table.state.pendingDecision || table.state.gameOver) return null;
+  const [pointed, setPointed] = useState<number | null>(null);
+  if (!picking || !build || !table.canAct || !table.currentId || table.state.pendingDecision || table.state.gameOver) return null;
   const place = BUILD_LOCATIONS.find((l) => l.id === build.locationId)!;
   const { slots } = place;
-  const industries = slots[build.slotIndex]!;
+  const offers = offersIn(table.state, table.currentId, table.hints.builds, build, cardId);
+  const columns = (['left', 'right'] as const).map((side) => offers.filter((o) => o.side === side));
+  const rows = Math.max(...columns.map((c) => c.length));
   return (
     <div className="steam-iron steam-picker" data-testid="action-wizard" data-kind="build" data-view="picker"
       onClick={(event) => { if (event.target === event.currentTarget) reset(); }}>
-      <ul className="steam-build-grid" data-count={industries.length} aria-label={t('wiz.industry')}>
-        {industries.map((industry) => <BuildCard key={industry} build={build} industry={industry} locale={locale} />)}
-        <li className="steam-picker-city">
-          <span className="flex gap-1" aria-hidden>
+      <ul className="steam-build-grid" data-count={offers.length} data-rows={rows} aria-label={t('wiz.industry')}>
+        {columns.flatMap((column) => column.map((offer, i) => (
+          // A card alone on its side stands level with the city.
+          <BuildCard key={offer.target.industry} offer={offer} row={i + 1} rows={column.length < rows ? rows : 0} locale={locale} onPoint={setPointed} />
+        )))}
+        <li className="steam-picker-city" style={{ gridRow: `1 / span ${rows}` }}>
+          <span className="steam-picker-sockets" data-slots={slots.length} aria-hidden>
             {slots.map((slot, i) => (
-              <span key={i} className="steam-picker-socket" data-current={i === build.slotIndex}>
+              <span key={i} className="steam-picker-socket" data-current={i === build.slotIndex} data-pointed={i === pointed}>
                 {slot.map((industry) => <IndustryThumb key={industry} industry={industry} className="min-w-0 flex-1" />)}
               </span>
             ))}

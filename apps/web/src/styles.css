@@ -395,28 +395,28 @@ dialog::backdrop {
 .tabletop-world {
   --edge: 0.75rem;
   --hud-top: max(var(--edge), env(safe-area-inset-top));
-  --safe-top: calc(var(--hud-top) + 5.5rem);
-  --safe-bottom: calc(var(--dock-h) + 3.75rem);
+  --safe-top: calc(var(--steam-top-h, 5rem) + 0.5rem);
+  --safe-bottom: calc(var(--peek, 5rem) + 1rem);
   --card-h: clamp(7.25rem, 16dvh, 9rem);
   --card-w: clamp(5.25rem, 11.6dvh, 6.55rem);
-  --dock-h: calc(var(--card-h) + 1.65rem);
+  --dock-h: calc(var(--card-h) + 1rem);
   --drawer-space: 0px;
-  --market-w: 5.5rem;
   --hud-ease: cubic-bezier(0.22, 1, 0.36, 1);
   isolation: isolate;
 }
 .tabletop-world[data-mode='spectator'] {
   --dock-h: 0rem;
+  --safe-bottom: 1rem;
 }
 .tabletop-world[data-mode='replay'] {
-  --safe-bottom: calc(var(--dock-h) + 6rem);
+  --safe-bottom: calc(var(--dock-h) + 4.5rem);
 }
 .tabletop-world:has(.reference-drawer[data-open='true']) {
   --drawer-space: 24.25rem;
 }
 .tabletop-world .board-safe {
-  inset: min(var(--safe-top), 30dvh) calc(var(--drawer-space) + var(--market-w) + 1.5rem)
-    min(var(--safe-bottom), 48dvh) calc(var(--market-w) + 1.5rem);
+  inset: min(var(--safe-top), 28dvh) calc(var(--drawer-space) + var(--steam-rail-w, 8rem) + 0.5rem)
+    min(var(--safe-bottom), 44dvh) calc(max(var(--steam-plaque-w, 13rem), var(--steam-tower-w, 9rem)) + 0.5rem);
 }
 .board-far .place-name {
   transform: translateY(var(--far-shift));
@@ -572,7 +572,7 @@ dialog::backdrop {
   z-index: 31;
 }
 .progress-panel, .table-notices {
-  top: calc(var(--safe-top) - var(--hud-top));
+  top: calc(var(--steam-top-h, 5rem) + 0.375rem);
 }
 .progress-panel {
   width: min(76rem, 100%);
@@ -582,7 +582,7 @@ dialog::backdrop {
   position: absolute;
   left: 50%;
   translate: -50% 0;
-  width: min(40rem, 100%);
+  width: min(36rem, calc(100% - 2rem));
 }
 .table-notices > * {
   pointer-events: auto;
@@ -598,9 +598,9 @@ dialog::backdrop {
   max-height: min(50dvh, 24rem);
 }
 .reference-drawer {
-  top: var(--safe-top);
+  top: calc(var(--steam-top-h, 5rem) + 0.25rem);
   right: var(--edge);
-  bottom: calc(var(--dock-h) + 3.5rem);
+  bottom: calc(var(--camera-bottom, 12rem) + 3rem);
   width: min(23.5rem, 100vw - 2 * var(--edge));
   overflow: hidden;
   border: 1px solid var(--brass);
@@ -620,7 +620,7 @@ dialog::backdrop {
   color: var(--accent-text);
 }
 .tabletop-world .board-zoom {
-  bottom: calc(var(--dock-h) + 0.5rem);
+  bottom: var(--camera-bottom, calc(var(--dock-h) + 0.5rem));
   right: var(--edge);
 }
 .camera-preset {
@@ -637,6 +637,9 @@ dialog::backdrop {
   bottom: calc(var(--dock-h) + 0.5rem);
   right: calc(var(--drawer-space) + 1rem);
   left: 1rem;
+}
+.table-commands:has(.steam-picker) {
+  z-index: 26;
 }
 .command-bar {
   pointer-events: auto;
@@ -1151,15 +1154,14 @@ button.brass-seal:active:not(:disabled) {
     --card-h: 6.125rem;
     --card-w: 4.875rem;
     --name-scale: 0.92;
-    --dock-h: calc(var(--card-h) + 8.75rem + env(safe-area-inset-bottom));
-    --safe-top: calc(var(--hud-top) + 9.75rem);
-    --market-w: 0px;
+    --safe-top: calc(var(--steam-top-h, 7.5rem) + 8.75rem);
   }
   .tabletop-world:has(.reference-drawer[data-open='true']) {
     --drawer-space: 0px;
   }
   .tabletop-world .board-safe {
-    inset-inline: 0.5rem;
+    inset: min(var(--safe-top), 40dvh) calc(var(--steam-rail-w, 3rem) + 0.5rem)
+      min(var(--safe-bottom), 44dvh) 0.5rem;
   }
   .table-head, .table-head:has(.turn-track[data-players='2']) {
     grid-template-columns: minmax(0, 1fr) 21.5rem;
@@ -1252,8 +1254,8 @@ button.brass-seal:active:not(:disabled) {
     transform: translateY(-0.5rem);
   }
   .reference-drawer {
-    top: calc(var(--safe-top) - 4.75rem);
-    bottom: calc(var(--dock-h) + 3.25rem);
+    top: calc(var(--steam-top-h, 7.5rem) + 6.25rem);
+    bottom: calc(var(--bar-h, 5.625rem) + var(--peek, 3.75rem) + 0.75rem + env(safe-area-inset-bottom));
   }
   .table-commands {
     inset-inline: var(--edge);
@@ -1309,36 +1311,10 @@ button.brass-seal:active:not(:disabled) {
 }
 @media (width < 46rem) {
   .tabletop-world {
-    --safe-top: calc(var(--hud-top) + 15.125rem);
-  }
-  .table-head, .table-head:has(.turn-track[data-players='2']) {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-  }
-  .turn-track {
-    justify-self: center;
-  }
-  .turn-track .turn-player {
-    width: clamp(9rem, 46vw, 11.5rem);
-  }
-  .table-progress {
-    width: min(100%, 26rem);
-  }
-  .table-tools {
-    grid-area: 3 / 1;
-    justify-self: center;
-  }
-  .table-tools .brass-tool {
-    width: min(calc((100vw - 2rem) / 10), 2.5rem);
-  }
-  .market-dock {
-    width: min(23rem, 100% - 1rem);
-    top: calc(var(--safe-top) - 2.875rem);
-    right: 50%;
-    translate: 50% 0;
+    --safe-top: calc(var(--steam-top-h, 7.5rem) + 8.75rem);
   }
   .reference-drawer {
-    top: calc(var(--safe-top) - 2.875rem);
+    top: calc(var(--steam-top-h, 7.5rem) + 6.25rem);
   }
 }
 @media (width < 34rem) {
@@ -1346,7 +1322,6 @@ button.brass-seal:active:not(:disabled) {
     --card-h: clamp(4.75rem, 10.75dvh, 6rem);
     --card-w: clamp(4rem, 18vw, 4.875rem);
     --name-scale: 0.8 0.88;
-    --dock-h: calc(var(--card-h) + 8.875rem + env(safe-area-inset-bottom));
   }
   .hand-dock {
     grid-template-columns: minmax(0, 1fr);

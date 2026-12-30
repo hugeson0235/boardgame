@@ -40,7 +40,7 @@ test('inspect the full physical mat, switch players and develop directly from th
       if (i === 0) continue;
       const before = positions[i - 1]!;
       const here = positions[i]!;
-      if (industry === 'manufacturer' || industry === 'coal' || (industry === 'pottery' && i === 4)) {
+      if ((industry === 'manufacturer' && i > 2) || industry === 'coal' || (industry === 'pottery' && i === 4)) {
         expect(here.y).toBeCloseTo(before.y);
         expect(here.x).toBeGreaterThan(before.x);
       } else {

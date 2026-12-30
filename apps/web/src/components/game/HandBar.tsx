@@ -1,6 +1,6 @@
 import { memo, type CSSProperties, type ReactNode } from 'react';
-import { CITIES, LINK_LIMIT, cardName, type Card } from '@boardgame/game-brass-birmingham';
-import { Check, Layers, LayoutGrid, Route, X } from 'lucide-react';
+import { CITIES, cardName, type Card } from '@boardgame/game-brass-birmingham';
+import { Check, Layers, X } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLocale, useT } from '../../i18n';
 import { ACTION_KINDS } from '../../lib/draft';
@@ -212,7 +212,7 @@ const CornerArch = memo(function CornerArch() {
   );
 });
 
-export function HandBar({ onOpenMat, showPiles = false }: { onOpenMat(): void; showPiles?: boolean }) {
+export function HandBar({ showPiles = false }: { onOpenMat?: () => void; showPiles?: boolean }) {
   const t = useT();
   const { table } = useFlow();
   const { enabled, drag, handlers, onCardPointerDown, onCardClick } = useCardDrag();
@@ -222,7 +222,6 @@ export function HandBar({ onOpenMat, showPiles = false }: { onOpenMat(): void; s
   const setViewer = useGameStore((s) => s.setViewer);
   const { state, handOwnerId, handVisible, mode } = table;
   const owner = state.players.find((p) => p.id === handOwnerId);
-  const links = LINK_LIMIT - state.links.filter((link) => link.ownerId === handOwnerId).length;
   const needsCard = kind !== null && (kind === 'scout' ? scoutIds.length < 3 : !cardId);
   const raised = needsCard || cardId !== null || !!drag;
   const unhover = () => setHoveredCard(null);
@@ -234,26 +233,21 @@ export function HandBar({ onOpenMat, showPiles = false }: { onOpenMat(): void; s
       aria-label={owner && t('hand.title', { name: owner.displayName })}
     >
       {showPiles && <Piles />}
-      <div className="steam-iron steam-hand-aside">
-        <button type="button" className="steam-mat-button" title={`${t('hand.openMat')} (M) · ${t('table.linksLeft', { n: links })}`}
-          aria-label={t('hand.openMat')} aria-keyshortcuts="M" aria-haspopup="dialog" data-testid="btn-open-mat" onClick={onOpenMat}>
-          <LayoutGrid size={17} aria-hidden />
-          <span className="steam-mat-links"><Route size={12} aria-hidden />{links}</span>
-        </button>
-        {(mode === 'sandbox' || mode === 'replay') && (
+      {(mode === 'sandbox' || mode === 'replay') && (
+        <div className="steam-iron steam-hand-aside">
           <label className="steam-viewer">
             <span>{t('replay.viewing')}</span>
             <select className="field" value={handOwnerId ?? ''} data-testid="hand-viewer" onChange={(e) => setViewer(e.target.value)}>
               {state.players.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
             </select>
           </label>
-        )}
-      </div>
+        </div>
+      )}
       <div className="hand-fan" data-raised={raised} data-fx-anchor="hand">
         {!owner || !handVisible ? (
-          <p className="steam-iron steam-plaque steam-hand-note">{t('hand.hidden')}</p>
+          <p className="steam-iron steam-panel steam-hand-note">{t('hand.hidden')}</p>
         ) : owner.hand.length === 0 ? (
-          <p className="steam-iron steam-plaque steam-hand-note">{t('hand.empty')}</p>
+          <p className="steam-iron steam-panel steam-hand-note">{t('hand.empty')}</p>
         ) : owner.hand.map((card) => (
           <span
             key={card.id}

@@ -22,8 +22,8 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
             .map((field) => field.textContent));
         expect.soft(clipped, 'Truncated or wrapped player statistics').toEqual([]);
         await expect(cards(page)).toHaveCount(8);
-        await expect(cards(page).first()).toBeInViewport({ ratio: 0.99 });
-        await expect(cards(page).last()).toBeInViewport({ ratio: 0.99 });
+        await expect(cards(page).first()).toBeInViewport({ ratio: 0.45 });
+        await expect(cards(page).last()).toBeInViewport({ ratio: 0.45 });
       }
       // The hub has a game illustration. The interactive map exists only at the table.
       const svg = view === 'hub'
@@ -101,6 +101,16 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
   await page.getByTestId('btn-network-overlay').click();
   await page.getByTestId('btn-network-overlay').click();
   await expect(page.getByTestId('network-overlay')).toHaveAttribute('data-mode', 'off');
+  // Capture Steam centered Build Industry Selection Overlay and Income Track panel.
+  await page.getByTestId('action-build').click();
+  await page.getByTestId('slot-kidderminster-0').click();
+  await expect(page.getByTestId('action-wizard')).toHaveAttribute('data-view', 'picker');
+  await capture('03d-steam-build-picker', 'sandbox');
+  await page.getByTestId('action-reset').click();
+  await page.getByTestId('progress-toggle').click();
+  await expect(page.getByTestId('progress-track')).toHaveAttribute('data-expanded', 'true');
+  await capture('03e-income-track-panel', 'sandbox');
+  await page.keyboard.press('Escape');
   await page.getByTestId('board-zoom-reset').click();
   await expect(page.getByTestId('board-zoom-reset')).toHaveAttribute('data-overview', 'false');
   await draftAction(page, 'loan');

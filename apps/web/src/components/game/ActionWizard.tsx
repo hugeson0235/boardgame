@@ -308,7 +308,7 @@ function TileCosts({ def }: { def: TileDefinition }) {
   const t = useT();
   return (
     <span className="steam-build-side">
-      <span className="steam-coin" title={t('wiz.cost')}>£{def.cost}</span>
+      <span className="steam-build-coin" title={t('wiz.cost')}>£{def.cost}</span>
       {Array.from({ length: def.coal }, (_, i) => <span key={`coal${i}`} title={t('res.coal')}><Cube kind="coal" size={26} /></span>)}
       {Array.from({ length: def.iron }, (_, i) => <span key={`iron${i}`} title={t('res.iron')}><Cube kind="iron" size={26} /></span>)}
     </span>
@@ -419,7 +419,7 @@ function BuildPicker({ build, chosen, error }: { build: BuildTarget; chosen: Rea
             <h2 className="steam-picker-name">{locationName(build.locationId, locale)}</h2>
           </li>
         </ul>
-        <div className="steam-plaque steam-picker-preview">
+        <div className="steam-panel steam-picker-preview">
           {chosen}
           <RulebookTooltip rule="rule.minerals" />
           {resolution.preview ? <Preview /> : <p className="text-danger-text">{t('wiz.illegal')}</p>}
@@ -451,11 +451,11 @@ export function ActionWizard() {
   const chosen = card && <span className="steam-card-chip" data-testid="wizard-card">{cardName(card)[locale]}</span>;
   if (!kind) {
     return (
-      <div className="steam-iron steam-plaque steam-command command-bar" data-testid="action-wizard">
-        <div className="steam-command-row">
+      <div className="steam-iron steam-panel steam-step-bar command-bar" data-testid="action-wizard">
+        <div className="steam-step-row">
           {chosen}
           <p>{locale === 'ko' ? '보드에서 건설할 칸을 고르거나 행동을 선택하세요.' : 'Choose a build slot on the board, or an action.'}</p>
-          <div className="steam-command-actions" role="group" aria-label={t('tab.action')}>
+          <div className="steam-step-actions" role="group" aria-label={t('tab.action')}>
             {ACTION_KINDS.map((option) => <ActionMedallion key={option} kind={option} />)}
           </div>
         </div>
@@ -466,13 +466,13 @@ export function ActionWizard() {
 
   const showPreview = preview && kind !== 'pass' && kind !== 'scout';
   return (
-    <div className="steam-iron steam-plaque steam-command command-bar" data-testid="action-wizard" data-kind={kind}>
-      <div className="steam-command-row">
-        <h2 className="steam-command-title">{t(`action.${kind}`)}</h2>
+    <div className="steam-iron steam-panel steam-step-bar command-bar" data-testid="action-wizard" data-kind={kind}>
+      <div className="steam-step-row">
+        <h2 className="steam-step-title">{t(`action.${kind}`)}</h2>
         {kind === 'scout'
           ? <span className="steam-card-chip">{t('wiz.scoutCount', { n: draft.scoutIds.length })}</span>
           : chosen ?? (kind !== 'build' && <span className="text-muted">{t('wiz.needCard')}</span>)}
-        <div className="steam-command-step">
+        <div className="steam-step-body">
           {kind === 'build' && <BuildStep />}
           {kind === 'network' && <NetworkStep />}
           {kind === 'develop' && <DevelopStep />}

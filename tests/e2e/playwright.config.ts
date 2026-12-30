@@ -10,7 +10,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
-  workers: Math.min(6, Math.ceil(availableParallelism() / 2)),
+  workers: Math.min(4, Math.ceil(availableParallelism() / 2)),
   retries: 0,
   // The audit is the longest test by far. Listed first, it does not hold up the end of the run.
   projects: [

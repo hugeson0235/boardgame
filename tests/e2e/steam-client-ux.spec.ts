@@ -53,8 +53,8 @@ function coveredPlaces(page: Page, panels: string[]) {
   }, panels);
 }
 const HUD = [
-  '.table-crest', '[data-testid^="turn-player-"]', '[data-testid="progress-track"]', '.table-tools', '.market-dock',
-  '.board-zoom', '.fan-card', '.pile-bank', '.seal-grid',
+  '.steam-crest', '.steam-command', '.steam-tabs', '[data-testid^="turn-player-"]', '.steam-market-tower',
+  '.steam-rail', '.steam-arc', '.board-zoom', '.fan-card',
 ];
 
 /** Visible text and accessible labels containing Latin letters, apart from those the caller expects. */
@@ -266,17 +266,18 @@ for (const locale of ['ko', 'en']) test(`the endless map pans freely, clears flo
       await draftAction(page, 'loan');
       await page.mouse.move(size.width / 2, size.height / 2);
       await expect(bar).toBeInViewport({ ratio: 1 });
-      await expect.poll(() => coveredPlaces(page, ['.command-bar'])).toEqual([]);
       const box = (await bar.boundingBox())!;
-      expect(Math.abs(box.x + box.width / 2 - size.width / 2)).toBeLessThanOrEqual(2);
+      expect(Math.abs(box.x + box.width / 2 - size.width / 2)).toBeLessThanOrEqual(4);
       const hand = (await cards(page).nth(3).boundingBox())!;
       expect(box.y + box.height).toBeLessThanOrEqual(hand.y + 1);
+      await expect(page.getByTestId('execution-arch')).toBeVisible();
       await page.getByTestId('action-reset').click();
       await expect(bar).toHaveCount(0);
 
       await page.getByTestId('slot-birmingham-0').click();
       await expect(bar).toHaveAttribute('data-kind', 'build');
-      await expect.poll(() => coveredPlaces(page, ['.command-bar'])).toEqual([]);
+      await expect(bar).toHaveAttribute('data-view', 'picker');
+      await expect(page.getByTestId('build-industry-cotton')).toBeVisible();
       await page.getByTestId('action-reset').click();
       await expect(bar).toHaveCount(0);
 

@@ -1,95 +1,93 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronLeft } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { COAL_MARKET, IRON_MARKET, buyPrice, sellPrice } from '@boardgame/game-brass-birmingham';
 import { useLocale, useT } from '../../i18n';
 import { Cube } from './icons';
+import '../../styles/steam-hud.css';
 
 const MARKETS = { coal: COAL_MARKET, iron: IRON_MARKET };
 type Mineral = keyof typeof MARKETS;
 interface Stock { kind: Mineral; count: number }
 
-function Quote({ kind, count }: Stock) {
-  const t = useT();
-  const market = MARKETS[kind];
-  const buy = t('board.buy', { n: buyPrice(market, count) });
-  const sell = sellPrice(market, count);
-  const name = t(kind === 'coal' ? 'board.coalMarket' : 'board.ironMarket');
-  return (
-    <span className="market-quote" role="group" aria-label={name} data-testid={`${kind}-market`}
-      data-count={count} data-resource={kind} data-fx-anchor={`market-${kind}`}>
-      <span className="market-name"><Cube kind={kind} size={19} />{t(`res.${kind}`)}</span>
-      <strong className="text-accent-text">{buy}</strong>
-      <span className="market-sell">{sell ? t('board.sell', { n: sell }) : t('board.full')}</span>
-      <span className="market-stock" title={t('res.left', { n: count })}>
-        <span className="market-rack" aria-hidden>
-          {market.prices.map((_, i) => <i key={i} data-filled={i < count} />)}
-        </span>
-        <span>{count}</span>
-      </span>
-    </span>
-  );
-}
-
-/** Each tier has two slots, filled from the expensive end. The final price is unlimited. */
-function PriceLadder({ kind, count }: Stock) {
+/** Two sockets per price, filled from the dearest down. The capital is the price once it is empty. */
+function Column({ kind, count }: Stock) {
   const t = useT();
   const market = MARKETS[kind];
   const buy = buyPrice(market, count);
+  const name = t(kind === 'coal' ? 'board.coalMarket' : 'board.ironMarket');
   const first = market.prices.length - count;
+  const rows = [...new Set(market.prices)].map((price, row) => ({ price, slots: [row * 2 + 1, row * 2] })).reverse();
+  return (
+    <div className="steam-column" role="group" aria-label={`${name}: ${t('res.left', { n: count })}, ${t('board.buy', { n: buy })}`}
+      title={name} data-testid={`${kind}-market`} data-count={count} data-resource={kind} data-fx-anchor={`market-${kind}`}>
+      <span className="steam-quote" aria-hidden><Cube kind={kind} size={18} />{count}<strong>{t('board.buy', { n: buy })}</strong></span>
+      <div className="steam-ladder" aria-hidden>
+        <span className="cap" aria-current={buy === market.fallback ? 'true' : undefined}><span className="steam-coin">{market.fallback}</span></span>
+        <ol className="steam-frame">
+          {rows.map(({ price, slots }) => (
+            <li key={price} aria-current={price === buy ? 'true' : undefined}>
+              {/* Both columns stand on the same floor, so one scale serves them. */}
+              {kind === 'coal' && <span className="steam-coin">{price}</span>}
+              {slots.map((slot) => (
+                <span key={slot} className="steam-socket" data-filled={slot >= first}>{slot >= first && <Cube kind={kind} />}</span>
+              ))}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+function Prices({ kind, count }: Stock) {
+  const t = useT();
+  const locale = useLocale();
+  const market = MARKETS[kind];
+  const sell = sellPrice(market, count);
+  const next = [2, 3].map((n) => ({
+    n, total: Array.from({ length: n }, (_, i) => buyPrice(market, Math.max(0, count - i))).reduce((a, b) => a + b, 0),
+  }));
   return (
     <section>
-      <h3 className="display text-center text-xs text-accent-text">{t(kind === 'coal' ? 'board.coalMarket' : 'board.ironMarket')}</h3>
-      <ol>
-        {[...new Set(market.prices), market.fallback].map((price, row) => (
-          <li key={price} aria-current={price === buy ? 'true' : undefined}>
-            <span>£{price}</span>
-            {price === market.fallback ? <span className="col-span-2 text-center text-lg">∞</span>
-              : [0, 1].map((col) => (
-                <span key={col} className="market-socket">
-                  {row * 2 + col >= first && <Cube kind={kind} size={16} />}
-                </span>
-              ))}
-          </li>
+      <h3><Cube kind={kind} size={17} />{t(kind === 'coal' ? 'board.coalMarket' : 'board.ironMarket')}</h3>
+      <dl>
+        <dt className="text-accent-text">{t('board.buy', { n: buyPrice(market, count) })}</dt>
+        <dd>{sell ? t('board.sell', { n: sell }) : t('board.full')}</dd>
+        {next.map(({ n, total }) => (
+          <div key={n} className="contents">
+            <dt className="text-muted">{locale === 'ko' ? `${n}개 구매` : `Buy ${n} units`}</dt><dd>£{total}</dd>
+          </div>
         ))}
-      </ol>
+        <dt className="text-muted">{locale === 'ko' ? '재고' : 'In stock'}</dt><dd>{count}/{market.prices.length}</dd>
+      </dl>
     </section>
   );
 }
 
 export function MarketDock({ coal, iron, drawerOpen }: { coal: number; iron: number; drawerOpen: boolean }) {
   const locale = useLocale();
-  const [pinned, setPinned] = useState(false);
-  const [hover, setHover] = useState(false);
-  const expanded = pinned || hover;
+  const [expanded, setExpanded] = useState(false);
   const label = locale === 'ko' ? '시장 가격표' : 'Market prices';
   return (
-    <aside className="market-dock pointer-events-auto absolute z-20" data-drawer={drawerOpen} aria-label={label}
-      onPointerEnter={(e) => { if (e.pointerType === 'mouse' && window.matchMedia('(hover: hover) and (min-width: 64rem)').matches) setHover(true); }}
-      onPointerLeave={() => setHover(false)}>
+    <aside className="steam-iron steam-market-tower" data-drawer={drawerOpen} data-expanded={expanded} aria-label={label}>
+      <div className="steam-columns">
+        <Column kind="coal" count={coal} />
+        <Column kind="iron" count={iron} />
+      </div>
       <button type="button" data-testid="btn-market-expand" aria-expanded={expanded} aria-controls="market-prices"
-        className="hud-glass market-toggle" title={label}
-        onBlur={() => setPinned(false)}
+        className="steam-frame steam-market-button" title={label}
+        onBlur={() => setExpanded(false)}
         onKeyDown={(e) => {
-          if (e.key === 'Escape' && expanded) {
-            e.preventDefault();
-            setHover(false);
-            setPinned(false);
-          }
+          if (e.key !== 'Escape' || !expanded) return;
+          e.preventDefault();
+          setExpanded(false);
         }}
-        onClick={() => { setHover(false); setPinned(!pinned); }}>
-        <Quote kind="coal" count={coal} />
-        <Quote kind="iron" count={iron} />
-        <span className="market-handle">
-          <ChevronLeft size={15} className="hidden lg:block" aria-hidden />
-          <ChevronDown size={15} className="lg:hidden" aria-hidden />
-          <span className="hidden lg:inline">{locale === 'ko' ? '가격표' : 'Prices'}</span>
-        </span>
+        onClick={() => setExpanded(!expanded)}>
+        <span>{label}</span>{expanded ? <ChevronDown size={13} aria-hidden /> : <ChevronUp size={13} aria-hidden />}
       </button>
-      <div id="market-prices" className="market-ladders" data-testid="market-prices" aria-hidden={!expanded}>
-        <div className="hud-glass grid grid-cols-2 gap-2 rounded-xl p-2.5">
-          <PriceLadder kind="coal" count={coal} />
-          <PriceLadder kind="iron" count={iron} />
-        </div>
+      <div id="market-prices" className="steam-frame steam-prices" data-testid="market-prices" aria-hidden={!expanded}>
+        <Prices kind="coal" count={coal} />
+        <Prices kind="iron" count={iron} />
       </div>
     </aside>
   );

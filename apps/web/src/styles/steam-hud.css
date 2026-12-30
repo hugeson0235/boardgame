@@ -1,0 +1,1662 @@
+/*
+ * The wrought-iron frame of the table: top bar, player plaques, market tower, industry rail and the
+ * full mat. Nothing here blurs the map behind it, and nothing moves while nobody plays.
+ *
+ * The ornaments are drawn once as images, so the browser never lays them out again.
+ */
+:root {
+  --steam-scroll: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 42'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cg stroke='%23120c06' stroke-width='6'%3E%3Cg%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3Cg transform='matrix(-1 0 0 1 260 0)'%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%238a6430' stroke-width='3.4'%3E%3Cg%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3Cg transform='matrix(-1 0 0 1 260 0)'%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23e0bd78' stroke-width='1.2'%3E%3Cg%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3Cg transform='matrix(-1 0 0 1 260 0)'%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --steam-tracery: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='%238d6f43' stroke-opacity='.3' stroke-width='1.3'%3E%3Ccircle cx='16' cy='16' r='15'/%3E%3Ccircle r='15'/%3E%3Ccircle cx='32' r='15'/%3E%3Ccircle cy='32' r='15'/%3E%3Ccircle cx='32' cy='32' r='15'/%3E%3C/g%3E%3C/svg%3E");
+  --steam-corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 70'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cg stroke='%230c1a18' stroke-width='6.5'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3Cg transform='matrix(0 1 1 0 0 0)'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%234f8d80' stroke-width='3.6'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3Cg transform='matrix(0 1 1 0 0 0)'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23a5d2c2' stroke-opacity='.7' stroke-width='1'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3Cg transform='matrix(0 1 1 0 0 0)'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --steam-tab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d9c49b'/%3E%3Cstop offset='.35' stop-color='%23f4e8cd'/%3E%3Cstop offset='.8' stop-color='%23fdf6e4'/%3E%3Cstop offset='1' stop-color='%23d8c194'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C7 6 9 14 10 24 12 45 26 60 48 60H112C134 60 148 45 150 24 151 14 153 6 160 0Z' fill='%232a1a0e'/%3E%3Cpath d='M7 -4C13 6 14 14 15 23 17 42 29 54 49 54H111C131 54 143 42 145 23 146 14 147 6 153 -4Z' fill='url(%23f)' stroke='%23a57c3f' stroke-width='1.6'/%3E%3C/svg%3E");
+  --steam-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231b1714'/%3E%3Cstop offset='.6' stop-color='%230f0d0c'/%3E%3Cstop offset='1' stop-color='%231d1813'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C10 4 14 12 20 24L34 48C39 56 44 60 54 60H106C116 60 121 56 126 48L140 24C146 12 150 4 160 0Z' fill='%230a0806'/%3E%3Cpath d='M8 -4C17 6 20 12 26 24L39 45C43 52 47 55 55 55H105C113 55 117 52 121 45L134 24C140 12 143 6 152 -4Z' fill='url(%23f)' stroke='%23a57c3f' stroke-width='1.6'/%3E%3C/svg%3E");
+  --steam-cobble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='48'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.34' stroke-width='1.6'%3E%3Cpath d='M0 12H72M0 24H72M0 36H72M0 .5H72'/%3E%3Cpath d='M12 0V12M30 0V12M51 0V12M3 12V24M22 12V24M42 12V24M62 12V24M14 24V36M34 24V36M52 24V36M5 36V48M25 36V48M44 36V48M64 36V48'/%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='.035'%3E%3Cpath d='M13 1h16v10H13zM43 13h18v10H43zM15 25h18v10H15zM45 37h18v10H45z'/%3E%3C/g%3E%3C/svg%3E");
+}
+:root[data-theme='day'] {
+  --steam-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233a2c1f'/%3E%3Cstop offset='.6' stop-color='%23231a13'/%3E%3Cstop offset='1' stop-color='%2335281b'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C10 4 14 12 20 24L34 48C39 56 44 60 54 60H106C116 60 121 56 126 48L140 24C146 12 150 4 160 0Z' fill='%23130d08'/%3E%3Cpath d='M8 -4C17 6 20 12 26 24L39 45C43 52 47 55 55 55H105C113 55 117 52 121 45L134 24C140 12 143 6 152 -4Z' fill='url(%23f)' stroke='%23c79a52' stroke-width='1.6'/%3E%3C/svg%3E");
+}
+
+/*
+ * One design pixel of the 1920×1080 table. Every piece of chrome is a multiple of it, so the whole
+ * frame shrinks together on a laptop. The sizes below tell the rest of the table what the frame covers.
+ */
+:root {
+  --u: clamp(0.64px, min(100dvh / 1080, 100vw / 1700), 1.1px);
+  --steam-top-h: calc(84 * var(--u));
+  --steam-plaque-w: calc(282 * var(--u));
+  --steam-tower-w: calc(190 * var(--u));
+  --steam-rail-w: calc(170 * var(--u));
+  --steam-serif: 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif KR', Georgia, serif;
+  --steam-gold: #c69a54;
+  --steam-gold-hi: #f0d595;
+  --steam-iron: linear-gradient(165deg, #25201b, #100e0d 55%, #1a1613);
+}
+:root[data-theme='day'] {
+  --steam-gold: #d3a65c;
+  --steam-gold-hi: #ffe3a3;
+  --steam-iron: linear-gradient(165deg, #44352a, #251c15 55%, #33271d);
+}
+
+/* Cast iron stays dark by day as well: the light tokens of the page would vanish on it. */
+.steam-iron {
+  --ink: #fff3d7;
+  --muted: #cdbfa3;
+  --accent-text: #f4ca7c;
+  --danger-text: #ffb99c;
+  --line: #685337;
+  --raised: #393029;
+  --surface: #211b16;
+  --brass: #c69a54;
+  --accent: #edbb63;
+  --cube-coal: #475261;
+  --cube-coal-edge: #bcc7d6;
+  --cube-iron: #e2702c;
+  --glow: #ffc35c;
+  color: var(--ink);
+  color-scheme: dark;
+}
+.steam-frame {
+  background: var(--steam-tracery), var(--steam-iron);
+  border: 2px solid var(--steam-gold);
+  box-shadow: 0 0 0 2px #0d0906, inset 0 0 0 1px #0d0906, inset 0 0 0 2px #f0d59533, 0 5px 14px #0009;
+}
+
+/* Marks shared by the rail and the mat. */
+.steam-coin {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--mark, calc(30 * var(--u)));
+  height: var(--mark, calc(30 * var(--u)));
+  border-radius: 50%;
+  border: 1px solid #3a230c;
+  background: radial-gradient(circle at 36% 28%, #fbe9ad, #d5a546 58%, #8f6420);
+  box-shadow: inset 0 0 0 1.5px #7c551b99, 0 1px 2px #000a;
+  color: #2a1706;
+  font: 700 max(10.5px, calc(16 * var(--u))) / 1 var(--steam-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.04em;
+}
+.steam-hex, .steam-arrow {
+  display: block;
+  flex: none;
+  width: var(--mark, calc(28 * var(--u)));
+  height: auto;
+}
+.steam-hex text, .steam-arrow text {
+  font-family: var(--steam-serif);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-anchor: middle;
+}
+.steam-links {
+  display: flex;
+  justify-content: center;
+}
+.steam-links svg {
+  width: calc(var(--mark, calc(28 * var(--u))) * 0.68);
+  height: auto;
+}
+.steam-links svg + svg {
+  margin-left: calc(var(--mark, calc(28 * var(--u))) * -0.28);
+}
+.steam-era {
+  display: inline-block;
+  flex: none;
+  width: calc(var(--mark, calc(30 * var(--u))) * 0.6);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #0d0906;
+  box-shadow: 0 0 0 1px #b7b0a0, 0 1px 2px #000a;
+}
+.steam-era[data-era='canal'] {
+  background: linear-gradient(90deg, #2f6f86 50%, #f3e8cf 50%);
+}
+.steam-era[data-era='rail'] {
+  background: linear-gradient(90deg, #6d7884 50%, #e0b052 50%);
+}
+
+/* Top edge ------------------------------------------------------------------------------------ */
+.steam-topbar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 25;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  padding-left: calc(12 * var(--u));
+  padding-right: calc(30 * var(--u));
+  padding-top: env(safe-area-inset-top);
+}
+.steam-topbar:has([aria-expanded='true']) {
+  z-index: 32;
+}
+.steam-topbar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: calc(10 * var(--u) + env(safe-area-inset-top));
+  background: var(--steam-iron);
+  border-bottom: 1px solid var(--steam-gold);
+  box-shadow: 0 2px 5px #0009;
+}
+.steam-crest {
+  display: flex;
+  align-items: flex-start;
+}
+.steam-cog {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: calc(96 * var(--u));
+  height: calc(96 * var(--u));
+  margin-top: calc(10 * var(--u));
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.steam-cog svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.steam-cog .cog-wheel {
+  transform-origin: 50px 50px;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.steam-cog:hover .cog-wheel {
+  transform: rotate(45deg);
+}
+.steam-ribbon, .steam-counters {
+  border: 0 solid transparent;
+  border-width: 0 calc(46 * var(--u));
+  border-image: var(--steam-ribbon) 0 60 fill;
+  height: calc(56 * var(--u));
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font-family: var(--steam-serif);
+}
+.steam-ribbon {
+  position: relative;
+  z-index: 1;
+  margin-left: calc(-34 * var(--u));
+  font-style: italic;
+  font-size: max(13px, calc(23 * var(--u)));
+}
+.steam-ribbon > span:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+}
+.steam-ribbon .era-name {
+  color: #c4b491;
+}
+.steam-ribbon .round {
+  color: #ecd9ad;
+  font-weight: 700;
+}
+.steam-ribbon .dot {
+  color: var(--steam-gold);
+}
+.steam-swag {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 9 * var(--u));
+  width: calc(230 * var(--u));
+  height: calc(37 * var(--u));
+  transform: translateX(-50%);
+  background: var(--steam-scroll) center / contain no-repeat;
+  pointer-events: none;
+}
+.steam-swag .steam-era {
+  position: absolute;
+  left: 50%;
+  top: calc(-1 * var(--u));
+  width: calc(32 * var(--u));
+  transform: translateX(-50%);
+  border: 2px solid #0d0906;
+  box-shadow: 0 0 0 1.5px var(--steam-gold-hi), inset 0 1px 3px #0008;
+}
+.steam-counters {
+  margin: 0 0 0 calc(-34 * var(--u));
+  height: calc(44 * var(--u));
+  gap: calc(15 * var(--u));
+  font-size: max(12px, calc(20 * var(--u)));
+  font-style: italic;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #efe2c4;
+}
+.steam-counters div {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.steam-counters svg {
+  width: calc(27 * var(--u));
+  height: calc(27 * var(--u));
+  min-width: 16px;
+  min-height: 16px;
+}
+
+.steam-command {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: calc(7 * var(--u));
+  height: calc(52 * var(--u));
+  min-height: 38px;
+  border-radius: 0 0 999px 999px;
+  padding: 0 calc(10 * var(--u)) 0 calc(20 * var(--u));
+}
+.steam-command.steam-frame {
+  background: var(--steam-iron);
+  border-top: 0;
+}
+.steam-status {
+  min-width: 0;
+  padding-right: calc(10 * var(--u));
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.steam-status > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A long name gives way before the number of actions does. */
+.steam-status .turn {
+  display: flex;
+  white-space: pre;
+  font-weight: 600;
+  font-size: max(12px, calc(16 * var(--u)));
+  color: var(--accent-text);
+}
+.steam-status .mode {
+  font-size: 11px;
+  line-height: 1.15;
+  color: var(--muted);
+}
+.steam-tools {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.steam-tools .brass-tool {
+  width: clamp(1.75rem, calc(40 * var(--u)), 2.375rem);
+  min-height: clamp(1.75rem, calc(40 * var(--u)), 2.375rem);
+}
+
+.steam-tabs {
+  display: flex;
+}
+.steam-tab {
+  position: relative;
+  box-sizing: border-box;
+  border: 0 solid transparent;
+  border-width: 0 calc(34 * var(--u));
+  border-image: var(--steam-tab) 0 50 fill;
+  height: calc(47 * var(--u));
+  min-width: calc(200 * var(--u));
+  padding: 0 0 calc(7 * var(--u));
+  background: none;
+  color: #7c2015;
+  font: italic 700 max(12.5px, calc(20 * var(--u))) / 1 var(--steam-serif);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform-origin: 50% 0;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.steam-tab + .steam-tab {
+  margin-left: calc(-1 * var(--u));
+}
+.steam-tab:hover, .steam-tab[aria-expanded='true'] {
+  transform: scaleY(1.14);
+  color: #a32615;
+}
+.steam-tab[aria-expanded='true'] {
+  text-decoration: underline;
+  text-decoration-color: #b98a3f;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.steam-tab .unread {
+  position: absolute;
+  top: calc(8 * var(--u));
+  right: calc(-20 * var(--u));
+  min-width: 1.25rem;
+  padding: 0.2rem 0.25rem;
+  border-radius: 1rem;
+  background: #a32615;
+  color: #fff6e0;
+  font: 700 11px / 1 var(--font-sans);
+}
+
+/* Progress track ------------------------------------------------------------------------------ */
+.steam-progress {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 0.375rem);
+  right: calc(30 * var(--u));
+  width: min(78rem, 100vw - 60 * var(--u));
+  max-height: calc(100dvh - var(--steam-top-h) - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 0.625rem;
+  padding: 0.5rem 0.875rem 0.875rem;
+  animation: steamDrop 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes steamDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+}
+.steam-progress header {
+  position: sticky;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 0.375rem;
+}
+.steam-progress h2 {
+  font: italic 700 1.125rem / 1.4 var(--steam-serif);
+  color: var(--steam-gold-hi);
+  text-transform: uppercase;
+}
+.steam-progress .key {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.steam-progress .track {
+  min-width: 56rem;
+  border: 1px solid var(--steam-gold);
+  box-shadow: 0 0 0 2px #0d0906, 0 0 0 3px #8a6430;
+}
+.steam-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 2px solid #43110b;
+  background: radial-gradient(circle at 36% 28%, #fffaf0, #ecdcba 70%, #c9b083);
+  box-shadow: inset 0 0 0 2px #b3281b, 0 0 0 1.5px var(--steam-gold), 0 2px 5px #000a;
+  color: #b3281b;
+  transition: transform 160ms ease-out;
+}
+.steam-close:hover {
+  transform: scale(1.08);
+}
+
+/* Player plaques ------------------------------------------------------------------------------ */
+.steam-plaques {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  top: calc(118 * var(--u));
+  width: var(--steam-plaque-w);
+  display: flex;
+  flex-direction: column;
+  gap: calc(9 * var(--u));
+  pointer-events: none;
+}
+.steam-plaque {
+  position: relative;
+  pointer-events: auto;
+  width: calc(212 * var(--u));
+  min-width: 9.125rem;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.steam-plaque[aria-current='true'] {
+  transform: translateX(calc(24 * var(--u)));
+}
+.steam-plaque-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0 0.5rem 0 0.75rem;
+  height: calc(26 * var(--u));
+  min-height: 1.125rem;
+  font: italic 600 max(13px, calc(18 * var(--u))) / 1.25 var(--steam-serif);
+  color: #f6ebd0;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+  background: linear-gradient(90deg, #0b0a0999 50%, transparent);
+}
+.steam-plaque[aria-current='true'] .steam-plaque-name {
+  color: #ffdf94;
+}
+.steam-plaque-body {
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--u));
+  min-height: calc(108 * var(--u));
+  padding: calc(5 * var(--u)) calc(20 * var(--u)) calc(5 * var(--u)) calc(9 * var(--u));
+  border-left: 0;
+  border-radius: 0 calc(10 * var(--u)) calc(26 * var(--u)) 0 / 0 calc(26 * var(--u)) calc(26 * var(--u)) 0;
+}
+.steam-plaque[aria-current='true'] .steam-plaque-body {
+  border-left: 2px solid #ffdf94;
+  border-color: #ffdf94;
+  border-radius: calc(10 * var(--u)) calc(10 * var(--u)) calc(26 * var(--u)) calc(10 * var(--u)) / calc(10 * var(--u)) calc(26 * var(--u)) calc(26 * var(--u)) calc(10 * var(--u));
+  box-shadow: 0 0 0 2px #0d0906, inset 0 0 0 1px #50340b, inset 0 0 0 2px #e4b052, 0 0 14px #efaa4d80, 0 6px 14px #000a;
+}
+.steam-plaque:is(:hover, :focus-within) .steam-plaque-body {
+  border-color: #ffe9bb;
+}
+.steam-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #0d0906, 0 0 0 4px #8a643088;
+}
+.steam-pip {
+  position: absolute;
+  right: -3px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1px solid var(--steam-gold);
+  background: #14100d;
+  color: #ffe1a1;
+  font: 700 10.5px / 1 var(--steam-serif);
+  font-variant-numeric: lining-nums;
+}
+.steam-stats {
+  --line: max(15px, calc(23 * var(--u)));
+  flex: 1;
+  display: grid;
+  gap: 1px;
+  font-family: var(--steam-serif);
+  font-size: max(12.5px, calc(18.5 * var(--u)));
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #f7eedb;
+}
+.steam-stats > div {
+  display: grid;
+  grid-template-columns: var(--line) 1fr;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+.steam-stats :is(dt, dd) {
+  height: var(--line);
+  line-height: var(--line);
+}
+.steam-stats dt {
+  display: grid;
+  place-items: center;
+}
+.steam-stats dt svg {
+  display: block;
+  width: calc(var(--line) - 1px);
+  height: calc(var(--line) - 1px);
+}
+.steam-stats .income {
+  color: var(--steam-gold-hi);
+  font-style: italic;
+}
+/* The engine's value is the bare number, so the sign is only drawn. */
+.steam-stats .income[data-gain='true']::before {
+  content: '+';
+  content: '+' / '';
+}
+.steam-spent {
+  position: absolute;
+  top: calc(18 * var(--u));
+  right: calc(-46 * var(--u));
+  display: grid;
+  place-items: center;
+  width: calc(56 * var(--u));
+  height: calc(56 * var(--u));
+  border-radius: 50%;
+  border: 1.5px solid var(--steam-gold);
+  background: var(--steam-iron);
+  box-shadow: 0 0 0 2px #0d0906, inset 0 0 0 2px #0d0906, 0 3px 7px #0009;
+}
+.steam-spent .steam-coin {
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
+}
+.steam-plaque > button {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 0.75rem 0.75rem 0;
+}
+
+/* Market tower -------------------------------------------------------------------------------- */
+.steam-market-tower {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  bottom: 0;
+  width: var(--steam-tower-w);
+  padding: 0 0 calc(8 * var(--u)) calc(6 * var(--u));
+  pointer-events: none;
+}
+.steam-market-tower > * {
+  pointer-events: auto;
+}
+.steam-market-tower[data-expanded='true'] {
+  z-index: 31;
+}
+.steam-columns {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(6 * var(--u));
+  padding-left: calc(38 * var(--u));
+}
+.steam-column {
+  --pitch: calc(39 * var(--u));
+  position: relative;
+  width: calc(66 * var(--u));
+}
+.steam-column .cap {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: calc(42 * var(--u));
+  height: calc(42 * var(--u));
+  margin: 0 auto calc(-8 * var(--u));
+  border-radius: 50%;
+  border: 1.5px solid var(--steam-gold);
+  background: #14100d;
+  box-shadow: 0 0 0 2px #0d0906;
+}
+.steam-column ol {
+  padding: calc(9 * var(--u)) calc(5 * var(--u)) calc(4 * var(--u));
+  border-radius: calc(22 * var(--u)) calc(22 * var(--u)) 0 0;
+}
+.steam-column li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  height: var(--pitch);
+}
+.steam-column li > .steam-coin {
+  position: absolute;
+  right: calc(100% + 11 * var(--u));
+}
+.steam-column li[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  inset: 1px -1px;
+  border-radius: 999px;
+  border: 1.5px solid #ffd47c;
+  background: #f2ae4133;
+}
+.steam-column [aria-current='true'] > .steam-coin, .steam-column .cap[aria-current='true'] {
+  outline: 2px solid #ffd47c;
+  outline-offset: 1px;
+}
+.steam-socket {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(27 * var(--u));
+  height: calc(27 * var(--u));
+  border-radius: 50%;
+  border: 1px solid #5d5040;
+  background: radial-gradient(circle at 50% 30%, #020202, #17130f 85%);
+  box-shadow: inset 0 2px 3px #000;
+}
+.steam-socket svg {
+  width: 82%;
+  height: 82%;
+}
+.steam-column[data-resource='iron'] .steam-socket[data-filled='true'] {
+  background: radial-gradient(circle, #ff8a2b88, #2a1408 78%);
+}
+.steam-market-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  width: calc(178 * var(--u));
+  height: calc(32 * var(--u));
+  min-height: 1.5rem;
+  padding: 0;
+  border-radius: 3px;
+  color: #ecd9ad;
+  font: italic 600 max(11.5px, calc(15 * var(--u))) / 1 var(--steam-serif);
+  white-space: nowrap;
+}
+.steam-market-button:hover, .steam-market-button[aria-expanded='true'] {
+  color: #fff4d4;
+  border-color: #ffdf94;
+}
+.steam-quote {
+  display: none;
+}
+.steam-prices {
+  position: absolute;
+  left: calc(100% + 0.25rem);
+  bottom: calc(8 * var(--u));
+  width: max-content;
+  border-radius: 0.5rem;
+  padding: 0.625rem 0.875rem 0.75rem;
+  font-size: 0.8125rem;
+  transition: opacity 150ms ease-out, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 180ms;
+}
+.steam-prices[aria-hidden='true'] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(-0.5rem);
+}
+.steam-prices h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font: italic 700 0.9375rem / 1.6 var(--steam-serif);
+  color: var(--steam-gold-hi);
+}
+.steam-prices section + section {
+  margin-top: 0.5rem;
+  padding-top: 0.375rem;
+  border-top: 1px solid #8a643088;
+}
+.steam-prices dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.125rem 1rem;
+}
+.steam-prices dd {
+  text-align: right;
+  font-weight: 600;
+}
+
+/* My industries ------------------------------------------------------------------------------- */
+.steam-rail {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  top: calc(96 * var(--u));
+  width: var(--steam-rail-w);
+  border-right: 0;
+  border-radius: calc(26 * var(--u)) 0 0 calc(26 * var(--u));
+  padding: calc(6 * var(--u)) calc(5 * var(--u)) calc(8 * var(--u)) calc(8 * var(--u));
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 240ms;
+}
+.steam-rail[data-drawer='true'] {
+  transform: translateX(calc(-1 * var(--drawer-space, 24.25rem)));
+}
+.steam-rail-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  width: 100%;
+  height: calc(36 * var(--u));
+  min-height: 1.625rem;
+  padding: 0 calc(8 * var(--u)) 0 calc(12 * var(--u));
+  border: 0;
+  border-bottom: 1px solid var(--steam-gold);
+  border-radius: calc(18 * var(--u)) 0 0 0;
+  background: linear-gradient(#5a432599, #2a1f1499);
+  color: #f6e3b6;
+  font: italic 700 max(11.5px, calc(16 * var(--u))) / 1 var(--steam-serif);
+  white-space: nowrap;
+}
+.steam-rail-cap:hover {
+  background: linear-gradient(#80602f, #3d2c19);
+}
+.steam-rail-cap .links {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-style: normal;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.steam-rail-cap .links svg {
+  width: calc(21 * var(--u));
+  height: auto;
+}
+.steam-rail ol {
+  cursor: pointer;
+}
+.steam-rail li {
+  --mark: calc(29 * var(--u));
+  --face: calc(72 * var(--u));
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(34 * var(--u)) 1fr calc(34 * var(--u));
+  justify-items: center;
+  align-items: start;
+  padding-top: calc(6 * var(--u));
+  height: calc(99 * var(--u));
+}
+.steam-rail li:hover .steam-tile {
+  border-color: #ffe9bb;
+}
+.steam-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(3 * var(--u));
+}
+.steam-side .cubes {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.steam-side .cubes svg {
+  width: calc(var(--mark) * 0.72);
+  height: calc(var(--mark) * 0.72);
+}
+.steam-face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.steam-tile {
+  position: relative;
+  display: block;
+  width: var(--face);
+  height: var(--face);
+  padding: calc(var(--face) * 0.08);
+  border: 1.5px solid #0d0906;
+  border-radius: 4px;
+  background: linear-gradient(145deg, #ffffff59, transparent 32%, transparent 68%, #0005), var(--seat, #555);
+  box-shadow: 0 0 0 1.5px #b9b1a0, 0 3px 6px #000a;
+}
+.steam-tile > .art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #2c3339;
+}
+.steam-tile[data-empty='true'] {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #0a0908, #1c1814);
+  box-shadow: 0 0 0 1.5px #5d5548, inset 0 3px 8px #000;
+  color: #8e8371;
+}
+.steam-tile[data-empty='true'] svg {
+  width: 56%;
+  height: 56%;
+  opacity: 0.45;
+}
+.steam-rail li[data-blocked='true'] .art {
+  opacity: 0.5;
+}
+/* A Roman numeral on a small bracket under its tile. */
+.steam-level {
+  min-width: calc(var(--face) * 0.58);
+  margin-top: calc(3 * var(--u));
+  padding: 0 3px;
+  border: 1px solid #a99c83;
+  border-top: 0;
+  background: #0d0b09;
+  color: #f8efdc;
+  text-align: center;
+  font: 700 max(10.5px, calc(14 * var(--u))) / 1.05 var(--steam-serif);
+}
+.steam-badge {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 2px;
+  border-radius: 3px;
+  background: #0d0b09d9;
+  color: #fff1d3;
+  font: 700 max(10px, calc(13 * var(--u))) / 1.25 var(--steam-serif);
+  font-variant-numeric: lining-nums;
+}
+.steam-badge svg {
+  height: max(10px, calc(15 * var(--u)));
+  width: auto;
+}
+.steam-badge[data-at='beer'] {
+  top: 2px;
+  right: 2px;
+}
+.steam-badge[data-at='yield'] {
+  bottom: 2px;
+  right: 2px;
+}
+.steam-lock {
+  position: absolute;
+  left: -5px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: max(17px, calc(24 * var(--u)));
+  height: max(17px, calc(24 * var(--u)));
+  border-radius: 50%;
+  border: 1px solid #ffdc71;
+  background: #881e16;
+  color: #fff0a1;
+  box-shadow: 0 1px 3px #000a;
+}
+.steam-lock svg {
+  width: 72%;
+  height: 72%;
+}
+
+/* The full mat -------------------------------------------------------------------------------- */
+.steam-mat {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0.75rem;
+  border: 0;
+  background: transparent;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.steam-mat[open] {
+  display: grid;
+  place-items: center;
+}
+.steam-mat::backdrop {
+  background: linear-gradient(#2a0c0ae0, #0b0a0ee6 45%, #07121ce6);
+}
+:root[data-theme='day'] .steam-mat::backdrop {
+  background: linear-gradient(#4a1d12d9, #2a2019d9 45%, #1c2a33d9);
+}
+/* Presses between the pieces fall through to the dialog, which closes on them. */
+.steam-mat-layout {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 34rem;
+  pointer-events: none;
+}
+.steam-mat-layout > * {
+  pointer-events: auto;
+}
+.steam-mat-frame {
+  --face: 62px;
+  --mark: 26px;
+  position: relative;
+  min-width: 0;
+  border: 3px solid var(--steam-gold);
+  border-radius: 4px;
+  background: #14110e;
+  box-shadow: 0 0 0 3px #0d0906, 0 0 0 4px #8a6430, inset 0 0 0 2px #0d0906, 0 16px 50px #000c;
+}
+.steam-mat-title {
+  position: sticky;
+  z-index: 5;
+  top: -0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  background: var(--steam-iron);
+  border-bottom: 1px solid var(--steam-gold);
+}
+.steam-mat-title h2 {
+  font: italic 700 1.25rem / 1.2 var(--steam-serif);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--steam-gold-hi);
+}
+.steam-mat-title .era {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font: italic 0.8125rem / 1 var(--steam-serif);
+  color: var(--muted);
+  --mark: 26px;
+}
+/* On a phone it rides along with the title while the works scroll by. */
+.steam-mat-frame > .steam-close {
+  position: sticky;
+  z-index: 6;
+  top: -0.5rem;
+  float: right;
+  margin: 0.25rem 0.375rem -2.5rem 0;
+}
+.steam-corner {
+  position: absolute;
+  z-index: 2;
+  width: 3rem;
+  height: 3rem;
+  background: var(--steam-corner) center / contain no-repeat;
+  pointer-events: none;
+}
+.steam-corner:nth-of-type(1) { top: 3px; left: 3px; }
+.steam-corner:nth-of-type(2) { top: 3px; right: 3px; transform: scaleX(-1); }
+.steam-corner:nth-of-type(3) { bottom: 3px; left: 3px; transform: scaleY(-1); }
+.steam-corner:nth-of-type(4) { bottom: 3px; right: 3px; transform: scale(-1); }
+.steam-yard {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0.625rem;
+  background: var(--steam-cobble), radial-gradient(ellipse at 55% 45%, #4b4c49, #2e2f2f 55%, #1b1a19);
+}
+:root[data-theme='day'] .steam-yard {
+  background: var(--steam-cobble), radial-gradient(ellipse at 55% 45%, #857b69, #5b5346 55%, #3b342b);
+}
+.steam-yard-scene {
+  display: none;
+}
+.steam-zone {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 0.25rem 0.25rem 0.5rem;
+  border: 1px solid #8a643099;
+  border-radius: 3px;
+  background: linear-gradient(#161412e0, #0f0e0dd1);
+  box-shadow: inset 0 0 12px #000a, 0 2px 6px #0008;
+}
+.steam-zone.wide {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.steam-zone h3 {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 1.5rem;
+  white-space: nowrap;
+  font: italic 700 0.9375rem / 1.2 var(--steam-serif);
+  color: #f2e2bd;
+}
+.steam-zone h3 svg {
+  flex: none;
+  color: var(--steam-gold);
+}
+.steam-zone h3 small {
+  font: 600 11px / 1.2 var(--font-sans);
+  color: var(--accent-text);
+}
+.steam-stack {
+  display: grid;
+  grid-template-columns: var(--mark) auto var(--mark);
+  align-items: start;
+  justify-content: center;
+  gap: 4px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 3px 2px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+}
+.steam-stack:enabled:hover {
+  background: #ffd47c2b;
+}
+.steam-stack .steam-tile {
+  transition: transform 140ms ease-out;
+}
+.steam-stack:enabled:hover .steam-tile {
+  transform: translateY(-2px);
+}
+.steam-stack[data-left='0'] .steam-side {
+  opacity: 0.72;
+}
+.steam-stack .steam-side {
+  gap: 2px;
+}
+.steam-count {
+  position: absolute;
+  left: -6px;
+  top: -5px;
+  z-index: 1;
+  padding: 0 4px;
+  border: 1px solid #ddb573;
+  border-radius: 1rem;
+  background: #151210;
+  color: #fff3d8;
+  font: 700 11px / 1.35 var(--font-sans);
+}
+.steam-pick {
+  position: absolute;
+  left: -5px;
+  bottom: -4px;
+  display: flex;
+  align-items: center;
+  padding: 1px;
+  border: 1px solid #ffeea9;
+  border-radius: 1rem;
+  background: #d7a547;
+  color: #291a0b;
+  font: 700 11px / 1 var(--font-sans);
+}
+.steam-pick[data-on='true'] {
+  border-color: #cbffe4;
+  background: #114c45;
+  color: #fff;
+}
+.steam-tabs-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+.steam-seat {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  text-align: left;
+}
+.steam-seat:hover {
+  border-color: #ffe9bb;
+}
+.steam-seat[aria-selected='true'] {
+  border-color: #ffdf94;
+  box-shadow: 0 0 0 2px #0d0906, inset 0 0 0 1px #50340b, inset 0 0 0 2px #e4b052, 0 0 14px #efaa4d80;
+}
+.steam-seat .who {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: italic 700 0.9375rem / 1.25 var(--steam-serif);
+  color: #f6ebd0;
+}
+.steam-seat .facts {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 1px 0.625rem;
+  font: 600 13px / 1.25 var(--steam-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.steam-seat .facts > span {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+.steam-seat .facts svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.steam-develop {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+}
+.steam-key {
+  display: none;
+}
+
+@media (width >= 40rem) and (width < 80rem) {
+  .steam-tabs-list {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+@media (width >= 40rem) and (width < 64rem) {
+  .steam-mat-layout {
+    max-width: 46rem;
+  }
+  .steam-zone.wide {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* The yard: six columns and seven rows of tiles. The works wrap around it as they do on the board. */
+@media (width >= 64rem) {
+  .steam-mat {
+    padding: 0.5rem 0.75rem;
+  }
+  .steam-mat-layout {
+    max-width: 76rem;
+  }
+  .steam-mat-frame {
+    --row: clamp(72px, min((100dvh - 218px) / 7, 13.4vw), 112px);
+    --face: calc(var(--row) - 22px - 9px);
+    --mark: clamp(20px, calc(var(--row) * 0.3), 30px);
+    margin-top: 2.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .steam-mat-title {
+    position: absolute;
+    top: auto;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: 24rem;
+    min-height: 2.375rem;
+    border: 3px solid var(--steam-gold);
+    border-bottom: 0;
+    border-radius: 2.25rem 2.25rem 0 0 / 1.75rem 1.75rem 0 0;
+    box-shadow: 0 0 0 2px #0d0906, inset 0 0 0 2px #0d0906;
+  }
+  .steam-mat-frame > .steam-close {
+    position: absolute;
+    top: -1.25rem;
+    right: -0.5rem;
+    float: none;
+    margin: 0;
+  }
+  .steam-mat-frame::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -1.375rem;
+    width: 15rem;
+    height: 2.5rem;
+    transform: translateX(-50%);
+    background: var(--steam-scroll) center / contain no-repeat;
+    pointer-events: none;
+  }
+  .steam-yard {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: 1.375rem repeat(3, var(--row)) 1.375rem repeat(4, var(--row));
+    gap: 0 0.875rem;
+    padding: 0.375rem 1.125rem 0.75rem;
+  }
+  .steam-yard-scene {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .steam-zone, .steam-zone.wide {
+    align-content: stretch;
+    gap: 0 inherit;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .steam-zone h3 {
+    min-height: 0;
+    height: 1.375rem;
+    text-shadow: 0 1px 2px #000;
+  }
+  /* A roof under each works, drawn a little wider than its tiles. */
+  .steam-zone::before, .steam-zone.manufacturer::after {
+    content: '';
+    position: absolute;
+    inset: 0 -0.3125rem -0.125rem;
+    border: 1px solid #a07a44aa;
+    border-radius: 3px;
+    background: linear-gradient(#171513e6, #100f0ed9);
+    box-shadow: inset 0 0 14px #000a, 0 3px 8px #0009;
+  }
+  .steam-zone > * {
+    position: relative;
+    z-index: 1;
+  }
+  .steam-zone.manufacturer {
+    grid-area: 1 / 1 / 5 / -1;
+    grid-template: subgrid / subgrid;
+    pointer-events: none;
+  }
+  .steam-zone.manufacturer > * {
+    pointer-events: auto;
+  }
+  .steam-zone.manufacturer::before {
+    bottom: calc(2 * var(--row) - 2px);
+  }
+  .steam-zone.manufacturer::after {
+    top: calc(1.375rem + var(--row));
+    right: auto;
+    width: calc((100% - 5 * 0.875rem) / 6 + 0.625rem);
+    border-top: 0;
+    border-radius: 0 0 3px 3px;
+    background: #110f0ee0;
+    box-shadow: 0 3px 8px #0009;
+  }
+  .steam-zone.brewery {
+    grid-area: 5 / 1 / 10 / 2;
+    grid-template-rows: 1.125rem repeat(4, var(--row));
+    margin-top: 0.25rem;
+  }
+  .steam-zone.brewery h3 {
+    height: 1.125rem;
+  }
+  .steam-zone:is(.cotton, .pottery, .iron) {
+    grid-row: 4 / 9;
+    align-self: center;
+    grid-template-rows: 1.375rem repeat(4, var(--row));
+  }
+  .steam-zone.cotton { grid-column: 2; }
+  .steam-zone.pottery {
+    grid-column: 3 / 6;
+    grid-template-columns: subgrid;
+  }
+  .steam-zone.iron { grid-column: 6; }
+  .steam-zone.coal {
+    grid-area: 9 / 2 / 10 / -1;
+    grid-template-columns: subgrid;
+    grid-template-rows: var(--row);
+    margin-top: 0.25rem;
+  }
+  .steam-zone.coal h3 {
+    grid-column: 1;
+    height: auto;
+    flex-flow: row wrap;
+    align-content: center;
+    padding-inline: 0.25rem;
+  }
+  .steam-zone.coal h3 small {
+    flex-basis: 100%;
+    text-align: center;
+  }
+  /* The kilns stand in the open: only the shelves of bottles have a roof. */
+  .steam-zone.pottery h3 {
+    grid-column: 1;
+  }
+  .steam-zone.pottery::before {
+    right: auto;
+    width: calc((100% - 1.75rem) / 3 + 0.625rem);
+  }
+  .steam-zone.pottery::after {
+    content: '';
+    z-index: 0;
+    grid-area: 2 / 2 / 3 / 3;
+    margin: -0.25rem -0.3125rem 0;
+    border: 1px solid #a07a44aa;
+    border-radius: 3px;
+    background: #110f0ee0;
+  }
+}
+@media (width >= 64rem) {
+  .steam-key {
+    grid-area: 3 / 2 / 6 / 4;
+    display: grid;
+    grid-template-columns: 1.75rem auto;
+    align-content: space-evenly;
+    align-items: center;
+    justify-content: start;
+    justify-self: start;
+    gap: 0 0.5rem;
+    margin: 0.5rem 0;
+    padding: 0.25rem 0.75rem 0.25rem 0.5rem;
+    border: 1px solid #a07a4488;
+    border-radius: 3px;
+    background: #110f0ed9;
+    font: italic 0.8125rem / 1.2 var(--steam-serif);
+    color: #e6d8b8;
+    white-space: nowrap;
+    --mark: 21px;
+  }
+  .steam-key dt {
+    display: grid;
+    place-items: center;
+  }
+  .steam-key .next {
+    width: 15px;
+    height: 15px;
+    border-radius: 3px;
+    border: 2px solid var(--glow);
+    box-shadow: 0 0 6px var(--glow);
+  }
+  .steam-key .steam-lock {
+    position: static;
+    width: 20px;
+    height: 20px;
+  }
+}
+/* The seats line up with the plaques they cover, on the left edge of the table. */
+@media (width >= 80rem) {
+  .steam-mat {
+    padding-left: 0;
+  }
+  .steam-mat-layout {
+    grid-template-columns: clamp(12rem, calc(238 * var(--u)), 15rem) minmax(0, 1fr);
+    gap: 1.25rem;
+    max-width: none;
+  }
+  .steam-mat-frame {
+    width: 100%;
+    max-width: 74rem;
+    justify-self: center;
+  }
+  .steam-mat-side {
+    align-self: start;
+    display: grid;
+    gap: 0.75rem;
+    padding-top: calc(118 * var(--u));
+  }
+  .steam-tabs-list {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+    gap: calc(20 * var(--u));
+  }
+  .steam-seat {
+    min-height: calc(112 * var(--u));
+    border-left-width: 0;
+    border-radius: 0 calc(12 * var(--u)) calc(26 * var(--u)) 0;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .steam-seat[aria-selected='true'] {
+    transform: translateX(0.5rem);
+    border-left-width: 2px;
+  }
+  .steam-develop {
+    margin-left: 0.5rem;
+  }
+}
+
+/* Laptops: the turn and the tools share what the two clusters leave between them. */
+@media (width >= 64rem) and (width < 86rem) {
+  .steam-ribbon, .steam-counters {
+    border-width: 0 calc(38 * var(--u));
+  }
+  .steam-counters {
+    gap: calc(11 * var(--u));
+  }
+  .steam-tab {
+    min-width: 0;
+    border-width: 0 calc(30 * var(--u));
+  }
+}
+
+/* Phones and tablets: three short bands, then a strip of plaques and a strip of quotes. */
+@media (width < 64rem) {
+  :root {
+    --u: 0.7px;
+    --steam-top-h: 8.125rem;
+    --steam-plaque-w: 0px;
+    --steam-tower-w: 0px;
+    --steam-rail-w: 3.25rem;
+  }
+  .steam-topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: 0.25rem;
+  }
+  .steam-crest {
+    display: contents;
+  }
+  .steam-topbar .steam-cog {
+    grid-area: 1 / 1;
+    width: 3rem;
+    height: 3rem;
+    margin-top: 0.25rem;
+  }
+  .steam-ribbon {
+    grid-area: 1 / 1;
+    justify-self: start;
+    height: 2.375rem;
+    margin-left: 2.25rem;
+    border-width: 0 0.875rem 0 1.125rem;
+    font-size: 0.75rem;
+  }
+  .steam-swag {
+    width: 7rem;
+    height: 1.125rem;
+    top: calc(100% - 0.375rem);
+  }
+  .steam-swag .steam-era {
+    width: 1.125rem;
+    top: -1px;
+  }
+  .steam-tabs {
+    grid-area: 1 / 2;
+  }
+  .steam-tab {
+    min-width: 0;
+    height: 2.25rem;
+    padding-bottom: 0.25rem;
+    border-width: 0 0.75rem;
+    font-size: 0.75rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .steam-topbar .steam-counters {
+    grid-area: 2 / 2;
+    justify-self: end;
+    height: 1.875rem;
+    margin: 0.25rem 0 0;
+    border-width: 0 1rem;
+    gap: 0.5rem;
+  }
+  .steam-command {
+    display: contents;
+  }
+  .steam-status {
+    grid-area: 2 / 1;
+    align-self: center;
+    justify-self: start;
+    max-width: calc(100% - 0.25rem);
+    margin: 0.625rem 0 0;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.375rem;
+    background: #14100dd9;
+    pointer-events: none;
+  }
+  .steam-tools {
+    grid-area: 3 / 1 / 4 / -1;
+    justify-self: center;
+    max-width: 100%;
+    padding: 0 0.375rem;
+    border: 1px solid var(--steam-gold);
+    border-radius: 999px;
+    background: var(--steam-iron);
+    margin-top: 0.25rem;
+  }
+  .steam-tools .brass-tool {
+    width: min(calc((100vw - 1.5rem) / 9), 2.375rem);
+    min-height: 2.125rem;
+  }
+  .steam-progress {
+    right: 0.5rem;
+    width: calc(100vw - 1rem);
+  }
+
+  .steam-plaques {
+    top: calc(var(--steam-top-h) + 0.25rem);
+    right: 0;
+    width: auto;
+    flex-direction: row;
+    gap: 0.875rem;
+    overflow-x: auto;
+    padding: 0 1.25rem 0.375rem 0.375rem;
+    pointer-events: auto;
+    scrollbar-width: none;
+  }
+  .steam-plaque, .steam-plaque[aria-current='true'] {
+    flex: none;
+    width: 9.5rem;
+    transform: none;
+  }
+  .steam-plaque-body, .steam-plaque[aria-current='true'] .steam-plaque-body {
+    min-height: 0;
+    gap: 0.375rem;
+    padding: 0.1875rem 0.75rem 0.1875rem 0.375rem;
+    border-left: 2px solid;
+    border-color: var(--steam-gold);
+    border-radius: 0.5rem;
+  }
+  .steam-plaque[aria-current='true'] .steam-plaque-body {
+    border-color: #ffdf94;
+  }
+  .steam-stats {
+    --line: 15px;
+    gap: 0;
+  }
+  .steam-spent {
+    top: 1.5rem;
+    right: -0.75rem;
+    width: 2rem;
+    height: 2rem;
+  }
+  .steam-spent .steam-coin {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .steam-market-tower {
+    left: 0.375rem;
+    top: calc(var(--steam-top-h) + 6.25rem);
+    bottom: auto;
+    width: auto;
+    padding: 0;
+  }
+  .steam-columns {
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    border: 1px solid var(--steam-gold);
+    border-radius: 1rem;
+    background: var(--steam-iron);
+  }
+  .steam-column {
+    --pitch: 1.5rem;
+    width: auto;
+    padding: 0.25rem 0.625rem;
+  }
+  .steam-column + .steam-column {
+    padding-right: 1.875rem;
+    border-left: 1px solid #8a643099;
+  }
+  .steam-quote {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    white-space: nowrap;
+  }
+  .steam-quote strong {
+    color: var(--accent-text);
+  }
+  .steam-ladder {
+    display: none;
+  }
+  .steam-market-tower[data-expanded='true'] .steam-ladder {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 13.5rem;
+    padding: 0.25rem 0;
+    --mark: 1.25rem;
+  }
+  .steam-column[data-resource='coal'] {
+    padding-left: 0.625rem;
+  }
+  .steam-market-tower[data-expanded='true'] .steam-column[data-resource='coal'] {
+    padding-left: 2.25rem;
+  }
+  .steam-column .cap {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .steam-socket {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+  .steam-market-button {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 1.875rem;
+    justify-content: flex-end;
+    padding-right: 0.625rem;
+    border: 0;
+    border-radius: 1rem;
+    background: none;
+    box-shadow: none;
+  }
+  .steam-market-button span {
+    display: none;
+  }
+  .steam-prices {
+    left: 0;
+    top: calc(100% + 0.375rem);
+    bottom: auto;
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 1.25rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .steam-prices section + section {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .steam-market-tower[data-drawer='true'], .steam-rail[data-drawer='true'] {
+    visibility: hidden;
+    transform: none;
+  }
+
+  /* Only the counters themselves: what they cost is one tap away on the full mat. */
+  .steam-rail {
+    top: calc(var(--steam-top-h) + 6.25rem);
+    width: var(--steam-rail-w);
+    padding: 0.125rem 0.25rem 0.375rem 0.375rem;
+    border-radius: 0.875rem 0 0 0.875rem;
+  }
+  .steam-rail-cap {
+    justify-content: center;
+    padding: 0;
+    border-radius: 0.625rem 0 0 0;
+  }
+  .steam-rail-cap .label, .steam-rail .steam-side {
+    display: none;
+  }
+  .steam-rail li {
+    --face: 1.875rem;
+    display: block;
+    height: auto;
+    padding-top: 0.3125rem;
+  }
+  .steam-rail .steam-level {
+    margin-top: 1px;
+    font-size: 10px;
+    line-height: 1;
+  }
+  .steam-rail .steam-badge, .steam-rail .steam-lock {
+    display: none;
+  }
+}
+
+/* A page that still keeps its header in one grid places the plaques there, and its piles below the tower. */
+.table-head > .steam-plaques {
+  position: static;
+  width: auto;
+}
+.tabletop-world:has(.pile-bank) .steam-market-tower {
+  bottom: var(--dock-h);
+}
+@media (width < 64rem) {
+  .table-head > .steam-plaques {
+    max-width: 100%;
+    margin-inline: calc(-1 * var(--edge));
+  }
+  .tabletop-world:has(.pile-bank) .steam-market-tower {
+    top: calc(var(--safe-top) - 1.125rem);
+    bottom: auto;
+  }
+}

@@ -1,9 +1,26 @@
-import { incomeLevel, type BrassState } from '@boardgame/game-brass-birmingham';
+import type { ReactNode } from 'react';
+import { INCOME_TRACK, incomeLevel, type BrassState } from '@boardgame/game-brass-birmingham';
 import { WifiOff } from 'lucide-react';
 import { characterName, useLocale, useT } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
 import { Medallion } from '../ui/PlayerChip';
+import { IncomeArrow, VpHex } from './RightIndustryDock';
+import '../../styles/steam-hud.css';
 
+export function CoinIcon({ plus = false }: { plus?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <circle cx="12" cy="12" r="11" fill="#d5a546" stroke="#2f1c08" strokeWidth="1" />
+      <circle cx="12" cy="12" r="8.4" fill="none" stroke="#8f6420" strokeWidth="1.1" />
+      <path d="M4 9.5A8.6 8.6 0 0 1 14 3.4" fill="none" stroke="#fff1bd" strokeWidth="1.4" strokeLinecap="round" />
+      {plus
+        ? <path d="M12 7v10M7 12h10" stroke="#3a230c" strokeWidth="2.4" strokeLinecap="round" />
+        : <path d="M15.6 8.6c-.5-1.5-1.6-2.2-3-2.2-1.8 0-2.9 1.2-2.9 2.9 0 1.7 1 2.9 1 4.6 0 1.6-.9 2.6-2.2 3.3h7.6M8.4 12.3h5.2" fill="none" stroke="#3a230c" strokeWidth="1.9" strokeLinecap="round" />}
+    </svg>
+  );
+}
+
+/** Where every player stands, in turn order down the left edge. A plaque opens its owner's mat. */
 export function TurnOrderTrack({ state, currentId, onInspectPlayer }: {
   state: BrassState; currentId: string | null; onInspectPlayer?(playerId: string): void;
 }) {
@@ -11,40 +28,44 @@ export function TurnOrderTrack({ state, currentId, onInspectPlayer }: {
   const locale = useLocale();
   const seats = useGameStore((s) => s.online?.room?.seats);
   return (
-    <section className="turn-track flex min-w-0" aria-label={t('table.turnOrder')} data-testid="turn-order" data-players={state.turnOrder.length}>
+    <section className="steam-plaques steam-iron" aria-label={t('table.turnOrder')} data-testid="turn-order" data-players={state.turnOrder.length}>
       {state.turnOrder.map((id, index) => {
         const p = state.players.find((x) => x.id === id)!;
         const active = id === currentId;
         const offline = seats?.find((s) => s.playerId === id)?.connected === false;
-        const stat = (label: string, value: string | number, key: string, title = label) => (
-          <div className="flex items-baseline gap-0.5" title={title}>
-            <dt className={key === 'money' ? 'hidden' : 'text-muted'}>{label}</dt>
-            <dd className="font-semibold" data-testid={`${key}-${id}`}>{value}</dd>
+        const level = incomeLevel(p.incomeSpace);
+        const stat = (label: string, icon: ReactNode, value: string | number, testId?: string, gain?: boolean) => (
+          <div title={label}>
+            <dt><span role="img" aria-label={label}>{icon}</span></dt>
+            <dd data-testid={testId} className={gain === undefined ? undefined : 'income'} data-gain={gain}>{value}</dd>
           </div>
         );
         return (
           <article key={id} aria-current={active ? 'true' : undefined} data-testid={`turn-player-${id}`}
-            data-fx-anchor={`player-${id}`} className="hud-glass turn-player pointer-events-auto relative flex shrink-0 items-center">
-            <span className="relative flex shrink-0 pb-2" title={characterName(p.characterId, locale) ?? undefined}>
-              <Medallion color={p.color} name={p.displayName} characterId={p.characterId} size={36} />
-              <span className="barrel-seal display absolute bottom-0 left-1/2 flex size-[18px] -translate-x-1/2 items-center justify-center text-[11px] leading-none">{index + 1}</span>
-            </span>
-            <div className="min-w-0 flex-1">
-              <header className="flex items-center gap-1">
-                <span className="min-w-0 truncate font-semibold">{p.displayName}</span>
-                {offline && <span role="img" aria-label={t('room.disconnected')} title={t('room.disconnected')}><WifiOff size={14} className="text-[#ffb59c]" /></span>}
-              </header>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-1 whitespace-nowrap tabular-nums">
-                {stat(t('table.money'), `£${p.money}`, 'money')}
-                {stat(t('table.spentShort'), `£${p.spent}`, 'spent', t('table.spent'))}
-                {stat(t('table.vp'), p.vp, 'vp')}
-                {stat(t('table.income'), incomeLevel(p.incomeSpace), 'income')}
+            data-fx-anchor={`player-${id}`} className="steam-plaque">
+            <header className="steam-plaque-name">
+              <span className="min-w-0 truncate">{p.displayName}</span>
+              {offline && <span role="img" aria-label={t('room.disconnected')} title={t('room.disconnected')}><WifiOff size={14} className="text-[#ffb59c]" /></span>}
+            </header>
+            <div className="steam-frame steam-plaque-body">
+              <span className="steam-portrait" title={characterName(p.characterId, locale) ?? undefined}>
+                <Medallion color={p.color} name={p.displayName} characterId={p.characterId} size={active ? 52 : 48} />
+                <span className="steam-pip">{index + 1}</span>
+              </span>
+              <dl className="steam-stats">
+                {stat(t('table.vp'), <VpHex />, p.vp, `vp-${id}`)}
+                {stat(t('table.money'), <CoinIcon />, `£${p.money}`, `money-${id}`)}
+                {stat(t('table.incomeLevel'), <CoinIcon plus />, `${level}`, `income-${id}`, level > 0)}
+                {stat(t('table.incomeSpace'), <IncomeArrow />, `${p.incomeSpace}/${INCOME_TRACK.lastIndexOf(level)}`)}
               </dl>
             </div>
+            <p className="steam-spent">
+              <span className="sr-only">{t('table.spent')}</span>
+              <span className="steam-coin" data-testid={`spent-${id}`}>£{p.spent}</span>
+            </p>
             {onInspectPlayer && (
-              <button type="button" className="absolute inset-0 rounded-xl" aria-haspopup="dialog"
-                aria-label={`${p.displayName} · ${t('hand.openMat')}`} title={`${p.displayName} · ${t('hand.openMat')}`}
-                onClick={() => onInspectPlayer(id)} />
+              <button type="button" aria-haspopup="dialog" aria-label={`${p.displayName} · ${t('hand.openMat')}`}
+                title={`${p.displayName} · ${t('table.spent')} £${p.spent} · ${t('hand.openMat')}`} onClick={() => onInspectPlayer(id)} />
             )}
           </article>
         );

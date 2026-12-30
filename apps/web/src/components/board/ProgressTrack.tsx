@@ -1,8 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { INCOME_TRACK, incomeLevel, type BrassPlayer, type BrassState } from '@boardgame/game-brass-birmingham';
-import { ChevronDown, ChevronUp } from 'lucide-react';
-import { useT } from '../../i18n';
+import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { useLocale, useT } from '../../i18n';
 import { inkOn, playerColor } from '../../lib/colors';
+import { useDraftStore } from '../../store/draftStore';
+import '../../styles/steam-hud.css';
 
 const END = 14;
 
@@ -65,27 +67,70 @@ function Compact({ players }: { players: BrassPlayer[] }) {
 
 const COLUMNS = 25;
 function Expanded({ players }: { players: BrassPlayer[] }) {
-  const at = (space: number) => ({ x: (space % COLUMNS) * 48, y: Math.floor(space / COLUMNS) * 46 });
+  const at = (space: number) => ({ x: (space % COLUMNS) * 48, y: Math.floor(space / COLUMNS) * 50 });
   return (
-    <svg viewBox={`0 0 ${COLUMNS * 48} 184`} className="block w-full" role="img" aria-label="0–99">
+    <svg viewBox={`0 0 ${COLUMNS * 48} 200`} className="block w-full" role="img" aria-label="0–99">
       {INCOME_TRACK.map((level, i) => {
         const { x, y } = at(i);
         const starts = i === 0 || INCOME_TRACK[i - 1] !== level;
         return (
           <g key={i} transform={`translate(${x} ${y})`}>
-            <rect width="48" height="46" fill={level % 2 ? 'var(--raised)' : 'var(--line)'} stroke="var(--line)" />
-            <text x="4" y="12" fontSize="10.5" fill="var(--muted)">{i}</text>
-            {starts && <text x="44" y="12" fontSize="11" fontWeight="700" textAnchor="end" fill="var(--accent-text)">{level > 0 ? `+${level}` : level}</text>}
+            <rect width="48" height="50" fill={level % 2 ? '#3a2e22' : '#1d1814'} stroke="#0d0906" />
+            <path d="M.5 49V.5H48" fill="none" stroke="#e8c98a" strokeOpacity="0.16" />
+            {starts && <path d="M1 1v48" stroke="#c69a54" strokeWidth="2" />}
+            <text x="5" y="12.5" fontSize="9.5" fill="#cdbfa3">{i}</text>
+            {starts && <text x="45" y="13.5" fontSize="12" fontWeight="700" textAnchor="end" fill={level < 0 ? '#ff9d80' : '#ffd98d'}>{level > 0 ? `+${level}` : level}</text>}
           </g>
         );
       })}
-      {spread(players, vpSpace).map(({ player, space, offset }) => <Hexagon key={player.id} player={player} x={at(space).x + 24 + offset * 10} y={at(space).y + 21} r={7} />)}
-      {spread(players, (p) => p.incomeSpace).map(({ player, space, offset }) => <Disc key={player.id} player={player} x={at(space).x + 24 + offset * 10} y={at(space).y + 37} r={6} />)}
+      {spread(players, vpSpace).map(({ player, space, offset }) => <Hexagon key={player.id} player={player} x={at(space).x + 25 + offset * 10} y={at(space).y + 24} r={7.5} />)}
+      {spread(players, (p) => p.incomeSpace).map(({ player, space, offset }) => <Disc key={player.id} player={player} x={at(space).x + 25 + offset * 10} y={at(space).y + 40} r={6.5} />)}
     </svg>
   );
 }
 
-export function ProgressTrack({ state }: { state: BrassState }) {
+interface Props {
+  state: BrassState;
+  /** Leave out for the compact ribbon, which opens its own panel. */
+  open?: boolean;
+  onClose?: () => void;
+}
+
+export function ProgressTrack({ state, open, onClose }: Props) {
+  if (open === undefined) return <Ribbon state={state} />;
+  return open ? <Panel state={state} onClose={onClose} /> : null;
+}
+
+/** The full track, hanging from the income tab of the top bar. */
+function Panel({ state, onClose }: { state: BrassState; onClose?: () => void }) {
+  const t = useT();
+  const locale = useLocale();
+  useEffect(() => {
+    // The page opens its menu on Escape from a window listener, which runs after this one.
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !onClose) return;
+      if (document.querySelector('dialog[open]') || useDraftStore.getState().draggingCardId !== null) return;
+      event.preventDefault();
+      onClose();
+    };
+    document.addEventListener('keydown', keydown);
+    return () => document.removeEventListener('keydown', keydown);
+  }, [onClose]);
+  return (
+    <section id="progress-panel" className="steam-iron steam-frame steam-progress pointer-events-auto"
+      data-testid="progress-track" data-expanded="true" aria-label={t('table.progress')}>
+      <header>
+        <h2>{locale === 'ko' ? '수입 트랙' : 'Income track'}</h2>
+        <span className="key"><svg viewBox="0 0 16 14" width="15" height="13" aria-hidden><path d="M4 1h8l3 6-3 6H4L1 7z" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>{t('table.vp')}</span>
+        <span className="key"><svg viewBox="0 0 14 14" width="13" height="13" aria-hidden><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>{t('table.income')}</span>
+        {onClose && <button type="button" className="steam-close ml-auto" aria-label={t('ui.close')} title={t('ui.close')} data-testid="progress-close" onClick={onClose}><X size={17} strokeWidth={3} /></button>}
+      </header>
+      <div className="track"><Expanded players={state.players} /></div>
+    </section>
+  );
+}
+
+function Ribbon({ state }: { state: BrassState }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const label = `${t('table.progress')}: ${t(open ? 'table.collapse' : 'table.expand')}`;

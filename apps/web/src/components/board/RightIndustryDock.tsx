@@ -102,7 +102,7 @@ export function TileFace({ def, color, produced, shadow, children }: {
   const { industry } = def;
   return (
     <span className="steam-tile" style={{ '--seat': playerColor(color), boxShadow: shadow } as CSSProperties}>
-      <span className="art"><IndustryThumb industry={industry} className="size-full" /></span>
+      <span className="art"><IndustryThumb industry={industry} cut className="size-full" /></span>
       {def.beerToFlip > 0 && (
         <span className="steam-badge" data-at="beer">{Array.from({ length: def.beerToFlip }, (_, i) => <Barrel key={i} />)}</span>
       )}

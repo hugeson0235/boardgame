@@ -143,11 +143,11 @@ function LocalPage({ matchId, isReplay }: { matchId?: string; isReplay: boolean 
   return ready ? <WiredPlayPage key={table.mode} table={table} /> : <Notice text={t('ui.loading')} />;
 }
 
-/** Both maps and the player mat, held ready so that opening either never shows an empty background. */
+/** Both maps with their clouds, and the player mat, held ready so that opening either never shows an empty background. */
 const paintings: HTMLImageElement[] = [];
 function preloadPaintings() {
   if (paintings.length) return;
-  for (const name of ['county-night', 'county-day', 'mist', 'player-mat-bg']) {
+  for (const name of ['county-night', 'county-day', 'mist-night', 'mist-day', 'player-mat-bg']) {
     const image = new Image();
     image.src = `/assets/${name}.webp`;
     paintings.push(image);

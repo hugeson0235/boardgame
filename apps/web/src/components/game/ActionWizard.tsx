@@ -10,7 +10,9 @@ import { industryName, locationName, roman, useLocale, useT, type Locale, type S
 import { FARM_COLOR, REGION_COLORS, inkOn, playerColor } from '../../lib/colors';
 import { EMPTY_DRAFT, resolveDraft, type ActionKind, type BuildTarget } from '../../lib/draft';
 import { useDraftStore } from '../../store/draftStore';
-import { IndustryCutout, IndustryThumb } from '../board/IndustryArt';
+import { IndustryCutout } from '../board/IndustryArt';
+import { FACE, Socket } from '../board/SocketArt';
+import { slotPlace } from '../board/geometry';
 import { Barrel, Cube } from '../board/icons';
 import { useFlow } from './ActionFlow';
 import '../../styles/steam-bottom.css';
@@ -285,11 +287,16 @@ export function BuildPicker() {
         )))}
         <li className="steam-picker-city" style={{ gridRow: `1 / span ${rows}` }}>
           <span className="steam-picker-sockets" data-slots={slots.length} aria-hidden>
-            {slots.map((slot, i) => (
-              <span key={i} className="steam-picker-socket" data-current={i === build.slotIndex} data-pointed={i === pointed}>
-                {slot.map((industry) => <IndustryThumb key={industry} industry={industry} className="min-w-0 flex-1" />)}
-              </span>
-            ))}
+            {/* The same sockets in the same places as on the map, so the city is recognized at once. */}
+            {slots.map((slot, i) => {
+              const { row, column, centered } = slotPlace(build.locationId, i, slots.length);
+              return (
+                <span key={i} className="steam-picker-socket" data-slot={i} data-current={i === build.slotIndex} data-pointed={i === pointed}
+                  data-centered={centered} style={{ gridRow: row + 1, gridColumn: centered ? '1 / -1' : column + 1 }}>
+                  <svg viewBox={`0 0 ${FACE} ${FACE}`} className="size-full"><Socket industries={slot} /></svg>
+                </span>
+              );
+            })}
           </span>
           <h2 className="steam-picker-name" style={{ backgroundColor: 'region' in place ? REGION_COLORS[place.region] : FARM_COLOR }}>{locationName(build.locationId, locale)}</h2>
         </li>

@@ -52,12 +52,14 @@ function Filigree() {
 }
 
 export function CinematicBanner(props: CinematicBannerProps) {
-  const { state, positionKey, curtained } = props;
+  const { state, positionKey, curtained, mode } = props;
   const locale = useLocale();
   const [banner, setBanner] = useState<Banner | null>(null);
   const lending = useLoanLedger((s) => s.loan !== null);
   useFxStep(props, (before) => {
-    const next = before && bannerFor(before, state, locale, positionKey);
+    const event = before && bannerFor(before, state, locale, positionKey);
+    // At one screen the plaques already show whose turn it is, and at the end the scores are open.
+    const next = event && !(event.variant === 'gameover' || (event.variant === 'turn' && mode !== 'online')) ? event : null;
     // A quick first move of the new round must not cut its interstitial short.
     setBanner((now) => (before && now && now.variant !== 'turn' && (!next || next.variant === 'turn') ? now : next));
   });

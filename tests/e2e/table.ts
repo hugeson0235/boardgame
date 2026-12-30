@@ -94,9 +94,7 @@ export async function closeDrawer(page: Page) {
 export async function saveAuditShot(page: Page, name: string, { moving = false } = {}) {
   await page.evaluate(async () => {
     await document.fonts.ready;
-    const image = new Image();
-    image.src = `/assets/board-${document.documentElement.dataset.theme}.webp`;
-    await image.decode();
+    await Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined)));
     // One frame to use the painting and one to show it.
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   });

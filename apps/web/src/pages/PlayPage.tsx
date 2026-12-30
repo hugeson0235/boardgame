@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { MessageSquare, ScrollText, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
-import { type BrassState } from '@boardgame/game-brass-birmingham';
+import { BUILD_LOCATIONS, type BrassState, type BuildLocationId } from '@boardgame/game-brass-birmingham';
 import { BoardSvg } from '../components/board/BoardSvg';
 import { CardPreview } from '../components/board/CardPreview';
+import { CENTERS } from '../components/board/geometry';
 import { MarketDock } from '../components/board/MarketDock';
 import { RightIndustryDock } from '../components/board/RightIndustryDock';
 import { SteamHoverCard, useHoverCard, type OnHover } from '../components/board/SteamHoverCard';
@@ -16,7 +17,7 @@ import { GloucesterDevelopModal } from '../components/game/GloucesterDevelopModa
 import { HandBar } from '../components/game/HandBar';
 import { HotseatCurtain } from '../components/game/HotseatCurtain';
 import { PhysicalMatModal } from '../components/game/PhysicalMatModal';
-import { ReplayScrubber } from '../components/game/ReplayScrubber';
+import { ReplayScrubber, ReplayTools } from '../components/game/ReplayScrubber';
 import { SandboxEditorPanel } from '../components/game/SandboxEditorPanel';
 import { ScoreBreakdownModal } from '../components/game/ScoreBreakdownModal';
 import { ShortfallModal } from '../components/game/ShortfallModal';
@@ -53,14 +54,31 @@ function ConnectionNotice() {
   return text && <p role="status" className="hud-glass rounded-lg px-4 py-1.5 text-center text-danger-text" data-testid="connection-notice">{text}</p>;
 }
 
+/** The least a finger can hit, in pixels. */
+const TOUCH = 46;
+const slotCount = (town: BuildLocationId) => BUILD_LOCATIONS.find((l) => l.id === town)!.slots.length;
+
 function BoardArea({ svgRef, cameraRef, networkOverlay, onHover }: {
   svgRef: RefObject<SVGSVGElement | null>; cameraRef: RefObject<CameraHandle | null>; networkOverlay?: ReactNode; onHover: OnHover;
 }) {
   const { table, marks, onSlot, onLink, onMerchant } = useFlow();
+  // Under a finger the sites of a town are too close together on the whole map. The first tap brings the town nearer.
+  const tapSlot = useCallback((slotId: string) => {
+    const camera = cameraRef.current;
+    const [town, index] = slotId.split(':') as [BuildLocationId, string];
+    if (camera?.isOverview() && window.matchMedia('(pointer: coarse)').matches && slotCount(town) > 1) {
+      const face = svgRef.current?.querySelector(`[data-testid="slot-${town}-${index}"]`)?.getBoundingClientRect().width ?? 0;
+      if (face > 0 && face < TOUCH) {
+        const [x, y] = CENTERS[town];
+        return camera.closeIn({ x, y }, TOUCH / face);
+      }
+    }
+    onSlot(slotId);
+  }, [cameraRef, svgRef, onSlot]);
   return (
     <div className="board-stage absolute inset-0">
       <BoardSvg fullBleed svgRef={svgRef} cameraRef={cameraRef} networkOverlay={networkOverlay}
-        state={table.state} marks={marks} onSlot={onSlot} onLink={onLink}
+        state={table.state} marks={marks} onSlot={tapSlot} onLink={onLink}
         onMerchant={onMerchant} onHover={onHover} overlay={<CardPreview table={table} />} />
     </div>
   );
@@ -73,9 +91,10 @@ export function PlayPage({
   const { mode, state, positionKey } = table;
   const svgRef = useRef<SVGSVGElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [open, setOpen] = useState(mode === 'sandbox' || mode === 'replay');
+  const [open, setOpen] = useState(mode === 'replay');
   const [tab, setTab] = useState<Tab>('log');
   const editing = open && tab === 'sandbox';
+  const [incomeOpen, setIncomeOpen] = useState(false);
   const unread = useGameStore((s) => s.online?.chat.length ?? 0);
   const [seen, setSeen] = useState(unread);
   const newMessages = open && tab === 'chat' ? 0 : Math.max(0, unread - seen);
@@ -161,11 +180,14 @@ export function PlayPage({
 
   return (
     <ActionFlowProvider table={table} editing={editing}>
-      <main className="tabletop-world relative h-dvh w-screen overflow-hidden select-none" data-testid="page-play" data-mode={mode} inert={curtained}>
+      <main className="tabletop-world relative h-dvh w-screen overflow-hidden select-none" data-testid="page-play" data-mode={mode} inert={curtained}
+        // The replay's log and the editor stay open for long, so the map makes room for them. A glance at the log does not move it.
+        data-side={!open ? undefined : mode === 'replay' || editing ? 'panel' : 'glance'}
+        data-income-open={incomeOpen} data-mat-open={matModalOpen}>
         <BoardArea svgRef={svgRef} cameraRef={cameraRef} onHover={onHover}
           networkOverlay={renderNetworkOverlay?.({ state, playerId: table.handOwnerId ?? table.currentId })} />
         {renderAmbient?.({ state, svgRef })}
-        <SteamTopBar table={table} drawerOpen={open} onToggleDrawer={() => open ? setOpen(false) : show(tab)}
+        <SteamTopBar table={table} drawerOpen={open} progressOpen={incomeOpen} onProgress={setIncomeOpen} onToggleDrawer={() => open ? setOpen(false) : show(tab)}
           onMenu={() => setMenuOpen(true)} newMessages={newMessages} />
         <TurnOrderTrack state={state} currentId={table.currentId} onInspectPlayer={inspect} onHover={onHover} />
         <MarketDock coal={state.coalMarket} iron={state.ironMarket} drawerOpen={open} onHover={onHover} />
@@ -205,6 +227,7 @@ export function PlayPage({
                   )}
               </div>
               <div className="steam-drawer-page" role={tabs.length > 1 ? 'tabpanel' : undefined}>
+                {tab === 'log' && mode === 'replay' && <ReplayTools table={table} />}
                 {tab === 'log' && <ActionLog table={table} />}
                 {tab === 'sandbox' && <SandboxEditorPanel table={table} />}
                 {tab === 'chat' && <div className="h-full"><ChatPanel /></div>}
@@ -213,7 +236,7 @@ export function PlayPage({
           )}
         </aside>
         <div className="table-commands pointer-events-none absolute z-20">
-          {mode === 'replay' && <ReplayScrubber />}
+          {mode === 'replay' && <ReplayScrubber logOpen={open} />}
           <BuildPicker />
         </div>
         {mode !== 'spectator' && <HandBar />}

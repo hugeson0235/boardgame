@@ -166,81 +166,45 @@ const ART: Record<Industry, string> = {
   brewery: brewery(),
 };
 const BARE_BREWERY = brewery(true);
-/** Where each painting ends and its slate background begins, on a 256 grid. */
-const CONTOURS: Partial<Record<Industry, string>> = {
-  coal: '132 23 143 29 151 37 159 34 168 42 177 49 186 48 196 56 220 63 228 68 227 79 223 83 220 112 212 124 218 130 217 142 211 151 222 159 233 157 244 175 229 184 195 207 142 235 103 245 86 240 54 223 37 214 17 198 43 185 52 177 42 168 40 156 48 147 38 125 36 98 30 90 29 79 63 66 75 54 89 49 92 40 110 40 119 29',
-  cotton: '176 30 194 30 194 82 196 105 204 109 219 126 222 153 246 171 128 238 113 233 7 173 28 161 43 145 43 90 41 79 65 54 66 49 74 44 89 52 102 51 110 62 123 68 132 61 133 56 152 57 164 70 163 86 170 92 175 87',
-  iron: '97 46 114 46 115 68 117 79 134 89 134 97 140 104 160 115 165 110 150 95 153 88 179 107 195 107 197 118 188 128 233 153 232 162 124 221 22 163 22 155 66 131 74 123 74 111 83 103 81 91 96 82',
-  manufacturer: '124 17 234 62 231 78 229 94 231 124 228 172 233 190 128 245 28 198 25 165 26 128 22 92 21 61',
-  pottery: '107 11 117 6 127 5 140 7 147 12 145 38 148 88 166 115 177 137 181 165 185 206 180 215 163 224 140 228 114 227 90 224 74 211 73 194 77 139 86 119 98 104 105 87 108 52',
-};
-const CUTOUTS = Object.fromEntries(Object.entries(CONTOURS).map(([industry, contour]) => [industry, {
-  clipPath: `polygon(${contour.match(/\d+ \d+/g)!.map((p) => p.split(' ').map((v) => `${(Number(v) / 2.56).toFixed(1)}%`).join(' ')).join(',')})`,
-}])) as Partial<Record<Industry, { clipPath: string }>>;
+/** Each work cut out of its slate ground and lit for the piece it stands on, by tools/grade_art.py. */
+const cutoutOf = (industry: Industry) => (industry === 'brewery' ? BARE_BREWERY : `/assets/industries/cut-${industry}.webp`);
 
 /* ---- Link tokens, seen from above with their near side showing and travelling to the right ---- */
 
-/** Loose coal: broken facets with a cold sheen. */
-function coalHeap(x: number, y: number, width: number, height: number, count: number, salt: number) {
-  let out = `<path d="M${x} ${y + 4}q0-4 4-4h${width - 8}q4 0 4 4v${height - 8}q0 4-4 4h${8 - width}q-4 0-4-4z" fill="#07090b"/>`;
-  for (let i = 0; i < count; i++) {
-    const r = 5 + seeded(salt + i) * 4;
-    const cx = x + r + seeded(salt + i + 0.3) * (width - r * 2);
-    const cy = y + r * 0.8 + seeded(salt + i + 0.6) * (height - r * 1.7);
-    const p = (dx: number, dy: number) => `${(cx + dx * r).toFixed(1)} ${(cy + dy * r).toFixed(1)}`;
-    out += `<path d="M${p(-1, 0.1)}L${p(-0.4, -0.8)}L${p(0.5, -0.75)}L${p(1, 0)}L${p(0.5, 0.75)}L${p(-0.5, 0.7)}z" fill="#1d242c" stroke="#05070a" stroke-width="1.2"/><path d="M${p(-0.4, -0.8)}L${p(0.5, -0.75)}L${p(0.1, -0.1)}L${p(-1, 0.1)}z" fill="${seeded(salt + i * 3) > 0.45 ? '#6d7f93' : '#46535f'}"/>`;
-  }
-  return out;
-}
 /** Stretched to a square for baking. The token draws it back to its own proportions. */
 const tokenArt = (body: string) => bakeArt(`data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="128" viewBox="0 0 320 128"><defs>
 <radialGradient id="lamp"><stop offset="0" stop-color="#fffbe0"/><stop offset=".22" stop-color="#ffd668" stop-opacity=".9"/><stop offset="1" stop-color="#ff9a24" stop-opacity="0"/></radialGradient>
 <radialGradient id="brass" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff2c0"/><stop offset=".45" stop-color="#dba746"/><stop offset="1" stop-color="#6b4413"/></radialGradient>
-<linearGradient id="boiler" x2="0" y2="1"><stop offset="0" stop-color="#1b2027"/><stop offset=".22" stop-color="#8b9aa9"/><stop offset=".36" stop-color="#4b5764"/><stop offset=".72" stop-color="#1b2027"/><stop offset="1" stop-color="#07090c"/></linearGradient>
-<linearGradient id="deck" x2="0" y2="1"><stop offset="0" stop-color="#c48a49"/><stop offset="1" stop-color="#7c4d22"/></linearGradient>
-<linearGradient id="roof" x2="0" y2="1"><stop offset="0" stop-color="#5f9a7a"/><stop offset=".5" stop-color="#2f6a50"/><stop offset="1" stop-color="#1c4535"/></linearGradient></defs>
+<linearGradient id="boiler" x2="0" y2="1"><stop offset="0" stop-color="#5c6873"/><stop offset=".2" stop-color="#e3e9ec"/><stop offset=".42" stop-color="#8d9aa5"/><stop offset=".75" stop-color="#3d4650"/><stop offset="1" stop-color="#1a1e23"/></linearGradient></defs>
 <g stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`)}`, 512);
 
-const CANAL_BARGE = tokenArt(`<path d="M10 70q0 36 44 38h186q46-2 72-46z" fill="#04080c" opacity=".7"/>
-<path d="M2 58q-1 26 12 40M4 34q-3 10-2 14M300 88q14-8 18-24" fill="none" stroke="#a9d0e4" stroke-width="2.6" opacity=".7"/>
-<path d="M12 58q0 40 40 44h184q48-3 74-46z" fill="#4a2411" stroke="#120904" stroke-width="3"/>
-<path d="M18 80q10 15 36 16h182q38-2 60-26" fill="none" stroke="#e2b458" stroke-width="3"/>
-<path d="M12 58q0-30 36-31h190q46 3 72 29-26 28-72 31H48q-36-1-36-29z" fill="url(#deck)" stroke="#120904" stroke-width="3.4"/>
-<path d="M22 58q1-21 28-22h186q38 2 58 20-20 20-58 22H50q-27-1-28-20z" fill="#2a160a" stroke="#f0c98a" stroke-width="1.6" stroke-opacity=".8"/>
-<path d="M246 38.5V77q28-4 46-21-18-15-46-17.5z" fill="#a36c36" stroke="#120904" stroke-width="2"/><path d="M247 47h26M247 57h43M247 67h26" stroke="#5b3516" stroke-width="1.8"/>
-<path d="M44 36h88v42H44z" fill="#e9d3a0" stroke="#120904" stroke-width="2.6"/>
-<path d="M44 72h88v13H44z" fill="#8c2f22" stroke="#120904" stroke-width="2.6"/>
-<path d="M49 40h78v29H49z" fill="url(#roof)" stroke="#173a2c" stroke-width="1.6"/><path d="M54 44h68" stroke="#b7e0c4" stroke-width="2" opacity=".7"/>
-<path d="M76 47h22v15H76z" fill="#ffe08e" stroke="#6b4413" stroke-width="2"/><path d="M87 47v15" stroke="#6b4413" stroke-width="1.6"/>
-${[56, 74, 102, 120].map((x) => `<circle cx="${x}" cy="78.5" r="4.6" fill="url(#brass)" stroke="#120904" stroke-width="1.2"/><circle cx="${x}" cy="78.5" r="2.2" fill="#ffdc86"/>`).join('')}
-<circle cx="112" cy="52" r="6.5" fill="#14171b" stroke="#d8a648" stroke-width="2.4"/><circle cx="60" cy="54" r="4.5" fill="url(#brass)" stroke="#3b250a" stroke-width="1.2"/>
-<path d="M138 35h102v44H138z" fill="#7c4d22" stroke="#120904" stroke-width="2.6"/>${coalHeap(143, 38, 92, 38, 34, 7)}
-<path d="M171 34v46M205 34v46" stroke="#120904" stroke-width="6.5"/><path d="M171 35v44M205 35v44" stroke="#c48a49" stroke-width="3.6"/>
-<path d="M14 58h26" stroke="#120904" stroke-width="7"/><path d="M12 58h28" stroke="#f0d9a4" stroke-width="3.6"/><path d="M8 58h8" stroke="#b3301f" stroke-width="4.5"/>
-<circle cx="282" cy="56" r="26" fill="url(#lamp)" opacity=".85"/><circle cx="282" cy="56" r="6.5" fill="url(#brass)" stroke="#3b250a" stroke-width="1.6"/><circle cx="282" cy="55.5" r="3" fill="#fffbe0"/>`);
+/** At the size of the overview only these read: a hull, a cabin roof, two planes of cargo and one lamp. */
+const CANAL_BARGE = tokenArt(`<path d="M10 74q2 40 48 42h182q46-2 72-48z" fill="#0b0a09" opacity=".6"/>
+<path d="M8 62q2 44 48 46h180q48-2 76-46z" fill="#6d3a1c" stroke="#17100a" stroke-width="5"/>
+<path d="M22 86q14 13 38 13h174q34-1 56-19" fill="none" stroke="#e9bd68" stroke-width="5"/>
+<path d="M8 62q0-34 44-36h184q48 3 76 36-28 24-76 26H52Q10 86 8 62z" fill="#d49a58" stroke="#17100a" stroke-width="5"/>
+<path d="M24 58q4-22 32-23h178q36 2 58 22" fill="none" stroke="#ffe2ae" stroke-width="4"/>
+<path d="M46 34h76v26H46z" fill="#7fb295" stroke="#17100a" stroke-width="4"/><path d="M46 60h76v22H46z" fill="#2c5f4a" stroke="#17100a" stroke-width="4"/>
+<path d="M136 33h100v27H136z" fill="#efe0bd" stroke="#17100a" stroke-width="4"/><path d="M136 60h100v22H136z" fill="#a3814f" stroke="#17100a" stroke-width="4"/>
+<path d="M186 33v49" stroke="#17100a" stroke-width="5"/>
+<circle cx="276" cy="59" r="30" fill="url(#lamp)" opacity=".8"/><circle cx="276" cy="59" r="9" fill="#ffe9a6" stroke="#5a3a12" stroke-width="3"/>`);
 
-const wheel = (x: number, y: number, r: number, spokes: number) =>
-  `<circle cx="${x}" cy="${y}" r="${r}" fill="#0c0f13" stroke="#050608" stroke-width="2.4"/><circle cx="${x}" cy="${y}" r="${r - 1.8}" fill="none" stroke="#b9862f" stroke-width="2.2"/>${Array.from({ length: spokes }, (_, i) => {
-    const a = (i / spokes) * Math.PI;
-    return `<path d="M${(x - Math.cos(a) * (r - 3)).toFixed(1)} ${(y - Math.sin(a) * (r - 3)).toFixed(1)}L${(x + Math.cos(a) * (r - 3)).toFixed(1)} ${(y + Math.sin(a) * (r - 3)).toFixed(1)}" stroke="#c9563a" stroke-width="1.9"/>`;
-  }).join('')}<circle cx="${x}" cy="${y}" r="2.6" fill="url(#brass)"/>`;
-const STEAM_LOCO = tokenArt(`<path d="M8 96h298l-8 16H18z" fill="#04060a" opacity=".7"/>
-${[34, 62, 90].map((x) => wheel(x, 94, 11.5, 4)).join('')}${[150, 186, 222].map((x) => wheel(x, 91, 16, 5)).join('')}${[256, 280].map((x) => wheel(x, 97, 9.5, 4)).join('')}
-<path d="M150 95h72" stroke="#050608" stroke-width="6"/><path d="M150 94.5h72" stroke="#cdd6de" stroke-width="3"/>
-<path d="M10 30h98v56H10z" fill="#20262e" stroke="#050608" stroke-width="3"/><path d="M10 76h98v12H10z" fill="#10141a" stroke="#050608" stroke-width="2.4"/><path d="M14 82h90" stroke="#dba746" stroke-width="2.2"/><path d="M13 33h92" stroke="#7f8d9b" stroke-width="2"/>
-${coalHeap(17, 37, 84, 36, 32, 31)}
-<path d="M106 78h184v9H106z" fill="#8f2b1e" stroke="#050608" stroke-width="2.4"/><path d="M108 80h180" stroke="#f0a27e" stroke-width="1.4" opacity=".8"/>
-<path d="M150 34h118q18 3 18 24t-18 24H150z" fill="url(#boiler)" stroke="#050608" stroke-width="3"/>
-${[172, 202, 232].map((x) => `<path d="M${x} 35v46" stroke="#6b4413" stroke-width="5"/><path d="M${x} 36v44" stroke="#e8bb5c" stroke-width="2.6"/>`).join('')}
-<path d="M260 34.5q5 23 0 47h8q18-4 18-23.5T268 34.5z" fill="#262d35" stroke="#050608" stroke-width="2.4"/>
-<path d="M112 23h42v62h-42z" fill="#11151b" stroke="#050608" stroke-width="3"/><path d="M116 27h34v40h-34z" fill="#343e49" stroke="#dba746" stroke-width="2.2"/><path d="M120 31h26" stroke="#aebccb" stroke-width="2.2" opacity=".8"/>
-<path d="M117 72h13v10h-13zM135 72h13v10h-13z" fill="#ffc861" stroke="#6b4413" stroke-width="1.6"/>
-<circle cx="187" cy="54" r="13" fill="url(#brass)" stroke="#3b250a" stroke-width="2.2"/><ellipse cx="183" cy="49" rx="4.5" ry="3" fill="#fffbe0" opacity=".85"/>
-<circle cx="217" cy="54" r="7.5" fill="url(#brass)" stroke="#3b250a" stroke-width="1.8"/>
-<circle cx="250" cy="53" r="13.5" fill="#1a2027" stroke="#050608" stroke-width="2.4"/><circle cx="250" cy="53" r="10.5" fill="none" stroke="#dba746" stroke-width="2.8"/><circle cx="250" cy="53" r="7" fill="#020304"/>
-<path d="M288 38h9v44h-9z" fill="#a5321f" stroke="#050608" stroke-width="2.4"/><path d="M298 44h8M298 75h8" stroke="#aebccb" stroke-width="7"/>
-<circle cx="292" cy="59" r="26" fill="url(#lamp)" opacity=".9"/><circle cx="289" cy="59" r="7" fill="url(#brass)" stroke="#3b250a" stroke-width="1.6"/><circle cx="290" cy="59" r="3.6" fill="#fffbe0"/>`);
+const wheel = (x: number, y: number, r: number) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="#1a1714" stroke="#17100a" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${r - 4}" fill="none" stroke="#c9563a" stroke-width="4"/><circle cx="${x}" cy="${y}" r="3.5" fill="#e8bb5c"/>`;
+/** A long bright boiler between a dark tender and a lamp, over a few large wheels. */
+const STEAM_LOCO = tokenArt(`<path d="M8 100h300l-10 15H20z" fill="#0b0a09" opacity=".6"/>
+${[40, 80].map((x) => wheel(x, 95, 15)).join('')}${[146, 188, 230].map((x) => wheel(x, 92, 19)).join('')}${wheel(272, 98, 13)}
+<path d="M146 95h84" stroke="#17100a" stroke-width="9"/><path d="M146 94h84" stroke="#dfe6ea" stroke-width="4.5"/>
+<path d="M8 34h92v54H8z" fill="#3a434c" stroke="#17100a" stroke-width="5"/><path d="M12 38h84" stroke="#aab4ba" stroke-width="4"/>
+<path d="M16 50q10-14 22-7 10-10 24-1 14-7 28 8v10H16z" fill="#15181c"/><path d="M26 48l10-5M54 45l12-3" stroke="#8b98a4" stroke-width="4"/>
+<path d="M138 32h132q24 3 24 28t-24 26H138z" fill="url(#boiler)" stroke="#17100a" stroke-width="5"/>
+<path d="M142 42h132" stroke="#f3f6f7" stroke-width="6"/>
+<path d="M190 33v52M236 33v52" stroke="#e8bb5c" stroke-width="5"/>
+<path d="M102 20h44v66h-44z" fill="#8f2f22" stroke="#17100a" stroke-width="5"/><path d="M107 26h34" stroke="#f3b08a" stroke-width="5"/><path d="M111 40h26v18h-26z" fill="#ffd98a" stroke="#4d2c0c" stroke-width="3"/>
+<circle cx="213" cy="56" r="10" fill="url(#brass)" stroke="#3b250a" stroke-width="3"/>
+<circle cx="258" cy="56" r="12" fill="#17191c" stroke="#e0b458" stroke-width="4"/>
+<circle cx="294" cy="60" r="27" fill="url(#lamp)" opacity=".85"/><circle cx="292" cy="60" r="8" fill="#ffe9a6" stroke="#5a3a12" stroke-width="3"/>`);
 
 const HANDSHAKE = '/assets/industries/handshake.webp';
 
@@ -260,7 +224,7 @@ export function IndustryArt({ industry, x = 0, y = 0, size = 48, height = size, 
 
 /** The miniature alone, cut out of its slate ground, to stand on a player's color. */
 export function IndustryCutout({ industry, x = 0, y = 0, size = 48 }: Pick<ArtProps, 'x' | 'y' | 'size'> & { industry: Industry }) {
-  return <image href={useBakedArt(industry === 'brewery' ? BARE_BREWERY : ART[industry])} x={x} y={y} width={size} height={size} style={CUTOUTS[industry]} />;
+  return <image href={useBakedArt(cutoutOf(industry))} x={x} y={y} width={size} height={size} />;
 }
 
 interface TokenArtProps { width: number; height: number }
@@ -272,9 +236,11 @@ export function SteamLocoArt({ width, height }: TokenArtProps) {
   return <image href={useBakedArt(STEAM_LOCO)} x={-width / 2} y={-height / 2} width={width} height={height} preserveAspectRatio="none" />;
 }
 
-/** The same miniature for HTML, for example on cards and player mats. */
-export function IndustryThumb({ industry, size, className = '' }: { industry: Industry; size?: number; className?: string }) {
-  return <img src={useBakedArt(ART[industry])} alt="" aria-hidden draggable={false} width={size} height={size} className={`object-cover ${className}`} />;
+/** The same miniature for HTML: painted on its slate, or `cut` out to stand on whatever lies behind it. */
+export function IndustryThumb({ industry, size, cut = false, className = '' }: {
+  industry: Industry; size?: number; cut?: boolean; className?: string;
+}) {
+  return <img src={useBakedArt(cut ? cutoutOf(industry) : ART[industry])} alt="" aria-hidden draggable={false} width={size} height={size} className={`object-cover ${className}`} />;
 }
 
 export function MerchantHandshakeArt({ x = 0, y = 0, size = 48, height = size, opacity }: ArtProps) {

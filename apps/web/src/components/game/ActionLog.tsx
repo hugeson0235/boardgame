@@ -18,7 +18,7 @@ export function ActionLog({ table }: { table: Table }) {
   }, [active]);
 
   return (
-    <div className="steam-log" data-testid="action-log">
+    <div className="steam-log" data-testid="action-log" data-empty={entries.length === 0}>
       {online && <p className="steam-log-note">{t('log.since')}</p>}
       {entries.length === 0 && <p className="steam-log-note">{t('log.empty')}</p>}
       <ol>

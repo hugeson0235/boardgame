@@ -1,7 +1,9 @@
 import { PLAYER_COLORS, type PlayerColor, type Region } from '@boardgame/game-brass-birmingham';
 
 export const COLOR_IDS = Object.keys(PLAYER_COLORS) as PlayerColor[];
-export const playerColor = (color: string): string => PLAYER_COLORS[color as PlayerColor] ?? '#8a949e';
+/** The paint on the pieces: each player's own color, a little clearer than in the rules so that it carries across the table. */
+const PIGMENTS: Record<PlayerColor, string> = { red: '#d64d43', yellow: '#e9b742', purple: '#975aba', white: '#e6d9bd' };
+export const playerColor = (color: string): string => PIGMENTS[color as PlayerColor] ?? '#8a949e';
 /** Ink that stays readable on the given player color. */
 export const inkOn = (color: string): string => (color === 'white' || color === 'yellow' ? '#1b1e22' : '#ffffff');
 

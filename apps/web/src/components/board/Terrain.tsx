@@ -28,7 +28,7 @@ export const Terrain = memo(function Terrain({ ground }: { ground: RefObject<HTM
   return (
     <div ref={ground} aria-hidden className="board-ground">
       <img src={`/assets/county-${theme}.webp`} width={LAND.width} height={LAND.height} style={LAND_PLACE} alt="" draggable={false} />
-      <img src="/assets/mist.webp" width={SKY.width} height={SKY.height} className="board-mist" style={SKY_PLACE} alt="" draggable={false} />
+      <img src={`/assets/mist-${theme}.webp`} width={SKY.width} height={SKY.height} className="board-mist" style={SKY_PLACE} alt="" draggable={false} />
     </div>
   );
 });

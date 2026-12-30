@@ -5,7 +5,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLocale, useT } from '../../i18n';
 import { ACTION_KINDS, type ActionKind } from '../../lib/draft';
 import { useDraftStore } from '../../store/draftStore';
-import { useGameStore } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
 import { useFlow } from './ActionFlow';
 import { ActionMedallion, useBuildPicker } from './ActionWizard';
@@ -14,44 +13,30 @@ import { DragCardOverlay } from './DragCardOverlay';
 import { useCardDrag } from './useCardDrag';
 import '../../styles/steam-bottom.css';
 
-/** Where each seal sits on the arc, as fractions of its width from the middle of its foot. */
-const ARC: [number, number][] = [
-  [-0.408, 0], [-0.332, -0.157], [-0.177, -0.243], [0, -0.27], [0.177, -0.243], [0.332, -0.157], [0.408, 0],
-];
-const TRACERY = Array.from({ length: 15 }, (_, i) => {
-  const angle = (Math.PI * i) / 14;
-  return { x: 200 - Math.cos(angle) * 163, y: 150 - Math.sin(angle) * 108 };
-});
-const BAND = 'M4 184V150A196 146 0 0 1 396 150V184z';
+/** The arch is drawn 360 by 99, and the middle of every seal is a point of the same drawing. */
+const ARCH = { width: 360, height: 99 };
+const SEALS: [number, number][] = [[27, 73], [78, 47], [129, 32], [180, 25], [231, 32], [282, 47], [333, 73]];
+const BAND = 'M1 99V82A179 79.5 0 0 1 359 82V99z';
 
 /** Wrought iron and burnished gold, set into the corner of the table. */
 const ArchFrame = memo(function ArchFrame() {
   return (
-    <svg className="steam-arc-frame" viewBox="0 0 400 184" preserveAspectRatio="none" aria-hidden>
+    <svg className="steam-arc-frame" viewBox={`0 0 ${ARCH.width} ${ARCH.height}`} preserveAspectRatio="none" aria-hidden>
       <defs>
-        <linearGradient id="arc-gold" x2="1" y2="1">
-          <stop offset="0" stopColor="#cdb27a" /><stop offset="0.35" stopColor="#7f6236" /><stop offset="0.65" stopColor="#4a3821" /><stop offset="1" stopColor="#b3945a" />
+        <linearGradient id="arc-gold" x2="1" y2="0.3">
+          <stop offset="0" stopColor="#e2c993" /><stop offset="0.35" stopColor="#967749" /><stop offset="0.7" stopColor="#4a3821" /><stop offset="1" stopColor="#8f7040" />
         </linearGradient>
-        <radialGradient id="arc-iron" cx="0.5" cy="1" r="0.95">
-          <stop offset="0" stopColor="#0b0a0a" /><stop offset="0.6" stopColor="#121112" /><stop offset="1" stopColor="#2a2623" />
-        </radialGradient>
-        <clipPath id="arc-shape"><path d={BAND} /></clipPath>
+        <linearGradient id="arc-iron" x2="0" y2="1">
+          <stop offset="0" stopColor="#1d1b19" /><stop offset="0.5" stopColor="#100f10" /><stop offset="1" stopColor="#0c0b0c" />
+        </linearGradient>
       </defs>
-      <path d={BAND} fill="url(#arc-iron)" fillOpacity="0.96" />
-      <g clipPath="url(#arc-shape)" fill="none" stroke="#8f7040">
-        {TRACERY.map(({ x, y }) => (
-          <g key={x} strokeOpacity="0.42">
-            <circle cx={x} cy={y} r="35" strokeWidth="1.4" />
-            <circle cx={x} cy={y} r="29" strokeWidth="0.7" />
-            <path d={`M${x - 18} ${y}q18-9 18-27 0 18 18 27-18 9-18 27 0-18-18-27z`} strokeWidth="0.8" />
-          </g>
-        ))}
-      </g>
-      <path d="M73 184V150A127 71 0 0 1 327 150V184z" fill="#0c0b0b" stroke="url(#arc-gold)" strokeWidth="1.6" />
-      <path d={BAND} fill="none" stroke="#0b0907" strokeWidth="7" />
-      <path d={BAND} fill="none" stroke="url(#arc-gold)" strokeWidth="3" />
-      <path d="M11 184V150A189 139 0 0 1 389 150V184" fill="none" stroke="#b3945a" strokeOpacity="0.5" strokeWidth="0.9" />
-      <path d="M186 6q7 0 14-5 7 5 14 5-6 5-14 11-8-6-14-11z" fill="url(#arc-gold)" stroke="#0b0907" strokeWidth="1.2" />
+      <path data-part="band" d={BAND} fill="url(#arc-iron)" />
+      {/* One cast rib follows the seals. Nothing is cut out beneath them. */}
+      <path d="M41 99A146 48 0 0 1 319 99" fill="none" stroke="#08090b" strokeWidth="1.6" />
+      <path d="M42 99.800A146 48 0 0 1 318 99.8" fill="none" stroke="#967749" strokeOpacity="0.3" strokeWidth="0.7" />
+      <path d={BAND} fill="none" stroke="#08090b" strokeWidth="4" />
+      <path data-part="rim" d={BAND} fill="none" stroke="url(#arc-gold)" strokeWidth="1.5" />
+      <path d="M4.5 99V82A175.5 76 0 0 1 180 6" fill="none" stroke="#e2c993" strokeOpacity="0.4" strokeWidth="0.6" />
     </svg>
   );
 });
@@ -73,7 +58,7 @@ function ActionArc({ dropKind }: { dropKind: ActionKind | null }) {
     <>
       <div className="steam-arc-seals" role="group" aria-label={t('tab.action')}>
         {ACTION_KINDS.map((kind, i) => (
-          <span key={kind} className="steam-arc-seat" style={{ '--ax': ARC[i]![0], '--ay': ARC[i]![1] } as CSSProperties}>
+          <span key={kind} className="steam-arc-seat" style={{ left: `${SEALS[i]![0] / ARCH.width * 100}%`, top: `${SEALS[i]![1] / ARCH.height * 100}%` }}>
             <ActionMedallion kind={kind} targeted={dropKind === kind} />
           </span>
         ))}
@@ -84,6 +69,9 @@ function ActionArc({ dropKind }: { dropKind: ActionKind | null }) {
     </>
   );
 }
+
+/** An action is chosen, and the card that pays for it is not. */
+const useWantsCard = () => useDraftStore(({ kind, cardId, scoutIds }) => kind !== null && (kind === 'scout' ? scoutIds.length < 3 : !cardId));
 
 function useStep(): string {
   const t = useT();
@@ -120,13 +108,16 @@ function ExecutionArch() {
   // The mat brings its own pair of pills while it covers these.
   const covered = useUiStore((s) => s.matModalOpen);
   const { action } = resolution;
+  // Until the card is chosen there is nothing to confirm, and the step already says so.
+  const wantsCard = useWantsCard();
   return (
     <div className="steam-arch" data-testid="execution-arch" data-kind={kind}>
       <p className="steam-arch-head">{t('tab.action')} <span>{done + 1}/{total}</span></p>
-      <p className="steam-arch-step" data-testid="action-step" aria-live="polite">{step}</p>
+      {/* A lit button says "ready" by itself. The words are left to screen readers. */}
+      <p className={`steam-arch-step ${action && !picking ? 'sr-only' : ''}`} data-testid="action-step" aria-live="polite">{step}</p>
       {kind && !covered && (
         <div className="steam-arch-pills">
-          {!picking && (
+          {!picking && !wantsCard && (
             <button type="button" className="steam-pill" disabled={!action || busy} data-testid="action-confirm"
               title={t('wiz.confirm', { action: t(`action.${kind}`) })} onClick={() => { if (action) void perform(action); }}>
               <Check size={16} aria-hidden />{t('wiz.commit')}
@@ -159,7 +150,7 @@ const CornerArch = memo(function CornerArch({ dropKind }: { dropKind: ActionKind
 export function HandBar() {
   const t = useT();
   const locale = useLocale();
-  const { table, resolution } = useFlow();
+  const { table } = useFlow();
   const { enabled, drag, handlers, onCardPointerDown, onCardClick } = useCardDrag();
   const { cardId, scoutIds, kind, setHoveredCard } = useDraftStore(
     useShallow(({ cardId, scoutIds, kind, setHoveredCard }) => ({ cardId, scoutIds, kind, setHoveredCard })),
@@ -167,13 +158,10 @@ export function HandBar() {
   const picking = useBuildPicker();
   /** The card a building would spend, while the picker points at it. */
   const spent = useDraftStore((s) => (picking ? s.hoveredCardId : null));
-  const setViewer = useGameStore((s) => s.setViewer);
   const { state, handOwnerId, handVisible, mode } = table;
   const owner = state.players.find((p) => p.id === handOwnerId);
-  const needsCard = kind !== null && (kind === 'scout' ? scoutIds.length < 3 : !cardId);
-  // Once the next answer is on the map, the hand gets out of its way: raised, it covers the southern towns.
-  const paidFromHand = kind === 'loan' || kind === 'pass' || kind === 'develop' || kind === 'scout';
-  const raised = needsCard || !!drag || !!spent || (paidFromHand && !resolution.unresolved);
+  // Once the card is chosen, the hand gets out of the map's way: raised, it covers the southern towns.
+  const raised = useWantsCard() || !!spent;
   const unhover = () => setHoveredCard(null);
   return (
     <section
@@ -182,14 +170,8 @@ export function HandBar() {
       data-dragging={!!drag}
       aria-label={owner && t('hand.title', { name: owner.displayName })}
     >
-      {(mode === 'sandbox' || mode === 'replay') && (
-        <div className="steam-iron steam-hand-aside">
-          <select className="field steam-viewer" aria-label={t('replay.viewing')} title={t('replay.viewing')} value={handOwnerId ?? ''} data-testid="hand-viewer" onChange={(e) => setViewer(e.target.value)}>
-            {state.players.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
-          </select>
-        </div>
-      )}
-      <div className="hand-fan" data-raised={raised} data-fx-anchor="hand">
+      <div className="hand-fan" data-raised={raised} data-fx-anchor="hand"
+        style={{ '--cards': owner?.hand.length ?? 0 } as CSSProperties}>
         {!owner || !handVisible ? (
           <p className="steam-iron steam-panel steam-hand-note">{t('hand.hidden')}</p>
         ) : owner.hand.length === 0 ? (

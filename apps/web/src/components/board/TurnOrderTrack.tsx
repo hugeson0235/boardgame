@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { INCOME_TRACK, LINK_LIMIT, incomeLevel, type BrassState } from '@boardgame/game-brass-birmingham';
 import { WifiOff } from 'lucide-react';
 import { characterName, useLocale, useT } from '../../i18n';
@@ -28,9 +28,11 @@ export function TurnOrderTrack({ state, currentId, onInspectPlayer, onHover }: {
   const t = useT();
   const locale = useLocale();
   const seats = useGameStore((s) => s.online?.room?.seats);
+  const turns = state.turnOrder.length;
+  const first = Math.max(0, state.turnOrder.indexOf(currentId ?? ''));
   return (
     <section className="steam-plaques steam-iron" aria-label={t('table.turnOrder')} data-testid="turn-order" data-players={state.turnOrder.length}>
-      {state.turnOrder.map((id) => {
+      {state.turnOrder.map((id, i) => {
         const p = state.players.find((x) => x.id === id)!;
         const active = id === currentId;
         const offline = seats?.find((s) => s.playerId === id)?.connected === false;
@@ -55,6 +57,8 @@ export function TurnOrderTrack({ state, currentId, onInspectPlayer, onHover }: {
         return (
           <article key={id} aria-current={active ? 'true' : undefined} data-testid={`turn-player-${id}`}
             data-fx-anchor={`player-${id}`} className="steam-plaque"
+            // On a phone whoever is to act comes first, and the rest follow in the order they will play.
+            style={{ '--seat': (i - first + turns) % turns } as CSSProperties}
             {...hoverTarget(onHover, describe)}>
             <header className="steam-plaque-name">
               <span className="min-w-0 truncate">{p.displayName}</span>
@@ -62,7 +66,7 @@ export function TurnOrderTrack({ state, currentId, onInspectPlayer, onHover }: {
             </header>
             <div className="steam-frame steam-plaque-body">
               <span className="steam-portrait" title={tooltip(characterName(p.characterId, locale) ?? undefined)}>
-                <Medallion color={p.color} name={p.displayName} characterId={p.characterId} size={active ? 52 : 48} />
+                <Medallion color={p.color} name={p.displayName} characterId={p.characterId} size={active ? 64 : 58} />
               </span>
               <dl className="steam-stats">
                 {stat(t('table.vp'), <VpHex />, p.vp, `vp-${id}`)}

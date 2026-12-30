@@ -93,8 +93,7 @@ function GameMenu({ onClose, table, networkMode, onCycleNetwork, onReplayTurn }:
       <button ref={resume} type="button" className="steam-pill menu-pill" data-testid="btn-menu-resume" onClick={onClose}>
         <Play size={17} aria-hidden />{t('gameMenu.resume')}
       </button>
-      <section>
-        <h3 className="menu-heading">{t('gameMenu.settings')}</h3>
+      <section aria-label={t('gameMenu.settings')}>
         <div className="menu-grid">
           <div>
             <Switch Icon={Music} label={t('gameMenu.music')} on={ui.musicEnabled} testId="menu-music-toggle" onClick={ui.toggleMusic} />

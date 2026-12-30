@@ -59,6 +59,8 @@ function Ledger({ state, activeId, onClose }: Omit<Props, 'open'>) {
     return () => document.removeEventListener('keydown', keydown);
   }, [onClose]);
   return (
+    <>
+    <div className="steam-scrim" aria-hidden />
     <section id="progress-panel" className="steam-ledger steam-income pointer-events-auto"
       data-testid="progress-track" data-expanded="true" aria-label={t('table.incomeTrack')}>
       <LedgerCorners />
@@ -86,5 +88,6 @@ function Ledger({ state, activeId, onClose }: Omit<Props, 'open'>) {
         ))}
       </ol>
     </section>
+    </>
   );
 }

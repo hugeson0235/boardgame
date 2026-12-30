@@ -10,7 +10,12 @@ export interface SteamHoverInfo {
   /** Where the pointer entered, in viewport pixels. */
   x: number;
   y: number;
+  /** What the card must not cover, measured once as the pointer entered: the whole town, or a small area on a long route. */
+  source: Rect;
 }
+interface Rect { left: number; top: number; right: number; bottom: number }
+/** What the thing under the pointer says about itself. The rest is measured. */
+export type HoverText = Omit<SteamHoverInfo, 'x' | 'y' | 'source'>;
 export type OnHover = (info: SteamHoverInfo | null) => void;
 
 /** Words that appear on the cards alone. Everything else comes from the shared strings. */
@@ -29,12 +34,19 @@ const TEXT = {
 export const hoverText = (key: keyof typeof TEXT, locale: Locale, n: string | number = '') =>
   TEXT[key][locale === 'ko' ? 0 : 1].replace('{n}', String(n));
 
+const PLACES = '[data-testid^="city-"], [data-testid^="merchant-city-"]';
 /** Handlers for something that explains itself under the pointer. Without `onHover` it stays inert, and touch never triggers it. */
-export function hoverTarget(onHover: OnHover | undefined, describe: () => Omit<SteamHoverInfo, 'x' | 'y'>) {
+export function hoverTarget(onHover: OnHover | undefined, describe: () => HoverText) {
   if (!onHover) return {};
   return {
     onPointerEnter: (event: PointerEvent) => {
-      if (event.pointerType !== 'touch') onHover({ ...describe(), x: event.clientX, y: event.clientY });
+      if (event.pointerType === 'touch') return;
+      const { clientX: x, clientY: y } = event;
+      const target = event.currentTarget;
+      // A route can cross half the map. Only the stretch being pointed at has to stay in view.
+      const source = target.matches('[data-testid^="link-"]') ? { left: x - 24, top: y - 24, right: x + 24, bottom: y + 24 }
+        : (target.closest(PLACES) ?? target).getBoundingClientRect();
+      onHover({ ...describe(), x, y, source });
     },
     onPointerLeave: () => onHover(null),
   };
@@ -123,12 +135,35 @@ export function useHoverCard(delayMs = 200) {
 }
 
 const MARGIN = 8;
-const AWAY = { x: 18, y: 20 };
-/** Beside the pointer, on whichever side has the room. */
-function beside(pointer: number, size: number, limit: number, away: number) {
-  const after = pointer + away;
-  const start = after + size + MARGIN <= limit ? after : pointer - away - size;
-  return Math.round(Math.max(MARGIN, Math.min(limit - size - MARGIN, start)));
+const GAP = 10;
+/** Every town, and every piece of the table's frame. The card would rather lie on open country than on any of them. */
+const NEIGHBORS = `[data-testid="svg-board"] :is(${PLACES}), .steam-plaque, .steam-column, .steam-rail, .steam-arc, .steam-crest, .steam-tabs, .fan-slot`;
+const overlap = (a: Rect, b: Rect) =>
+  Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+
+/** Beside, above or below the source, wherever the card hides the least of the table. */
+function placeCard(source: Rect, width: number, height: number): { x: number; y: number } {
+  const neighbors = Array.from(document.querySelectorAll(NEIGHBORS), (element) => element.getBoundingClientRect());
+  const { innerWidth, innerHeight } = window;
+  const within = (at: number, size: number, limit: number) => Math.max(MARGIN, Math.min(limit - size - MARGIN, at));
+  const middle = { x: (source.left + source.right - width) / 2, y: (source.top + source.bottom - height) / 2 };
+  const down = [middle.y, source.top, source.bottom - height];
+  const along = [middle.x, source.left, source.right - width];
+  const candidates = [
+    ...down.map((y) => ({ x: source.right + GAP, y })), ...down.map((y) => ({ x: source.left - GAP - width, y })),
+    ...along.map((x) => ({ x, y: source.top - GAP - height })), ...along.map((x) => ({ x, y: source.bottom + GAP })),
+  ];
+  let best = candidates[0]!;
+  let lowest = Infinity;
+  candidates.forEach((candidate, i) => {
+    const x = within(candidate.x, width, innerWidth);
+    const y = within(candidate.y, height, innerHeight);
+    const card = { left: x, top: y, right: x + width, bottom: y + height };
+    // The source counts far more than anything else, and among equals the first side wins.
+    const score = overlap(card, source) * 1000 + neighbors.reduce((sum, rect) => sum + overlap(card, rect), 0) + i;
+    if (score < lowest) [lowest, best] = [score, { x, y }];
+  });
+  return best;
 }
 
 const Corner = () => (
@@ -140,7 +175,7 @@ const Corner = () => (
 );
 
 /**
- * Steam's plum hover card. It follows the pointer without rendering again, and lets every event through.
+ * Steam's plum hover card. It takes its place once and stays there until it is put away, and lets every event through.
  * Purely visual: whatever it describes carries the same words in its own accessible name.
  */
 export function SteamHoverCard({ info }: { info: SteamHoverInfo | null }) {
@@ -148,15 +183,8 @@ export function SteamHoverCard({ info }: { info: SteamHoverInfo | null }) {
   useLayoutEffect(() => {
     const element = card.current;
     if (!info || !element) return;
-    const { offsetWidth, offsetHeight } = element;
-    const place = (x: number, y: number) => {
-      element.style.left = `${beside(x, offsetWidth, window.innerWidth, AWAY.x)}px`;
-      element.style.top = `${beside(y, offsetHeight, window.innerHeight, AWAY.y)}px`;
-    };
-    const follow = (event: globalThis.PointerEvent) => place(event.clientX, event.clientY);
-    place(info.x, info.y);
-    window.addEventListener('pointermove', follow, { passive: true });
-    return () => window.removeEventListener('pointermove', follow);
+    const { x, y } = placeCard(info.source, element.offsetWidth, element.offsetHeight);
+    element.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
   }, [info]);
   if (!info) return null;
   return createPortal(

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { COAL_MARKET, IRON_MARKET, buyPrice } from '@boardgame/game-brass-birmingham';
 import { useLocale, useT } from '../../i18n';
+import { useDraftStore } from '../../store/draftStore';
 import { Cube } from './icons';
 import { hoverTarget, hoverText, type OnHover } from './SteamHoverCard';
 import '../../styles/steam-hud.css';
@@ -44,19 +45,43 @@ function Column({ kind, count, onHover }: { kind: Mineral; count: number; onHove
 export function MarketDock({ coal, iron, drawerOpen, onHover }: { coal: number; iron: number; drawerOpen: boolean; onHover?: OnHover }) {
   const t = useT();
   const [expanded, setExpanded] = useState(false);
+  const shelf = useRef<HTMLElement>(null);
+  // Unfolded, it lies over the map. The next press anywhere else only puts it away, and an action does so by itself.
+  useEffect(() => {
+    if (!expanded) return;
+    const swallow = (event: Event) => { event.preventDefault(); event.stopPropagation(); };
+    const press = (event: PointerEvent) => {
+      if (shelf.current?.contains(event.target as Node)) return;
+      swallow(event);
+      setExpanded(false);
+      // The press must not reach the slot underneath as a click either.
+      window.addEventListener('click', swallow, { capture: true, once: true });
+      window.addEventListener('pointerup', () => window.setTimeout(() => window.removeEventListener('click', swallow, true)), { once: true });
+    };
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      swallow(event);
+      setExpanded(false);
+    };
+    window.addEventListener('pointerdown', press, true);
+    window.addEventListener('keydown', keydown, true);
+    const unsubscribe = useDraftStore.subscribe(({ kind, cardId, draggingCardId }) => {
+      if (kind || cardId || draggingCardId) setExpanded(false);
+    });
+    return () => {
+      window.removeEventListener('pointerdown', press, true);
+      window.removeEventListener('keydown', keydown, true);
+      unsubscribe();
+    };
+  }, [expanded]);
   return (
-    <aside className="steam-iron steam-market-tower" data-drawer={drawerOpen} data-expanded={expanded} aria-label={t('market.title')}>
+    <aside ref={shelf} className="steam-iron steam-market-tower" data-drawer={drawerOpen} data-expanded={expanded} aria-label={t('market.title')}>
       <div className="steam-columns">
         <Column kind="coal" count={coal} onHover={onHover} />
         <Column kind="iron" count={iron} onHover={onHover} />
       </div>
       <button type="button" data-testid="btn-market-expand" aria-expanded={expanded} className="steam-market-fold"
-        aria-label={t(expanded ? 'market.collapse' : 'market.expand')} onClick={() => setExpanded(!expanded)}
-        onKeyDown={(e) => {
-          if (e.key !== 'Escape' || !expanded) return;
-          e.preventDefault();
-          setExpanded(false);
-        }} />
+        aria-label={t(expanded ? 'market.collapse' : 'market.expand')} onClick={() => setExpanded(!expanded)} />
     </aside>
   );
 }

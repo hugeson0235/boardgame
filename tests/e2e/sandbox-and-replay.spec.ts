@@ -41,7 +41,8 @@ test('edit the sandbox, lay rail, replay two actions and round-trip a branch', a
   await page.getByTestId('action-confirm').click();
   await expect(cash).toHaveText('77');
   await expect(page.getByTestId('income-p1')).toHaveText('-3');
-  await expect(page.getByTestId('hand-viewer')).toHaveValue('p2');
+  await openDrawerTab(page, 'sandbox');
+  await expect(page.getByTestId('sandbox-editor-panel').getByTestId('hand-viewer')).toHaveValue('p2');
   await openDrawerTab(page, 'log');
   await expect(page.getByTestId('action-log').getByRole('listitem')).toHaveCount(2);
 
@@ -55,7 +56,11 @@ test('edit the sandbox, lay rail, replay two actions and round-trip a branch', a
   });
   await importFromHub(page, history, 'replay');
   await expect(page.getByTestId('replay-scrubber')).toBeVisible();
-  // A replay's drawer is the log and nothing else.
+  // Whose hand is seen, the branch and the export are in the drawer, and the row at the bottom is for the moves alone.
+  for (const id of ['hand-viewer', 'btn-branch-sandbox', 'btn-export-json']) {
+    await expect(page.getByTestId('drawer').getByTestId(id)).toBeVisible();
+    await expect(page.getByTestId('replay-scrubber').getByTestId(id)).toHaveCount(0);
+  }
   await expect(page.getByTestId('drawer-title')).toHaveText('게임 기록');
   await expect(page.getByTestId('drawer').getByRole('tab')).toHaveCount(0);
   const position = page.getByTestId('replay-range');
@@ -142,7 +147,8 @@ test('sell, scout, develop and build by answering on the board', async ({ page }
     await page.getByTestId('action-scout').click();
     for (let i = 0; i < 3; i++) {
       await expect(step).toHaveText(`카드 선택 (${i}/3)`);
-      await expect(confirm).toBeDisabled();
+      // Until its cards are chosen there is nothing to confirm.
+      await expect(confirm).toHaveCount(0);
       await cards(page).nth(i).click();
     }
     await expect(step).toHaveText('확정 가능');

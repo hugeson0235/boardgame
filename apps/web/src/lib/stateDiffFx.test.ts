@@ -3,7 +3,7 @@ import {
   brassBirminghamGame as game, COAL_MARKET, IRON_MARKET, projectState,
   type BrassAction, type BrassState,
 } from '@boardgame/game-brass-birmingham';
-import { BOXES, LINK_SHAPES, SLOT } from '../components/board/geometry';
+import { BOXES, clearanceOf, LINK_SHAPES, SLOT } from '../components/board/geometry';
 import { boardMatrix, boardPoint, marketCenter, projectPoint, slotCenter } from './fxTypes';
 import { diffStateToFx, isForwardStep } from './stateDiffFx';
 import { hydrateView } from './view';
@@ -284,5 +284,14 @@ describe('FX positions', () => {
     expect(projectPoint({ x: 30, y: 40 }, boardMatrix(svg)!)).toEqual({ x: 50, y: 85 });
     expect(boardMatrix({ ...svg, querySelector: () => null } as SVGSVGElement)).toBeNull();
     expect(boardMatrix(null)).toBeNull();
+  });
+});
+
+describe('tokens on the map', () => {
+  it('keeps every boat and engine clear of the towns, the merchants and one another', () => {
+    for (const link of LINK_SHAPES) {
+      expect(clearanceOf(link, LINK_SHAPES.filter((other) => other !== link)), link.id).toBeGreaterThanOrEqual(4);
+      expect(link.scale, link.id).toBeGreaterThanOrEqual(0.85);
+    }
   });
 });

@@ -10,6 +10,7 @@ import { useDraftStore } from '../../store/draftStore';
 import { useGameStore, type Table } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
 import { ImportButton } from '../ui/ImportButton';
+import { HandViewer } from './ReplayScrubber';
 
 const MERCHANT_TYPES: MerchantType[] = ['any', 'cotton', 'manufacturer', 'pottery', 'blank'];
 
@@ -93,6 +94,7 @@ export function SandboxEditorPanel({ table }: { table: Table }) {
             {state.players.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
           </select>
         </Row>
+        <Row label={t('replay.viewing')}><HandViewer table={table} /></Row>
         <button type="button" className="btn w-full" disabled={state.era === 'rail' && !state.gameOver} data-testid="sandbox-rail-jump" onClick={() => patch({ type: 'rail' })}>{t('sb.railJump')}</button>
       </div>
 

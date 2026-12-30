@@ -26,12 +26,12 @@
   --grid: rgb(197 155 82 / 0.07);
   --canal-edge: #24221f;
   --canal-bank: #5d574c;
-  --canal-water: #34474f;
-  --canal-sheen: #93a9ad;
+  --canal-water: #405b64;
+  --canal-sheen: #a1b4b4;
   --rail-edge: #1b1a18;
   --rail-bed: #3a3631;
   --rail-tie: #5a4c3c;
-  --rail-steel: #b9b4a9;
+  --rail-steel: #c5bfb0;
   --slot: #2a313c;
   --slot-ink: #d8d0bd;
   --slot-edge: #55606f;
@@ -75,12 +75,12 @@
   --grid: rgb(138 97 33 / 0.09);
   --canal-edge: #3f3a2f;
   --canal-bank: #8d836f;
-  --canal-water: #536a72;
-  --canal-sheen: #b9ccd0;
+  --canal-water: #4d6972;
+  --canal-sheen: #b6c8c8;
   --rail-edge: #332e27;
   --rail-bed: #575044;
   --rail-tie: #7a6a53;
-  --rail-steel: #cbc4b4;
+  --rail-steel: #d2ccbd;
   --slot: #dccfb3;
   --slot-ink: #3a3529;
   --slot-edge: #a3906a;
@@ -399,12 +399,6 @@ dialog::backdrop {
   transform-origin: 0 0;
   will-change: transform;
 }
-.board-mist {
-  opacity: 0.82;
-}
-:root[data-theme='day'] .board-mist {
-  opacity: 0.96;
-}
 /* The camera moves the drawing as one GPU layer. What lies past the edge has to be drawn to slide into view. */
 .board-svg {
   overflow: visible;
@@ -419,6 +413,7 @@ dialog::backdrop {
   --card-w: clamp(5.25rem, 11.6dvh, 6.55rem);
   --card-h: calc(var(--card-w) * 1.452);
   --dock-h: calc(var(--card-h) + 1rem);
+  --drawer-w: clamp(23.5rem, 19vw, 30rem);
   --drawer-space: 0px;
   --hud-ease: cubic-bezier(0.22, 1, 0.36, 1);
   isolation: isolate;
@@ -429,25 +424,43 @@ dialog::backdrop {
 }
 .tabletop-world[data-mode='replay'] {
   /* The scrubber lies right over the tucked hand, and a hand that is raised to be read covers it. */
-  --safe-bottom: calc(var(--peek) + 6rem);
+  --safe-bottom: calc(var(--peek) + 4.25rem);
 }
 .tabletop-world[data-mode='replay'] .table-commands {
   bottom: calc(var(--peek) + 0.75rem);
   left: calc(var(--steam-tower-w, 0px) + 0.75rem);
 }
-.tabletop-world:has(.reference-drawer[data-open='true']) {
-  --drawer-space: 24.25rem;
+.tabletop-world[data-side='panel'] {
+  /* The panel, the inch it stands off the edge, and a gap beside it. */
+  --drawer-space: calc(var(--drawer-w) + 1.5rem);
 }
 .tabletop-world .board-safe {
-  inset: min(var(--safe-top), 28dvh) calc(var(--drawer-space) + var(--steam-rail-w, 8rem) + 0.5rem)
+  /* A little more room on the right, so that Oxford stands clear of the arch in the corner. */
+  inset: min(var(--safe-top), 28dvh) calc(var(--drawer-space) + var(--steam-rail-w, 8rem) + 0.5rem + 26 * var(--u, 0.8px))
     min(var(--safe-bottom), 44dvh) calc(max(var(--steam-plaque-w, 13rem), var(--steam-tower-w, 9rem)) + 0.5rem);
 }
 /* A dark edge under the ink instead of a blurred shadow, which the map would have to redraw at every zoom. */
 .place-name {
   paint-order: stroke;
-  stroke: rgb(0 0 0 / 0.42);
-  stroke-width: 1.6px;
+  stroke: rgb(0 0 0 / 0.32);
+  stroke-width: 0.7px;
   stroke-linejoin: round;
+}
+.place-name[data-ink='dark'] {
+  stroke: none;
+}
+/* From afar three cubes and more are one cube and a number. Nearer, or under the pointer, they lie side by side again. */
+.stock-count, .board-svg[data-overview='true'] .stock-spread {
+  display: none;
+}
+.board-svg[data-overview='true'] .stock-count {
+  display: inline;
+}
+.board-svg[data-overview='true'] [data-testid^='slot-']:is(:hover, :focus-visible) .stock-spread {
+  display: inline;
+}
+.board-svg[data-overview='true'] [data-testid^='slot-']:is(:hover, :focus-visible) .stock-count {
+  display: none;
 }
 .board-svg:focus-visible {
   outline-offset: -3px;
@@ -539,7 +552,7 @@ dialog::backdrop {
   top: calc(var(--steam-top-h, 5rem) + 0.5rem);
   right: calc(var(--edge) + 0.25rem);
   bottom: var(--corner-h, 12rem);
-  width: min(23.5rem, 100vw - 2 * var(--edge) - 0.5rem);
+  width: min(var(--drawer-w), 100vw - 2 * var(--edge) - 0.5rem);
   transition: transform 240ms var(--hud-ease), opacity 160ms ease-out;
 }
 .reference-drawer[data-open='false'] {
@@ -613,7 +626,7 @@ dialog::backdrop {
 }
 .drag-face {
   border-radius: 6px;
-  box-shadow: 0 0 20px rgb(222 168 88 / 0.35), 0 24px 32px #000a;
+  box-shadow: 0 18px 28px #000a;
   transition: transform 90ms ease-out;
 }
 
@@ -649,26 +662,24 @@ dialog::backdrop {
 .fan-slot > .fan-card {
   --strip: 100cqw;
 }
-.fan-slot:is(:hover, :focus-within, :has([aria-pressed='true'])) > .fan-card {
+.fan-slot:is(:hover, :focus-within) > .fan-card {
   --strip: 1000px;
 }
 .card-window {
   position: absolute;
-  inset: 7% 7% 5%;
+  inset: 5.5% 5% 4.5%;
   display: flex;
+  overflow: hidden;
   background: #14110e;
 }
 .card-frame:not([data-frame='location']) .card-window {
-  inset: 5% 5% 4%;
+  inset: 4% 5% 3.5%;
 }
 .card-painting {
   flex: 1;
   min-width: 0;
   height: 100%;
   object-fit: cover;
-}
-.card-painting[data-mirrored='true'] {
-  transform: scaleX(-1);
 }
 /* Two industries share the window, either side of a gold seam. */
 .card-window[data-split='true'] {
@@ -684,8 +695,6 @@ dialog::backdrop {
   width: 100%;
   height: 100%;
   max-width: none;
-  /* The frame was painted in bright gold. Aged, it leaves the light to the painting. */
-  filter: brightness(0.88) saturate(0.72);
 }
 .card-banner {
   position: absolute;
@@ -693,10 +702,10 @@ dialog::backdrop {
   top: 5.5cqw;
   left: 7cqw;
   right: max(7cqw, 106cqw - var(--strip));
-  height: 17cqw;
+  height: 14cqw;
   display: grid;
   place-content: center;
-  border-block: 0.7cqw solid #cdb27a73;
+  border-block: 0.5cqw solid #cdb27a73;
   color: #efe4cc;
   background: linear-gradient(#ffffff1c, transparent 42%, #00000040), var(--enamel);
   box-shadow: 0 1.5cqw 2.5cqw #000a;
@@ -706,9 +715,9 @@ dialog::backdrop {
   content: '';
   position: absolute;
   z-index: -1;
-  top: 4.2cqw;
-  width: 11cqw;
-  height: 17cqw;
+  top: 3cqw;
+  width: 10cqw;
+  height: 14cqw;
   background: linear-gradient(90deg, #0000 40%, #0009), linear-gradient(#0003, #0006), var(--enamel);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 38% 50%);
 }
@@ -720,11 +729,10 @@ dialog::backdrop {
   transform: scaleX(-1);
 }
 .card-banner > span {
-  font-size: min(var(--size), max(6.8cqw, (var(--strip) - 23cqw) / var(--ems)));
+  font-size: min(var(--size), (var(--strip) - 16cqw) / var(--ems));
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
-  text-transform: uppercase;
   white-space: nowrap;
   text-shadow: 0 0.6cqw 0.8cqw #000c;
 }
@@ -738,39 +746,44 @@ dialog::backdrop {
 }
 .card-medallions {
   position: absolute;
-  top: 3.5cqw;
-  left: min(50cqw, var(--strip) - 18cqw);
+  top: 3.4cqw;
+  left: min(50cqw, (var(--strip) + 3cqw) / 2);
   display: flex;
   transform: translateX(-50%);
 }
 .card-medallions[data-count='2'] {
-  left: min(50cqw, var(--strip) - 29cqw);
+  left: min(50cqw, (var(--strip) + 3cqw) / 2);
 }
 .card-medallion {
   position: relative;
-  width: 31cqw;
-  height: 31cqw;
-  padding: 2.7cqw;
+  width: 24cqw;
+  height: 24cqw;
+  padding: 1.7cqw;
   border-radius: 50%;
   background: conic-gradient(from 215deg, #4f3a1e, #cdb27a 14%, #86693c 30%, #45331a 50%, #b99b62 66%, #7a5f36 82%, #4f3a1e);
-  box-shadow: 0 0 0 1.2cqw #0b0907, 0 0 0 1.7cqw #8f7040, 0 2.4cqw 3.4cqw 1cqw #000c;
+  box-shadow: 0 0 0 0.9cqw #0b0907, 0 1.6cqw 2.4cqw 0.6cqw #000a;
 }
 .card-medallion + .card-medallion {
-  margin-left: -3cqw;
+  margin-left: 1.6cqw;
 }
 .card-medallions[data-count='2'] .card-medallion {
-  width: 28cqw;
-  height: 28cqw;
+  width: 21.5cqw;
+  height: 21.5cqw;
 }
 .card-medallion > img {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  box-shadow: 0 0 0 1cqw #0b0907;
+  box-shadow: 0 0 0 0.7cqw #0b0907;
 }
 
+@media (width < 86rem) {
+  .tabletop-world {
+    --drawer-w: 20rem;
+  }
+}
 @media (width < 80rem) {
-  .tabletop-world:has(.reference-drawer[data-open='true']) .table-commands {
+  .tabletop-world[data-side='panel'] .table-commands {
     left: calc(var(--steam-tower-w, 0px) + 0.5rem);
   }
 }
@@ -780,7 +793,7 @@ dialog::backdrop {
     --card-w: 4.875rem;
     --safe-top: calc(var(--steam-top-h, 7.5rem) + 8.75rem);
   }
-  .tabletop-world:has(.reference-drawer[data-open='true']) {
+  .tabletop-world[data-side='panel'] {
     --drawer-space: 0px;
   }
   .tabletop-world .board-safe {

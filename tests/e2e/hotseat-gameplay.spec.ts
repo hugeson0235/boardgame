@@ -48,7 +48,7 @@ test('two players share a private hotseat, build a canal and mill, undo, redo an
     await expect(actions).toHaveAttribute('data-total', String(total));
   };
   const cash = page.getByTestId('money-p1');
-  await expect(round).toHaveText('운하 시대 · 1 / 10 라운드');
+  await expect(round).toHaveText('운하 시대 1 / 10 라운드');
   await expectTurn('p1', 0, 1);
   await expect(cash).toHaveText('17');
   await expect(page.getByTestId('income-p1')).toHaveText('0');
@@ -63,7 +63,7 @@ test('two players share a private hotseat, build a canal and mill, undo, redo an
 
   await buildLink(page, 'birmingham-oxford', 'p2');
   await reveal(page, 'Ada');
-  await expect(round).toHaveText('운하 시대 · 2 / 10 라운드');
+  await expect(round).toHaveText('운하 시대 2 / 10 라운드');
   await expectTurn('p1', 0, 2);
   await expect(page.getByTestId('money-p2')).toHaveText('14');
   await expect(cash).toHaveText('44'); // First round's negative income settled.

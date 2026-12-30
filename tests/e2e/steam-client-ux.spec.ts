@@ -89,7 +89,7 @@ test('Korean mode shows no English anywhere, and English mode no Korean', async 
   await test.step('board, hand and HUD', async () => {
     await expect(board.locator('.place-subname')).toHaveCount(0);
     const places = board.locator('.place-name');
-    await expect(places).toHaveCount(27);
+    await expect(places).toHaveCount(25); // Twenty towns and five merchants. The two farms carry no name.
     for (const name of await places.allTextContents()) expect(name).toMatch(/^[가-힣 ]+$/);
     await expect(board.getByTestId('city-kidderminster').locator('.place-name')).toHaveText('키더민스터');
     await expect(board.getByTestId('merchant-city-shrewsbury').locator('.place-name')).toHaveText('슈루즈베리');
@@ -509,15 +509,12 @@ for (const locale of ['ko', 'en']) test(`the map opens whole, pans freely and st
   await page.getByTestId('action-confirm').click();
   await expect(page.getByTestId('money-p1')).toHaveText('47');
   await expect(arch).toHaveCount(0);
-  // The ledger shows what the loan costs, and only then is the next turn announced.
+  // The ledger shows what the loan costs. Whose turn follows is seen on the plaques, without a banner across the table.
   const ledger = page.getByTestId('loan-ledger-overlay');
-  const banner = page.getByTestId('cinematic-banner');
   await expect(ledger).toBeVisible();
   await expect(ledger).toHaveAttribute('data-to-level', '-3');
-  await expect(banner).toHaveCount(0);
-  await expect(banner).toBeVisible();
   await expect(ledger).toHaveCount(0);
-  // The banner is decoration: it leaves by itself.
+  await expect(page.getByTestId('turn-player-p2')).toHaveAttribute('aria-current', 'true');
   await expect(page.getByTestId('cinematic-banner')).toHaveCount(0);
 });
 
@@ -628,6 +625,8 @@ test('the plaque of whoever is to act stays on the edge of the table and reaches
   await page.setViewportSize(DESKTOP[0]!);
   await page.getByTestId('turn-player-p1').click();
   await expect(mat).toBeVisible();
+  // Behind the open mat the table's own plaques give way to the mat's.
+  await expect(page.getByTestId('turn-order')).toBeHidden();
   const [open, closed] = [await box('fullmat-tab-p1'), await box('fullmat-tab-p2')];
   for (const seat of [open, closed]) expect(Math.abs(seat.x)).toBeLessThanOrEqual(1);
   expect(open.width).toBeGreaterThan(closed.width + 8);
@@ -649,6 +648,12 @@ test('a resting pointer brings up the hover card, and anything else puts it away
       await expect(card, id).toBeVisible();
       expect((await card.innerText()).replace(/Ada|James/gi, ''), id).not.toMatch(foreign);
       const box = (await card.boundingBox())!;
+      const source = (await page.getByTestId(id).boundingBox())!;
+      const [across, down] = [
+        Math.min(box.x + box.width, source.x + source.width) - Math.max(box.x, source.x),
+        Math.min(box.y + box.height, source.y + source.height) - Math.max(box.y, source.y),
+      ];
+      expect(Math.min(across, down), `${id} is covered by its own card`).toBeLessThanOrEqual(0);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.y).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(DESKTOP[0]!.width);
@@ -798,4 +803,79 @@ test('the table fits a phone', async ({ page }) => {
   await saveAuditShot(page, '12-mobile-confirm-390x844');
   await page.getByTestId('action-confirm').click();
   await expect(page.getByTestId('money-p1')).toHaveText('47');
+});
+
+test('towns with three industries stand one over two, on the map and in the picker', async ({ page }) => {
+  await startHotseat(page);
+  // With a wild card and money enough, every site can be built on.
+  await useMenu(page, 'btn-open-in-sandbox');
+  await openDrawerTab(page, 'sandbox');
+  await page.getByTestId('sandbox-hand').locator('summary').click();
+  await page.getByTestId('sandbox-add-card').selectOption({ label: '만능 지역' });
+  await page.getByTestId('sandbox-money').fill('90');
+  await page.getByTestId('sandbox-money').press('Enter');
+  await expect(page.getByTestId('money-p1')).toHaveText('90');
+  await closeDrawer(page);
+  const picker = page.getByTestId('action-wizard');
+  const middles = (css: string) => page.locator(css).evaluateAll((all) => all.map((one) => {
+    const { x, y, width, height } = one.getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2 };
+  }));
+  /** The top one stands over the middle of the other two, which are level, as far below it as they are apart. */
+  const oneOverTwo = (all: { x: number; y: number }[]) => {
+    const [top, a, b] = [...all].sort((p, q) => p.y - q.y);
+    return all.length === 3 && Math.abs(top!.x - (a!.x + b!.x) / 2) <= 1 && Math.abs(a!.y - b!.y) <= 1 &&
+      Math.abs(a!.y - top!.y - Math.abs(a!.x - b!.x)) <= 1.5;
+  };
+  for (const size of [DESKTOP[0]!, MOBILE]) {
+    await page.setViewportSize(size);
+    for (const town of ['belper', 'derby', 'stoke-on-trent', 'coalbrookdale', 'coventry']) await test.step(`${town} at ${size.width}`, async () => {
+      const onMap = await middles(`[data-testid^="slot-${town}-"] > g:first-of-type`);
+      expect(oneOverTwo(onMap)).toBe(true);
+      // The lower left one is where a wrong order would show.
+      const chosen = onMap.reduce((best, { x, y }, i) => (x - y < onMap[best]!.x - onMap[best]!.y ? i : best), 0);
+      await page.getByTestId(`slot-${town}-${chosen}`).dispatchEvent('click');
+      await expect(picker).toHaveAttribute('data-view', 'picker');
+      await expect(picker.locator('.steam-picker-socket[data-current="true"]')).toHaveAttribute('data-slot', String(chosen));
+      const upClose = await middles('.steam-picker-socket');
+      expect(oneOverTwo(upClose)).toBe(true);
+      // The same socket is lowest and leftmost in both.
+      const order = (all: typeof onMap) => all.map(({ x, y }, i) => ({ i, key: Math.round(y / 8) * 1000 + x })).sort((a, b) => a.key - b.key).map(({ i }) => i);
+      expect(order(upClose)).toEqual(order(onMap));
+      await page.getByTestId('action-reset').click();
+      await expect(picker).toHaveCount(0);
+    });
+  }
+});
+
+test('on phones of every width the plaques lie flush with the edge', async ({ page }) => {
+  await openLocalModal(page);
+  await page.getByTestId('hotseat-count-4').click();
+  await page.getByTestId('hotseat-seed').fill('canal-6');
+  await page.getByTestId('hotseat-curtain-toggle').setChecked(false);
+  await page.getByTestId('btn-start-hotseat').click();
+  await expect(page.getByTestId('page-play')).toHaveAttribute('data-mode', 'hotseat');
+  for (const width of [360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    const active = page.locator('[data-testid^="turn-player-"][aria-current="true"]');
+    await expect.poll(async () => Math.abs((await active.boundingBox())!.x), `${width}`).toBeLessThanOrEqual(1);
+    await expect(page.getByTestId(/^turn-player-/)).toHaveCount(4);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  }
+});
+
+test('the market shelf on a phone closes on a press beside it, which does nothing else', async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await startHotseat(page);
+  const market = page.getByTestId('btn-market-expand');
+  const close = { outside: () => page.mouse.click(195, 330), Escape: () => page.keyboard.press('Escape') };
+  for (const [way, dismiss] of Object.entries(close)) await test.step(way, async () => {
+    await market.click();
+    await expect(market).toHaveAttribute('aria-expanded', 'true');
+    await dismiss();
+    await expect(market).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('action-wizard')).toHaveCount(0);
+    await expect(page.getByTestId('execution-arch')).toHaveCount(0);
+    await expect(page.getByTestId('game-menu-modal')).toHaveCount(0);
+  });
 });

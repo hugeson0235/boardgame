@@ -1,15 +1,12 @@
 /* Keep a dark keyline beside the luminous inlay, including over the day map. */
 .network-halo {
   color: #ffda7a;
-  filter: drop-shadow(0 0 4px #ffbe4280);
 }
 .network-halo[data-merchant='true'] {
   color: #64ffe3;
-  filter: drop-shadow(0 0 5px #20deb69e);
 }
 [data-mode='coal'] .network-halo {
   color: #ffaf36;
-  filter: drop-shadow(0 0 5px #ff7a00a8);
 }
 .network-coal-pulse {
   /* Ten steps a second read as flowing coal without redrawing the map at every refresh. */
@@ -21,11 +18,11 @@
 .turn-focus-pulse {
   transform-box: fill-box;
   transform-origin: center;
-  animation: turn-focus 1.15s ease-out infinite;
+  animation: turn-focus 1.15s ease-out 1 both;
 }
 @keyframes turn-focus {
   from { opacity: 0.95; transform: scale(1); }
-  to { opacity: 0; transform: scale(1.24); }
+  to { opacity: 0; transform: scale(1.1); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -17,6 +17,8 @@ export interface CardDrag {
   y: number;
   tilt: number;
   target: Target | null;
+  /** The town the card would be built in, which the card itself must not hide. */
+  avoid: DOMRect | null;
 }
 
 interface Gesture {
@@ -26,6 +28,8 @@ interface Gesture {
   y: number;
   time: number;
   active: boolean;
+  /** The last town a card was held over, measured once. The camera rests while a card is held. */
+  town: { slot: string; rect: DOMRect } | null;
 }
 
 function targetAt(x: number, y: number, hints: BrassLegalHints, cardId: string): Target | null {
@@ -90,7 +94,7 @@ export function useCardDrag() {
     useDraftStore.getState().setLastCardRect({ x, y, width, height });
     event.currentTarget.setPointerCapture(event.pointerId);
     gesture.current = {
-      card, pointerId: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, active: false,
+      card, pointerId: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, active: false, town: null,
     };
   }
 
@@ -115,7 +119,11 @@ export function useCardDrag() {
     const target = targetAt(x, y, table.hints, held.card.id);
     const slot = target?.kind === 'build' ? `${target.build.locationId}:${target.build.slotIndex}` : null;
     if (draft.dropSlotId !== slot) draft.setDropSlot(slot);
-    setDrag({ card: held.card, x, y, tilt, target });
+    if (slot && held.town?.slot !== slot) {
+      const site = document.querySelector(`[data-testid="slot-${slot.replace(':', '-')}"]`);
+      held.town = site && { slot, rect: (site.closest('[data-testid^="city-"]') ?? site).getBoundingClientRect() };
+    }
+    setDrag({ card: held.card, x, y, tilt, target, avoid: slot ? held.town?.rect ?? null : null });
   }
 
   function onPointerUp(event: CardPointer) {

@@ -191,11 +191,11 @@ function OpenMat({ onClose, initialPlayerId }: Omit<Props, 'open'>) {
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
-      <div className="enter steam-mat-layout">
+      <div className="steam-mat-layout">
         <div className="steam-mat-side">
           <PlayerTabs selected={player.id} select={select} panelId={panelId} />
         </div>
-        <div className="steam-mat-frame">
+        <div className="enter steam-mat-frame">
           <button type="button" data-testid="btn-close-mat-modal" onClick={onClose} aria-label={t('ui.close')} title={t('ui.close')} className="steam-close">
             <X size={20} strokeWidth={3} />
           </button>

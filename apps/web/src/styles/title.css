@@ -275,7 +275,7 @@
   border: 1px solid #5a4527;
   border-radius: 1.625rem;
   background: linear-gradient(#efe6d1, #e4d6b8 58%, #d3c19b);
-  box-shadow: inset 0 1px 0 #fffaf0b3, inset 0 -1px 0 #7a5f3866, 0 0 0 1.5px #1a1511, 0 0 0 2.5px #86693c, 0 10px 26px rgb(0 0 0 / 0.42);
+  box-shadow: inset 0 1px 0 #fffaf0b3, inset 0 -1px 0 #7a5f3866, 0 0 0 1.5px #1a1511, 0 0 0 2.5px #86693c, 0 4px 10px rgb(0 0 0 / 0.28);
   color: #2c1d0d;
   text-align: left;
   transition:
@@ -284,7 +284,7 @@
 }
 .title-pill:is(:hover, :focus-visible) {
   transform: translateY(-2px);
-  box-shadow: inset 0 1px 0 #fffaf0b3, inset 0 -1px 0 #7a5f3866, 0 0 0 1.5px #1a1511, 0 0 0 2.5px #cfae70, 0 12px 32px rgb(196 140 66 / 0.32);
+  box-shadow: inset 0 1px 0 #fffaf0b3, inset 0 -1px 0 #7a5f3866, 0 0 0 1.5px #1a1511, 0 0 0 2.5px #cfae70, 0 6px 10px rgb(0 0 0 / 0.28);
 }
 .title-pill:active {
   transform: translateY(1px);
@@ -318,18 +318,17 @@
   font-size: 0.75rem;
   line-height: 1.2;
 }
+/* Inside its button, in worn brass: a remark, not an alarm. */
 .title-pill-badge {
-  position: absolute;
-  top: -0.625rem;
-  right: 0.875rem;
+  flex: none;
   padding: 0.0625rem 0.5rem;
-  border: 1px solid #e3bd68;
+  border: 1px solid #9677497a;
   border-radius: 1rem;
-  background: #7c1f16;
-  color: #fff0cf;
-  font-size: 0.6875rem;
+  color: #6b4a18;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.4;
+  white-space: nowrap;
 }
 
 /* Too small for the rows: the same pieces in a single scrolling column. */
@@ -355,10 +354,17 @@
     padding-top: 1rem;
   }
 }
+@media (max-height: 760px) {
+  .title-subtitle {
+    display: none;
+  }
+}
 @media (max-width: 719px) {
   .title-menu {
     flex-direction: column;
     align-items: center;
+    gap: 0.875rem;
+    margin-top: 1.5rem;
   }
   .title-menu > li,
   .title-menu > li:has([data-testid='btn-resume-local']) {
@@ -471,7 +477,7 @@ button.menu-row:disabled {
   display: flex;
   width: min(100%, 22rem);
   min-height: 2.75rem;
-  margin: 0 auto;
+  margin: 0 auto 0.875rem;
 }
 /* What the Steam client has no menu entry for stays folded away under one line. */
 .menu-tools {

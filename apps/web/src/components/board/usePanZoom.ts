@@ -4,6 +4,8 @@ import { MAP_HEIGHT, MAP_WIDTH, type Point } from './geometry';
 
 export interface CameraHandle {
   panTo(point: Point, targetZoom?: number): void;
+  /** Moves to a point and enlarges the map by a factor on the way. */
+  closeIn(point: Point, factor: number): void;
   setOverview(): void;
   isOverview(): boolean;
   zoomIn(): void;
@@ -201,6 +203,9 @@ export function usePanZoom(
       panTo(point, targetZoom = moving.current?.k ?? drawn.current.position?.k ?? 1) {
         if (pointers.current.size || useDraftStore.getState().draggingCardId !== null) return;
         moveTo(clamp({ ...point, k: Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, targetZoom)) }));
+      },
+      closeIn(point, factor) {
+        this.panTo(point, (moving.current ?? drawn.current.view).k * factor);
       },
       setOverview: () => moveTo(null),
       isOverview: () => drawn.current.position === null && moving.current === null,

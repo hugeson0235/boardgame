@@ -6,10 +6,10 @@
  */
 :root {
   --steam-scroll: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 42'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cg stroke='%23120c06' stroke-width='6'%3E%3Cg%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3Cg transform='matrix(-1 0 0 1 260 0)'%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%236f5632' stroke-width='3.4'%3E%3Cg%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3Cg transform='matrix(-1 0 0 1 260 0)'%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23b49660' stroke-width='1.2'%3E%3Cg%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3Cg transform='matrix(-1 0 0 1 260 0)'%3E%3Cpath d='M3 19C16 6 36 8 41 18 44 27 34 32 28 27 24 23 28 18 32 20'/%3E%3Cpath d='M39 15C52 2 74 5 80 16 84 26 72 32 66 26 62 21 67 16 71 19'/%3E%3Cpath d='M79 14C90 4 108 4 118 13 125 20 121 30 113 29 106 28 107 20 113 21'/%3E%3Cpath d='M14 22C30 37 60 39 88 29 102 25 113 32 124 37'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-  --steam-tracery: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='%238d6f43' stroke-opacity='.13' stroke-width='1.3'%3E%3Ccircle cx='16' cy='16' r='15'/%3E%3Ccircle r='15'/%3E%3Ccircle cx='32' r='15'/%3E%3Ccircle cy='32' r='15'/%3E%3Ccircle cx='32' cy='32' r='15'/%3E%3C/g%3E%3C/svg%3E");
+  --steam-tracery: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='%238d6f43' stroke-opacity='.08' stroke-width='1.3'%3E%3Ccircle cx='16' cy='16' r='15'/%3E%3Ccircle r='15'/%3E%3Ccircle cx='32' r='15'/%3E%3Ccircle cy='32' r='15'/%3E%3Ccircle cx='32' cy='32' r='15'/%3E%3C/g%3E%3C/svg%3E");
   --steam-corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 70'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cg stroke='%230c1a18' stroke-width='6.5'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3Cg transform='matrix(0 1 1 0 0 0)'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%234f8d80' stroke-width='3.6'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3Cg transform='matrix(0 1 1 0 0 0)'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23a5d2c2' stroke-opacity='.7' stroke-width='1'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3Cg transform='matrix(0 1 1 0 0 0)'%3E%3Cpath d='M4 66C5 36 11 15 34 9 51 5 56 21 44 25 35 27 31 17 39 15'/%3E%3Cpath d='M7 40C16 32 24 36 23 44 22 50 14 49 16 43'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
   --steam-tab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d9c49b'/%3E%3Cstop offset='.35' stop-color='%23f4e8cd'/%3E%3Cstop offset='.8' stop-color='%23fdf6e4'/%3E%3Cstop offset='1' stop-color='%23d8c194'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C7 6 9 14 10 24 12 45 26 60 48 60H112C134 60 148 45 150 24 151 14 153 6 160 0Z' fill='%232a1a0e'/%3E%3Cpath d='M7 -4C13 6 14 14 15 23 17 42 29 54 49 54H111C131 54 143 42 145 23 146 14 147 6 153 -4Z' fill='url(%23f)' stroke='%237d6238' stroke-width='1.6'/%3E%3C/svg%3E");
-  --steam-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231b1714'/%3E%3Cstop offset='.6' stop-color='%230f0d0c'/%3E%3Cstop offset='1' stop-color='%231d1813'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C10 4 14 12 20 24L34 48C39 56 44 60 54 60H106C116 60 121 56 126 48L140 24C146 12 150 4 160 0Z' fill='%230a0806'/%3E%3Cpath d='M8 -4C17 6 20 12 26 24L39 45C43 52 47 55 55 55H105C113 55 117 52 121 45L134 24C140 12 143 6 152 -4Z' fill='url(%23f)' stroke='%237d6238' stroke-width='1.6'/%3E%3C/svg%3E");
+  --steam-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23141314'/%3E%3Cstop offset='.6' stop-color='%23090a0b'/%3E%3Cstop offset='1' stop-color='%23131112'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C10 4 14 12 20 24L34 48C39 56 44 60 54 60H106C116 60 121 56 126 48L140 24C146 12 150 4 160 0Z' fill='%230a0806'/%3E%3Cpath d='M8 -4C17 6 20 12 26 24L39 45C43 52 47 55 55 55H105C113 55 117 52 121 45L134 24C140 12 143 6 152 -4Z' fill='url(%23f)' stroke='%237d6238' stroke-width='1.6'/%3E%3C/svg%3E");
 }
 :root[data-theme='day'] {
   --steam-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60' viewBox='0 0 160 60' preserveAspectRatio='none'%3E%3ClinearGradient id='f' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233a2c1f'/%3E%3Cstop offset='.6' stop-color='%23231a13'/%3E%3Cstop offset='1' stop-color='%2335281b'/%3E%3C/linearGradient%3E%3Cpath d='M0 0C10 4 14 12 20 24L34 48C39 56 44 60 54 60H106C116 60 121 56 126 48L140 24C146 12 150 4 160 0Z' fill='%23130d08'/%3E%3Cpath d='M8 -4C17 6 20 12 26 24L39 45C43 52 47 55 55 55H105C113 55 117 52 121 45L134 24C140 12 143 6 152 -4Z' fill='url(%23f)' stroke='%2386693c' stroke-width='1.6'/%3E%3C/svg%3E");
@@ -20,20 +20,20 @@
  * frame shrinks together on a laptop. The sizes below tell the rest of the table what the frame covers.
  */
 :root {
-  --u: clamp(0.64px, min(100dvh / 1080, 100vw / 1700), 1.1px);
+  --u: clamp(0.64px, min(100dvh / 1080, 100vw / 1700), 1.55px);
   --steam-top-h: calc(84 * var(--u));
   --steam-plaque-w: calc(282 * var(--u));
   --steam-tower-w: calc(190 * var(--u));
   --steam-rail-w: calc(170 * var(--u));
   --steam-serif: 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif KR', Georgia, serif;
-  --steam-gold: #9a7a46;
+  --steam-gold: #967749;
   --steam-gold-hi: #d8ba7c;
-  --steam-iron: linear-gradient(165deg, #1e1b18, #0e0d0c 55%, #161412);
+  --steam-iron: linear-gradient(165deg, #1e1712, #150f0b 30%, #0c0805 75%, #17100b);
 }
 :root[data-theme='day'] {
   --steam-gold: #a2814b;
   --steam-gold-hi: #dcc083;
-  --steam-iron: linear-gradient(165deg, #2a2420, #171311 55%, #211b17);
+  --steam-iron: linear-gradient(165deg, #261d16, #1a130e 30%, #110c08 75%, #1e160f);
 }
 
 /* Cast iron stays dark by day as well: the light tokens of the page would vanish on it. */
@@ -57,7 +57,8 @@
 .steam-frame {
   background: var(--steam-tracery), var(--steam-iron);
   border: 1.5px solid var(--steam-gold);
-  box-shadow: 0 0 0 1.5px #0d0906, inset 0 0 0 1px #0d0906, inset 0 0 0 2px #d8ba7c1f, 0 5px 16px #0009;
+  /* Worn gold all round, and a glint of it only where the light falls, along the upper left. */
+  box-shadow: 0 0 0 1.5px #08090b, inset 0 0 0 1px #08090b, inset 2px 2px 0 0 #e2c99340, 0 4px 12px #0009;
 }
 
 /* Marks shared by the rail and the mat. */
@@ -189,7 +190,7 @@
 .steam-ribbon > span:first-child {
   display: flex;
   align-items: baseline;
-  gap: 0.35em;
+  gap: calc(16 * var(--u));
 }
 .steam-ribbon .era-name {
   color: #c4b491;
@@ -197,9 +198,6 @@
 .steam-ribbon .round {
   color: #ecd9ad;
   font-weight: 700;
-}
-.steam-ribbon .dot {
-  color: var(--steam-gold);
 }
 .steam-swag {
   position: absolute;
@@ -445,6 +443,20 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.steam-log-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem;
+  padding: 0.5rem 0.5rem 0.625rem;
+  border-bottom: 1px solid var(--rule);
+}
+.steam-log-tools > select {
+  grid-column: 1 / -1;
+}
+/* Nothing has happened yet: one line on a slip of paper. */
+.reference-drawer:has(.steam-log[data-empty='true']) {
+  bottom: auto;
+}
 .steam-log {
   padding-bottom: 1.5rem;
   font: 0.9375rem / 1.4 var(--steam-serif);
@@ -484,11 +496,24 @@
   position: absolute;
   z-index: 2;
   top: calc(100% + 0.75rem);
-  right: calc(30 * var(--u) + 0.5rem);
+  right: 0.75rem;
   display: flex;
-  width: clamp(24rem, 27vw, 29rem);
+  width: clamp(23.75rem, 33vw, max(32.5rem, 22vw));
   height: calc(100dvh - var(--steam-top-h) - var(--corner-h, 12rem) - 1.25rem);
   animation: steamDrop 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.steam-scrim {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  background: rgb(12 12 14 / 0.24);
+  pointer-events: none;
+  animation: fade-in 160ms ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 @keyframes steamDrop {
   from {
@@ -503,6 +528,8 @@
   flex: 1;
   min-width: 0;
   margin: 1rem 0.75rem;
+  scroll-snap-type: y proximity;
+  mask-image: linear-gradient(transparent, #000 8px calc(100% - 8px), transparent);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-color: #7a5d3a transparent;
@@ -518,6 +545,7 @@
   align-items: center;
   justify-content: flex-end;
   height: var(--row);
+  scroll-snap-align: center;
   padding-right: 0.5rem;
   border-bottom: 1px solid var(--rule);
 }
@@ -707,10 +735,11 @@
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
-  padding: 0 0.5rem 0 0.75rem;
+  padding: 0 0.5rem 0 calc(10 * var(--u));
   height: calc(26 * var(--u));
   min-height: 1.125rem;
   font: italic 600 max(13px, calc(18 * var(--u))) / 1.25 var(--steam-serif);
+  font-variant-numeric: lining-nums;
   color: #f6ebd0;
   text-shadow: 0 0 3px #000, 0 1px 2px #000;
   background: linear-gradient(90deg, #0b0a0999 50%, transparent);
@@ -723,16 +752,15 @@
   align-items: center;
   gap: calc(9 * var(--u));
   min-height: calc(108 * var(--u));
-  padding: calc(5 * var(--u)) calc(20 * var(--u)) calc(5 * var(--u)) calc(9 * var(--u));
+  padding: calc(5 * var(--u)) calc(14 * var(--u)) calc(5 * var(--u)) calc(10 * var(--u));
   border-left: 0;
   border-radius: 0 calc(10 * var(--u)) calc(26 * var(--u)) 0 / 0 calc(26 * var(--u)) calc(26 * var(--u)) 0;
 }
 .steam-plaque[aria-current='true'] .steam-plaque-body {
   min-height: calc(114 * var(--u));
-  padding-left: calc(16 * var(--u));
   border-color: #b8965a;
   background:
-    radial-gradient(circle at calc(43 * var(--u)) 50%, rgb(232 160 74 / 0.3), rgb(214 132 48 / 0.1) 45%, transparent 68%) 0 0 / calc(150 * var(--u)) 100% no-repeat,
+    radial-gradient(circle at calc(43 * var(--u)) 50%, rgb(232 160 74 / 0.15), rgb(214 132 48 / 0.05) 45%, transparent 68%) 0 0 / calc(150 * var(--u)) 100% no-repeat,
     linear-gradient(90deg, transparent 72%, rgb(216 186 124 / 0.13)),
     var(--steam-tracery), var(--steam-iron);
   /* A bevel of old gold on the outer edge, and none against the edge of the screen. */
@@ -748,6 +776,30 @@
   flex: none;
   border-radius: 50%;
   box-shadow: 0 0 0 2px #0d0906, 0 0 0 3px #6f563288;
+}
+/* Set by the table's own unit, so the portrait keeps filling its plaque on any screen. */
+.steam-portrait > span {
+  width: calc(70 * var(--u)) !important;
+  height: calc(70 * var(--u)) !important;
+}
+.steam-plaque[aria-current='true'] .steam-portrait > span {
+  width: calc(77 * var(--u)) !important;
+  height: calc(77 * var(--u)) !important;
+}
+/* Its longer end slides out from under a cut. Its size never moves. */
+.steam-plaque[aria-current='true'] {
+  animation: steam-reach 140ms ease-out;
+}
+@keyframes steam-reach {
+  from {
+    clip-path: inset(-1rem 2rem -1rem 0);
+  }
+  to {
+    clip-path: inset(-1rem -4rem -1rem 0);
+  }
+}
+.tabletop-world[data-mat-open='true'] .steam-plaques {
+  visibility: hidden;
 }
 .steam-stats {
   --line: max(15px, calc(23 * var(--u)));
@@ -801,7 +853,7 @@
 }
 /* A lantern behind the portrait. */
 .steam-plaque[aria-current='true'] .steam-portrait {
-  box-shadow: 0 0 0 2px #0d0906, 0 0 0 3px #cfae70, 0 0 calc(20 * var(--u)) calc(4 * var(--u)) rgb(236 164 78 / 0.5);
+  box-shadow: 0 0 0 2px #0d0906, 0 0 0 3px #cfae70, 0 0 calc(14 * var(--u)) calc(2 * var(--u)) rgb(236 164 78 / 0.25);
 }
 .steam-plaque > button {
   position: absolute;
@@ -816,7 +868,7 @@
   left: 0;
   bottom: 0;
   width: var(--steam-tower-w);
-  padding: 0 0 calc(8 * var(--u)) calc(6 * var(--u));
+  padding: 0 0 0 calc(6 * var(--u));
   pointer-events: none;
 }
 .steam-market-tower > * {
@@ -851,6 +903,7 @@
 }
 .steam-column ol {
   padding: calc(9 * var(--u)) calc(5 * var(--u)) calc(4 * var(--u));
+  border-bottom: 7px solid #08090b;
   border-radius: calc(22 * var(--u)) calc(22 * var(--u)) 0 0;
 }
 .steam-column li {
@@ -869,12 +922,11 @@
   position: absolute;
   inset: 1px -1px;
   border-radius: 999px;
-  border: 1.5px solid #d9b36c;
-  background: #f2ae4133;
+  border: 1px solid #d9b36c;
 }
-.steam-column [aria-current='true'] > .steam-coin, .steam-column .cap[aria-current='true'] {
-  outline: 2px solid #d9b36c;
-  outline-offset: 1px;
+/* Empty, the column asks the price on its capital, and there the rim is. */
+.steam-column .cap[aria-current='true'] {
+  box-shadow: 0 0 0 2px #0d0906, 0 0 0 3px #d9b36c;
 }
 .steam-socket {
   position: relative;
@@ -883,9 +935,9 @@
   width: calc(27 * var(--u));
   height: calc(27 * var(--u));
   border-radius: 50%;
-  border: 1px solid #5d5040;
-  background: radial-gradient(circle at 50% 30%, #020202, #17130f 85%);
-  box-shadow: inset 0 2px 3px #000;
+  border: 1px solid #453b2e;
+  background: radial-gradient(circle at 50% 30%, #020202, #131112 85%);
+  box-shadow: inset 0 2px 3px #000, 0 1px 0 #e2c99326;
 }
 .steam-socket svg {
   width: 82%;
@@ -915,7 +967,16 @@
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 240ms;
 }
 .steam-rail[data-drawer='true'] {
-  transform: translateX(calc(-1 * var(--drawer-space, 24.25rem)));
+  transform: translateX(calc(-1 * var(--drawer-space, 25rem)));
+}
+/* One panel at a time on the right: the ledger, and a glance at the log, take the place of the rail. */
+.tabletop-world:is([data-income-open='true'], [data-side='glance']) .steam-rail {
+  visibility: hidden;
+  transform: none;
+  transition: none;
+}
+.tabletop-world[data-income-open='true'] .reference-drawer {
+  visibility: hidden;
 }
 .steam-rail-open {
   display: block;
@@ -928,7 +989,7 @@
 }
 .steam-rail-tile {
   --mark: calc(29 * var(--u));
-  --face: calc(72 * var(--u));
+  --face: calc(79 * var(--u));
   position: relative;
   display: grid;
   grid-template-columns: calc(34 * var(--u)) 1fr calc(34 * var(--u));
@@ -978,11 +1039,11 @@
   display: block;
   width: var(--face);
   height: var(--face);
-  padding: calc(var(--face) * 0.08);
+  padding: calc(var(--face) * 0.04);
   border: 1.5px solid #0d0906;
   border-radius: 4px;
-  background: linear-gradient(145deg, #ffffff59, transparent 32%, transparent 68%, #0005), var(--seat, #555);
-  box-shadow: 0 0 0 1.5px #b9b1a0, 0 3px 6px #000a;
+  background: radial-gradient(ellipse at 20% 8%, #fff6e23d, transparent 34%), linear-gradient(180deg, transparent 70%, #00000038), var(--seat, #555);
+  box-shadow: inset 1px 1px 0 #fff2dcb3, 0 0 0 1.5px #b9b1a0, 0 3px 6px #000a;
 }
 .steam-tile > .art {
   display: block;
@@ -990,7 +1051,6 @@
   height: 100%;
   overflow: hidden;
   border-radius: 2px;
-  background: #2c3339;
 }
 .steam-tile[data-empty='true'] {
   display: grid;
@@ -1004,8 +1064,12 @@
   height: 56%;
   opacity: 0.45;
 }
+/* Not in this era. The works stay legible, on a face without its light. */
+.steam-rail-tile[data-blocked='true'] .steam-tile {
+  background: linear-gradient(#17151473, #17151473), var(--seat, #555);
+}
 .steam-rail-tile[data-blocked='true'] .art {
-  opacity: 0.5;
+  opacity: 0.78;
 }
 /* A Roman numeral on a small bracket under its tile. */
 .steam-level {
@@ -1322,9 +1386,10 @@
     max-width: 76rem;
   }
   .steam-mat-frame {
-    --row: clamp(72px, min((100dvh - 178px) / 7, 13.4vw), 112px);
+    --foot: 0px;
+    --row: clamp(64px, min((100dvh - 178px - var(--foot)) / 7, 13.4vw), 168px);
     --face: calc(var(--row) - 22px - 9px);
-    --mark: clamp(20px, calc(var(--row) * 0.28), 29px);
+    --mark: clamp(20px, calc(var(--row) * 0.28), 44px);
     margin-top: 2.5rem;
     margin-bottom: 0.75rem;
   }
@@ -1348,14 +1413,17 @@
     float: none;
     margin: 0;
   }
+  /* A footer of its own, below the last row of tiles. The rows give up the height for it. */
   .steam-mat-pills {
-    position: absolute;
-    right: 1rem;
-    bottom: -1.5rem;
-    padding: 0;
+    position: static;
+    align-items: center;
+    height: 3.5rem;
+    padding: 0 1rem;
+    border-top: 1px solid var(--steam-gold);
+    background: var(--steam-iron);
   }
   .steam-mat-frame:has(.steam-mat-pills) {
-    margin-bottom: 1.75rem;
+    --foot: 3.5rem;
   }
   .steam-mat-frame::after {
     content: '';
@@ -1453,41 +1521,62 @@
     box-shadow: inset 0 0 18px #0009, 0 3px 10px #0008;
   }
 }
-/* The seats line up with the plaques they cover, on the left edge of the table. */
+/* The seats lie exactly where the plaques they stand in for do, on the left edge of the table. */
 @media (width >= 80rem) {
   .steam-mat {
     padding-left: 0;
   }
   .steam-mat-layout {
-    grid-template-columns: clamp(12rem, calc(238 * var(--u)), 15rem) minmax(0, 1fr);
-    gap: 1.25rem;
+    position: static;
     max-width: none;
+    padding-left: calc(max(236 * var(--u), 10.625rem) + 1.25rem);
   }
   .steam-mat-frame {
     width: 100%;
-    max-width: 74rem;
+    max-width: max(74rem, calc(var(--row) * 11.5));
     justify-self: center;
   }
   .steam-mat-side {
-    align-self: start;
-    display: grid;
-    gap: 0.75rem;
-    padding-top: calc(118 * var(--u));
+    position: absolute;
+    top: calc(118 * var(--u));
+    left: 0;
   }
   .steam-tabs-list {
     grid-template-columns: minmax(0, 1fr);
     grid-auto-flow: row;
-    gap: calc(20 * var(--u));
+    gap: calc(16 * var(--u));
   }
   .steam-seat {
-    min-height: calc(112 * var(--u));
-    border-left-width: 0;
+    width: calc(212 * var(--u));
+    min-width: 9.125rem;
+    min-height: calc(118 * var(--u));
+    padding-left: calc(10 * var(--u));
+    border-left: 0;
     border-radius: 0 calc(12 * var(--u)) calc(26 * var(--u)) 0;
-    width: calc(100% - 24 * var(--u));
   }
   .steam-seat[aria-selected='true'] {
-    width: 100%;
-    padding-left: 0.75rem;
+    width: calc(236 * var(--u));
+    min-width: 10.625rem;
+  }
+  .steam-seat > span:first-child {
+    width: calc(66 * var(--u)) !important;
+    height: calc(66 * var(--u)) !important;
+  }
+  .steam-seat .who {
+    font-size: max(15px, calc(19 * var(--u)));
+  }
+  .steam-seat .facts {
+    font-size: max(13px, calc(17 * var(--u)));
+  }
+  .steam-seat .facts svg {
+    width: max(15px, calc(19 * var(--u)));
+    height: max(15px, calc(19 * var(--u)));
+  }
+  .steam-mat-title h2 {
+    font-size: max(1.25rem, calc(24 * var(--u)));
+  }
+  .steam-mat .steam-count {
+    font-size: max(11px, calc(13 * var(--u)));
   }
 }
 
@@ -1569,21 +1658,33 @@
     width: min(26rem, 100vw - 1.5rem);
   }
 
+  /* Whoever is to act stands at the edge of the screen. The others pass behind on their way in and out. */
   .steam-plaques {
     top: calc(var(--steam-top-h) + 0.25rem);
     right: 0;
     width: auto;
     flex-direction: row;
-    gap: 0.875rem;
+    gap: 1rem;
     overflow-x: auto;
-    padding: 0 1.25rem 0.375rem 0.375rem;
+    padding: 0 1.25rem 0.375rem 0;
     pointer-events: auto;
     scrollbar-width: none;
   }
-  .steam-plaque, .steam-plaque[aria-current='true'] {
+  .steam-plaque {
+    order: var(--seat, 0);
     flex: none;
-    width: 9.5rem;
+    width: 9.125rem;
     min-width: 0;
+  }
+  .steam-plaque[aria-current='true'] {
+    position: sticky;
+    z-index: 2;
+    left: 0;
+    width: 10.25rem;
+    min-width: 0;
+  }
+  .steam-plaque[aria-current='true'] .steam-plaque-name {
+    background: #0b0a09;
   }
   .steam-plaque-body, .steam-plaque[aria-current='true'] .steam-plaque-body {
     min-height: 0;
@@ -1594,6 +1695,12 @@
   }
   .steam-plaque[aria-current='true'] .steam-plaque-body {
     border-color: #e2c78c;
+    border-left: 0;
+    border-radius: 0 0.5rem 0.5rem 0;
+  }
+  .steam-portrait > span, .steam-plaque[aria-current='true'] .steam-portrait > span {
+    width: 2.75rem !important;
+    height: 2.75rem !important;
   }
   .steam-stats {
     --line: 15px;

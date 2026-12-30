@@ -25,7 +25,8 @@ export interface LoanStep {
 const LOAN = 30;
 const DURATION = 2100;
 const TOKEN = 32;
-const ROWS = 12;
+/** Rows on show. The track runs from +30 down to -10, so the lowest loan, to -10, still has its row. */
+const ROWS = 14;
 
 /** The loan now on show, if any. The round and era interstitials wait for it, so the two never overlap. */
 export const useLoanLedger = create<{ loan: LoanStep | null }>()(() => ({ loan: null }));
@@ -88,9 +89,8 @@ export function LoanLedgerOverlay(props: LoanLedgerOverlayProps) {
 function Ledger({ player, from, to }: LoanStep) {
   const ko = useLocale() === 'ko';
   const rows = useRef<HTMLDivElement>(null);
-  const top = Math.min(30, Math.max(incomeLevel(from) + 4, ROWS - 11));
+  const top = Math.min(30, Math.max(incomeLevel(from) + 5, ROWS - 11));
   const levels = Array.from({ length: ROWS }, (_, i) => top - i);
-  const label = `${player.displayName} · +£${LOAN}`;
 
   // Offsets ignore the scale of the opening animation, which a bounding box would include.
   useLayoutEffect(() => {
@@ -121,7 +121,8 @@ function Ledger({ player, from, to }: LoanStep) {
       data-from-level={incomeLevel(from)} data-to-level={incomeLevel(to)} onClick={close}>
       <div className="loan-heading" role="status">
         <strong>{ko ? '대출' : 'LOAN'}</strong>
-        <span>{label}</span>
+        <span>{player.displayName}</span>
+        <b>+£{LOAN}</b>
       </div>
       <div className="steam-ledger loan-ledger" aria-hidden="true">
         <LedgerCorners />

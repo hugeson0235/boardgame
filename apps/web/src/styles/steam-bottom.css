@@ -7,20 +7,25 @@
 main.tabletop-world {
   /* The tucked cards reach past the bottom edge. Clipped rather than hidden, focus cannot scroll them into view. */
   overflow: clip;
-  --arc-w: clamp(17.5rem, 22vw, 26rem);
-  --arc-h: calc(var(--arc-w) * 0.46);
-  --card-w: clamp(6.875rem, 7.6vw, 9rem);
+  --arc-w: clamp(19.5rem, 25vw, 40rem);
+  --arc-h: clamp(6rem, 11dvh, 10rem);
+  /* Composing an action takes two buttons and a line above them. */
+  --arc-draft-h: clamp(7.25rem, 13.2dvh, 11.25rem);
+  --card-w: clamp(7.5rem, min(10.2vw, 16.2dvh), 15rem);
   --card-h: calc(var(--card-w) * 1.44);
   /* How much of a tucked card shows: its name or its industries, and no more of the map than that takes. */
-  --peek: clamp(3.25rem, var(--card-h) * 0.3, 4.125rem);
-  /* The card that was chosen: a hairline of old gold and the warmth of a lamp. */
-  --card-chosen: 0 0 0 1.5px #c9a76a, 0 0 26px 3px rgb(222 168 88 / 0.5), 0 14px 26px rgb(20 10 2 / 0.6);
-  --hand-gap: 0.875rem;
+  --peek: clamp(2.5rem, 5dvh, 4.75rem);
+  /* How much the whole hand shows once it is wanted. The card being read comes all the way out by itself. */
+  --reveal: clamp(7.25rem, 16dvh, 14.5rem);
+  --lift: calc(var(--card-h) + 0.5rem - var(--reveal));
+  /* The card that was chosen: a hairline of old gold and a deeper shadow. */
+  --card-chosen: 0 0 0 2px #0d0906, 0 0 0 3.5px #dcbc82, 0 10px 20px rgb(8 5 2 / 0.6);
+  --hand-gap: 0rem;
   /* Height of the raised hand. Anything that floats above the hand stands on it. */
-  --dock-h: calc(var(--card-h) + var(--hand-gap) + 0.5rem);
+  --dock-h: calc(var(--card-h) + 0.5rem);
   --safe-bottom: calc(var(--peek) + 0.5rem);
   /* What the corner arch takes. The side panel ends above it. */
-  --corner-h: calc(var(--arc-h) + 0.875rem);
+  --corner-h: calc(var(--arc-draft-h) + 0.75rem);
 }
 .tabletop-world[data-mode='spectator'] {
   --corner-h: 0.75rem;
@@ -58,35 +63,16 @@ main.tabletop-world {
   inset: auto 0 0;
   height: var(--dock-h);
   display: grid;
-  /* The hand has everything between the market towers and the arch, less the picker of whose hand it is. */
-  grid-template-columns: var(--steam-tower-w) auto minmax(0, 1fr) var(--arc-w);
+  /* The hand has everything between the market towers and the arch. */
+  grid-template-columns: var(--steam-tower-w) minmax(0, 1fr) var(--arc-w);
   align-items: end;
   pointer-events: none;
 }
 .tabletop-world[data-mode='replay'] .steam-dock {
-  grid-template-columns: var(--steam-tower-w) auto minmax(0, 1fr) var(--steam-tower-w);
-}
-.steam-hand-aside {
-  grid-area: 1 / 2;
-  z-index: 21;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0 0.25rem 0.5rem 0.75rem;
-  pointer-events: auto;
-}
-
-/* Above .field, which loads after this sheet. */
-.steam-hand-aside .steam-viewer {
-  width: auto;
-  max-width: 9rem;
-  min-height: 1.75rem;
-  padding: 0 0.375rem;
-  font-size: 0.8125rem;
-  border-color: #86693c;
+  grid-template-columns: var(--steam-tower-w) minmax(0, 1fr) var(--steam-tower-w);
 }
 .tabletop-world .hand-fan {
-  grid-area: 1 / 3;
+  grid-area: 1 / 2;
   position: relative;
   z-index: 20;
   display: flex;
@@ -96,24 +82,22 @@ main.tabletop-world {
   height: calc(var(--card-h) + var(--hand-gap));
   padding: 0 0.75rem;
   transform: translate3d(0, calc(100% - var(--peek)), 0);
-  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 .tabletop-world .hand-fan:is([data-raised='true'], :hover, :has(:focus-visible)) {
-  transform: translate3d(0, 0, 0);
+  transform: translate3d(0, calc(100% - var(--reveal)), 0);
 }
+/* A short hand lies open. From six cards on they overlap, by a third of their width at most until eight. */
 .tabletop-world .fan-slot {
   position: relative;
-  flex: 0 1 calc(var(--card-w) + 0.25rem);
+  flex: 0 1 min(1.05 * var(--card-w), 4.69 * var(--card-w) / max(1, var(--cards, 8) - 1));
   min-width: 0;
   height: var(--card-h);
   pointer-events: auto;
 }
 .tabletop-world .fan-slot:last-child {
   flex: 0 0 var(--card-w);
-}
-.tabletop-world .fan-slot:has([aria-pressed='true']) {
-  z-index: 1;
 }
 .tabletop-world .fan-slot:is(:hover, :focus-within) {
   z-index: 2;
@@ -127,10 +111,7 @@ main.tabletop-world {
   transform: none;
   transform-origin: 50% 100%;
   box-shadow: 0 1px 0 #090706, 0 4px 14px #0009;
-  transition: transform 210ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease-out;
-}
-.tabletop-world .fan-slot:hover .fan-card[aria-pressed='true'] {
-  box-shadow: var(--card-chosen);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease-out;
 }
 .tabletop-world .fan-card:focus-visible {
   outline: 2px solid #e6cd96;
@@ -141,16 +122,32 @@ main.tabletop-world {
   content: '';
   position: absolute;
   inset: 100% 0 auto;
-  height: 3rem;
+  height: calc(var(--lift) + 1rem);
 }
+/* It keeps its place in the row, so it never lies over the edge of its neighbor. */
 .tabletop-world .fan-card[aria-pressed='true'] {
-  transform: translateY(-0.5rem);
+  transform: translateY(-0.375rem);
   outline: none;
   box-shadow: var(--card-chosen);
 }
+/* Reading a card brings all of it out. Passing over the hand does not: the pointer has to stay a moment. */
 .tabletop-world .fan-slot:hover .fan-card, .tabletop-world .fan-card:is(:focus-visible, [data-spent='true']) {
-  transform: translateY(-0.875rem) scale(1.05);
-  box-shadow: 0 18px 30px rgb(20 10 2 / 0.7), 0 0 22px rgb(214 168 96 / 0.22);
+  transform: translateY(calc(-1 * var(--lift)));
+  box-shadow: 0 14px 26px rgb(8 5 2 / 0.7);
+}
+.tabletop-world .fan-slot:hover .fan-card[aria-pressed='true'], .tabletop-world .fan-card[aria-pressed='true']:focus-visible {
+  transform: translateY(calc(-1 * var(--lift) - 0.375rem));
+  box-shadow: var(--card-chosen);
+}
+.tabletop-world .fan-slot:hover .fan-card:not(:focus-visible) {
+  transition-delay: 80ms;
+}
+/* While a card is carried over the map, the rest of the hand stays down, whatever the pointer passes. */
+.tabletop-world .steam-dock[data-dragging='true'] .hand-fan {
+  transform: translate3d(0, calc(100% - var(--peek)), 0);
+}
+.tabletop-world .steam-dock[data-dragging='true'] .fan-card {
+  transform: none;
 }
 .tabletop-world .fan-card[data-held='true'] {
   opacity: 0.25;
@@ -170,6 +167,9 @@ main.tabletop-world {
   height: var(--arc-h);
   font-size: calc(var(--arc-w) * 0.044);
 }
+.steam-arc[data-mode='draft'] {
+  height: var(--arc-draft-h);
+}
 .steam-arc-frame {
   position: absolute;
   inset: 0;
@@ -178,7 +178,7 @@ main.tabletop-world {
   overflow: visible;
 }
 /* Only the arch itself takes the pointer. The map can still be pressed past its shoulders. */
-.steam-arc-frame > path:first-of-type {
+.steam-arc-frame > [data-part='band'] {
   pointer-events: auto;
 }
 .steam-arc-face {
@@ -194,9 +194,7 @@ main.tabletop-world {
 }
 .steam-arc-seat {
   position: absolute;
-  left: calc(50% + var(--ax) * var(--arc-w));
-  bottom: calc(var(--arc-w) * 0.085 - var(--ay) * var(--arc-w));
-  translate: -50% 50%;
+  translate: -50% -50%;
 }
 .steam-medallion {
   position: relative;
@@ -207,15 +205,23 @@ main.tabletop-world {
 .steam-medallion button {
   display: grid;
   place-items: center;
-  width: var(--seal, calc(var(--arc-w) * 0.147));
-  height: var(--seal, calc(var(--arc-w) * 0.147));
+  position: relative;
+  width: var(--seal, calc(var(--arc-w) * 0.1167));
+  height: var(--seal, calc(var(--arc-w) * 0.1167));
   border: 1px solid #2c1c08;
   border-radius: 50%;
   color: #2b1a0a;
   background: radial-gradient(circle at 40% 30%, #f3ead3, #dccaa3 55%, #a98b58 100%);
-  box-shadow: inset 0 0 0 1.5px #6d512c80, inset 0 -2px 5px #5a401f66, 0 0 0 2px #14100c, 0 0 0 3px #8f7040,
-    0 0 0 4px #14100c, 0 4px 10px #000a;
+  box-shadow: inset 0 0 0 1.5px #6d512c80, inset 0 -2px 5px #5a401f66, 0 0 0 1.5px #0c0b0c, 0 0 0 2.5px #7d6238,
+    0 3px 7px #000a;
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* The seal is a little smaller than a finger. What takes the press is not. */
+.steam-medallion button::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, (var(--seal, var(--arc-w) * 0.1167) - 2.8125rem) / 2);
+  border-radius: 50%;
 }
 .steam-medallion svg {
   width: 52%;
@@ -233,7 +239,7 @@ main.tabletop-world {
   transform: scale(1.14);
   background: radial-gradient(circle at 36% 26%, #fffdf4, #d4ffdf 46%, #63d98a 100%);
 }
-.steam-arc[data-target='true'] .steam-arc-frame > path:nth-of-type(4) {
+.steam-arc[data-target='true'] .steam-arc-frame > [data-part='rim'] {
   stroke: #58ff8a;
 }
 /* What the card picked first, or the one being held, can pay for. */
@@ -251,7 +257,7 @@ main.tabletop-world {
 .steam-pass-word {
   color: #a3231a;
   font-family: var(--font-display);
-  font-size: calc(var(--seal, var(--arc-w) * 0.147) * 0.3);
+  font-size: calc(var(--seal, var(--arc-w) * 0.1167) * 0.32);
   font-weight: 700;
   line-height: 1;
 }
@@ -285,14 +291,14 @@ main.tabletop-world {
 }
 .steam-arc-count {
   position: absolute;
-  inset: auto 0 4%;
+  inset: auto 0 5%;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 0.6em;
   color: #cba468;
   font-family: var(--font-display);
-  font-size: 1.3em;
+  font-size: 1.15em;
   font-style: italic;
   font-weight: 700;
   text-transform: uppercase;
@@ -318,21 +324,17 @@ main.tabletop-world {
 /* ---- Execution arch ---- */
 .steam-arch {
   position: absolute;
-  inset: 15% 6% 0;
+  inset: 9% 5% 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   text-shadow: 0 1px 2px #000, 0 0 6px #000, 0 0 10px #000;
 }
-.steam-arc[data-mode='draft'] .steam-arc-frame > path:nth-of-type(2) {
-  transform: scale(1.3, 1.6);
-  transform-origin: 50% 100%;
-}
 .steam-arch-head {
   color: #d0a86a;
   font-family: var(--font-display);
-  font-size: 1.45em;
+  font-size: 1.2em;
   font-style: italic;
   font-weight: 700;
   line-height: 1.25;
@@ -343,10 +345,9 @@ main.tabletop-world {
 }
 .steam-arch-step {
   font-family: var(--font-display);
-  font-size: 1.08em;
+  font-size: 1.05em;
   font-weight: 600;
-  line-height: 1.35;
-  text-transform: uppercase;
+  line-height: 1.3;
 }
 .steam-arch-pills {
   display: flex;
@@ -354,7 +355,7 @@ main.tabletop-world {
   gap: 0.625rem;
   width: 100%;
   margin-top: auto;
-  padding-bottom: 6%;
+  padding-bottom: 0.625rem;
   pointer-events: auto;
 }
 .steam-pill {
@@ -362,11 +363,11 @@ main.tabletop-world {
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
-  min-width: 7.25rem;
-  min-height: 2.375rem;
+  min-width: 7rem;
+  min-height: 2.75rem;
   padding: 0.25rem 1rem;
   border: 1px solid #2c1c08;
-  border-radius: 1.25rem;
+  border-radius: 1.375rem;
   color: #2c2013;
   background: linear-gradient(#f4ecd9, #e6d8b9 55%, #cdb78d);
   box-shadow: inset 0 0 0 1.5px #7a5f3866, 0 0 0 1.5px #17110b, 0 0 0 2.5px #8f7040, 0 4px 10px #0009;
@@ -394,7 +395,7 @@ main.tabletop-world {
   background: linear-gradient(#a59d8c, #847b69);
 }
 .steam-pill[data-testid='action-confirm']:not(:disabled) {
-  box-shadow: inset 0 0 0 2px #8a642c80, 0 0 0 2px #17110b, 0 0 0 3px #d9bd84, 0 0 16px rgb(222 168 88 / 0.5);
+  box-shadow: inset 0 0 0 2px #8a642c80, 0 0 0 2px #17110b, 0 0 0 3px #e2c993, 0 3px 8px #000a;
 }
 
 /* ---- Build picker ---- */
@@ -405,7 +406,7 @@ main.tabletop-world {
   place-items: center;
   padding: 1rem calc(var(--drawer-space) + 1rem) calc(var(--safe-bottom) + 0.25rem) 1rem;
   overflow-y: auto;
-  background: radial-gradient(ellipse at 50% 42%, #0b0c0ed1, #07080ae8 75%), linear-gradient(#3a0f0b66, transparent 22%);
+  background: linear-gradient(160deg, #29100ed6, #09121bdf 62%);
   pointer-events: auto;
   animation: steam-dim 200ms ease-out;
 }
@@ -446,42 +447,38 @@ main.tabletop-world {
     linear-gradient(#b3945a, #b3945a) 50% 0 / 1px 100% no-repeat;
 }
 .steam-picker-city::before {
-  margin-bottom: 0.625rem;
+  margin-bottom: 0.75rem;
 }
 .steam-picker-city::after {
-  margin-top: 0.625rem;
+  margin-top: 0.75rem;
   transform: scaleY(-1);
 }
 .steam-picker-sockets {
+  --site: clamp(3.5rem, 6.2dvh, 5rem);
   display: grid;
-  grid-template-columns: repeat(var(--across, 2), auto);
+  grid-template-columns: repeat(var(--across, 2), var(--site));
   gap: 0.25rem;
 }
 .steam-picker-sockets[data-slots='1'] {
   --across: 1;
 }
-.steam-picker-sockets[data-slots='3'] {
-  --across: 3;
-}
 .steam-picker-socket {
-  display: flex;
-  width: 3.5rem;
-  height: 3.5rem;
-  overflow: hidden;
-  border: 2px solid #4b4540;
-  border-radius: 0.375rem;
-  background: #15171a;
-  opacity: 0.55;
+  position: relative;
+  width: var(--site);
+  height: var(--site);
+  border-radius: 0.25rem;
+  opacity: 0.6;
   transition: opacity 140ms ease-out;
 }
+.steam-picker-socket[data-centered='true'] {
+  justify-self: center;
+}
 .steam-picker-socket[data-current='true'] {
-  border-color: #e6cd96;
-  box-shadow: 0 0 10px #ffce6b80;
+  box-shadow: 0 0 0 2px #e6cd96;
   opacity: 1;
 }
 .steam-picker-socket[data-pointed='true'] {
-  border-color: #58ff8a;
-  box-shadow: 0 0 12px 2px #3ce86c99;
+  box-shadow: 0 0 0 2px #88ef86;
   opacity: 1;
 }
 .steam-picker-name {
@@ -551,7 +548,7 @@ main.tabletop-world {
 .steam-build-art {
   position: relative;
   display: block;
-  width: clamp(5.5rem, 13dvh, 8rem);
+  width: clamp(5.5rem, 13dvh, 11rem);
   aspect-ratio: 1;
   padding: 0.125rem;
   border: 2px solid #0d0b0a;
@@ -560,11 +557,11 @@ main.tabletop-world {
   cursor: pointer;
 }
 .steam-build-card[data-state='legal'] .steam-build-art {
-  box-shadow: 0 0 0 4px #58ff8a, 0 0 22px 5px #3ce86ca6;
+  box-shadow: 0 0 0 3px #88ef86, 0 0 12px rgb(136 239 134 / 0.35);
 }
 .steam-build-card[data-state='blocked'] .steam-build-art {
   cursor: not-allowed;
-  box-shadow: 0 0 0 3px #d0342b, 0 0 14px 2px #b3201880;
+  box-shadow: 0 0 0 2px #813f36;
 }
 .steam-build-card[data-state='blocked'] .steam-build-art > svg {
   opacity: 0.85;
@@ -595,21 +592,53 @@ main.tabletop-world {
   min-width: 11rem;
   margin-top: 0.625rem;
 }
-.steam-build-card .steam-pill:not(:disabled) {
-  box-shadow: inset 0 0 0 2px #8a642c80, 0 0 0 2px #17110b, 0 0 0 3px #58ff8a, 0 0 12px #3ce86c73;
+.steam-build-card .steam-pill:focus-visible {
+  outline: 2px solid #f6ebd0;
+  outline-offset: 5px;
 }
 .steam-build-blocked {
   max-width: 11rem;
-  min-height: 2.375rem;
+  min-height: 2.75rem;
   margin-top: 0.625rem;
-  color: #ff5a4c;
+  color: #f38573;
   font-family: var(--font-display);
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
   text-shadow: 0 1px 3px #000;
-  text-transform: uppercase;
+}
+
+/* ---- Replay ---- */
+.steam-scrubber {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 52rem;
+  height: 2.75rem;
+  margin-inline: auto;
+  padding: 0 0.875rem 0 0.375rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.steam-scrubber .btn {
+  min-height: 2.25rem;
+}
+.steam-scrubber-entry {
+  flex: 1.6;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+}
+/* A card that comes out of the hand takes the row up with it, by exactly as much as it rises itself. */
+.tabletop-world[data-mode='replay'] .table-commands {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tabletop-world[data-mode='replay']:has(.fan-slot:is(:hover, :focus-within)) .table-commands {
+  transform: translate3d(0, calc(var(--peek) - var(--reveal) - var(--lift)), 0);
 }
 
 /* ---- Hover card ---- */
@@ -694,15 +723,17 @@ main.tabletop-world {
   main.tabletop-world {
     --bar-h: 4.5rem;
     --card-w: clamp(4rem, 18vw, 4.875rem);
-    --peek: 3.75rem;
+    --peek: 2.625rem;
     --hand-gap: 0.625rem;
+    --reveal: calc(var(--card-h) + var(--hand-gap));
+    --lift: 0.3125rem;
     --dock-h: calc(var(--bar-h) + var(--card-h) + var(--hand-gap) + 0.5rem + env(safe-area-inset-bottom));
     --safe-bottom: calc(var(--bar-h) + var(--peek) + 0.5rem + env(safe-area-inset-bottom));
     --corner-h: calc(var(--bar-h) + var(--peek) + 0.75rem + env(safe-area-inset-bottom));
   }
   .tabletop-world[data-mode='replay'] {
     --bar-h: 2.75rem;
-    --safe-bottom: calc(var(--bar-h) + var(--peek) + 7rem + env(safe-area-inset-bottom));
+    --safe-bottom: calc(var(--bar-h) + var(--peek) + 4rem + env(safe-area-inset-bottom));
   }
   .tabletop-world[data-mode='replay'] .table-commands {
     bottom: calc(var(--bar-h) + var(--peek) + 0.5rem + env(safe-area-inset-bottom));
@@ -720,28 +751,14 @@ main.tabletop-world {
     max-width: 100%;
     padding-inline: 0.5rem;
   }
-  .tabletop-world .fan-slot:hover .fan-card, .tabletop-world .fan-card:focus-visible {
-    transform: translateY(-0.3125rem) scale(1.025);
-  }
-  .steam-hand-aside {
-    position: absolute;
-    left: 0.5rem;
-    bottom: calc(var(--bar-h) - 2rem + env(safe-area-inset-bottom));
-    z-index: 23;
-    gap: 0.625rem;
-    margin: 0;
-  }
-  .steam-dock:has(.steam-arc[data-mode='draft']) .steam-hand-aside {
-    display: none;
-  }
   /* The arch flattens into a bar across the foot of the screen. */
   .steam-arc {
     width: 100%;
     height: calc(var(--bar-h) + env(safe-area-inset-bottom));
+    font-size: 0.8125rem;
     border-top: 2px solid #86693c;
     background: linear-gradient(#2a2624, #0f0e0e);
     box-shadow: inset 0 3px 0 #100d0a, inset 0 4px 0 #b3945a4d, 0 -6px 14px #0009;
-    font-size: 0.8125rem;
     pointer-events: auto;
   }
   .steam-arc-frame {
@@ -767,6 +784,20 @@ main.tabletop-world {
     translate: none;
     display: grid;
     justify-items: center;
+  }
+  .steam-arc[data-mode='draft'] {
+    height: calc(var(--bar-h) + 0.5rem + env(safe-area-inset-bottom));
+  }
+  .steam-scrubber {
+    gap: 0.375rem;
+    padding-inline: 0.125rem 0.5rem;
+  }
+  /* No room for the words here. They are still read out. */
+  .steam-scrubber-entry {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
   /* Icons alone, as on the desktop. Every button still carries its name for a long press or a screen reader. */
   .steam-medallion-label {
@@ -795,6 +826,11 @@ main.tabletop-world {
   .steam-arch-head {
     font-size: 1.0625rem;
   }
+  /* With the step left to screen readers, the heading has the row to itself. */
+  .steam-arch-head:has(+ .sr-only) {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
   .steam-arch-step {
     font-size: 0.875rem;
   }
@@ -813,7 +849,7 @@ main.tabletop-world {
 @media (width < 46rem) {
   .steam-build-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 0.875rem 0.25rem;
+    gap: 0.875rem 0.75rem;
   }
   /* The city heads the cards. */
   .steam-picker-city {
@@ -838,11 +874,11 @@ main.tabletop-world {
     grid-column: 1 / -1;
   }
   .steam-build-body {
-    grid-template-columns: 2rem auto 2rem;
-    gap: 0.375rem;
+    grid-template-columns: 1.75rem auto 1.75rem;
+    gap: 0.25rem;
   }
   .steam-build-art {
-    width: clamp(4.25rem, 22vw, 6rem);
+    width: clamp(4.75rem, 21vw, 5.25rem);
   }
   .steam-build-card .steam-pill {
     min-width: 8.5rem;

@@ -4,27 +4,37 @@ import { useLocale } from '../../i18n';
 import { REGION_COLORS } from '../../lib/colors';
 import { IndustryThumb } from '../board/IndustryArt';
 
-/** Neighboring towns share their region's painting, every other one of them seen from the opposite bank. */
+/**
+ * The towns of a region share its painting, but no two of them look at it from the same spot. Each has a
+ * view of its own, near or far, left or right, and now and then from the opposite bank.
+ */
+const VIEWS: View[] = [
+  { x: 0, y: 0, zoom: 1.04 }, { x: 0.8, y: -0.5, zoom: 1.3, mirrored: true }, { x: -0.7, y: 0.9, zoom: 1.46 },
+  { x: -0.9, y: -0.8, zoom: 1.2, mirrored: true }, { x: 0.9, y: 0.4, zoom: 1.38 },
+];
+/** How far to each side, from -1 to 1. At either end the painting's edge meets the edge of the window. */
+interface View { x: number; y: number; zoom: number; mirrored?: boolean }
 const TOWNS = new Map(CITIES.map((city) => {
   const index = CITIES.filter((c) => c.region === city.region).findIndex((c) => c.id === city.id);
-  return [city.id as string, { region: city.region, mirrored: index % 2 === 1 }];
+  return [city.id as string, { region: city.region, view: VIEWS[index % VIEWS.length]! }];
 }));
 
-function Painting({ name, mirrored = false }: { name: string; mirrored?: boolean }) {
-  return <img src={`/assets/cards/${name}.webp`} alt="" draggable={false} className="card-painting" data-mirrored={mirrored} />;
+function Painting({ name, view }: { name: string; view?: View }) {
+  const shift = (at: number) => `${(at * (view!.zoom - 1) * 50).toFixed(1)}%`;
+  return (
+    <img src={`/assets/cards/${name}.webp`} alt="" draggable={false} className="card-painting"
+      style={view && { transform: `translate(${shift(view.x)}, ${shift(view.y)}) scale(${view.mirrored ? -view.zoom : view.zoom}, ${view.zoom})` }} />
+  );
 }
 
 /** The town's or the Wild card's name on a swallowtail ribbon, set as large as its width allows. */
 function Banner({ name }: { name: string }) {
-  // A long name is set smaller first and then a little narrower, like condensed type.
-  const ems = [...name].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 1 : /[\s-]/.test(c) ? 0.42 : 0.78), 0);
-  const size = Math.max(9.4, Math.min(12.6, 78 / ems));
-  const squeeze = Math.min(1, 78 / (ems * size));
+  // In widths of the letter itself. A long name is set smaller.
+  const ems = [...name].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 0.96 : /[\s\-iI]/.test(c) ? 0.4 : /[mwMW]/.test(c) ? 0.95 : /[A-Z]/.test(c) ? 0.8 : 0.68), 0);
+  const size = Math.max(7.6, Math.min(8.9, 76 / ems));
   return (
     <span className="card-banner">
-      <span style={{
-        '--size': `${size.toFixed(2)}cqw`, '--ems': (ems * squeeze).toFixed(2), transform: squeeze < 1 ? `scaleX(${squeeze.toFixed(3)})` : undefined,
-      } as CSSProperties}>{name}</span>
+      <span style={{ '--size': `${size.toFixed(2)}cqw`, '--ems': ems.toFixed(2) } as CSSProperties}>{name}</span>
     </span>
   );
 }
@@ -53,7 +63,7 @@ export const CardFace = memo(function CardFace({ card }: { card: Card }) {
   return (
     <span className="card-frame" data-frame={frame} style={{ '--enamel': town ? REGION_COLORS[town.region] : '#7a5c30' } as CSSProperties}>
       <span className="card-window" data-split={paintings.length > 1}>
-        {paintings.map((name) => <Painting key={name} name={name} mirrored={town?.mirrored} />)}
+        {paintings.map((name) => <Painting key={name} name={name} view={town?.view} />)}
       </span>
       <img src={`/assets/cards/frame-${frame}.webp`} alt="" draggable={false} className="card-filigree" />
       {card.type === 'industry' ? <Medallions industries={card.industries} /> : <Banner name={cardName(card)[locale]} />}

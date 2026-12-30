@@ -1,6 +1,5 @@
 import { memo } from 'react';
-import { BUILD_LOCATIONS, ROUNDS_PER_ERA, type BrassState, type LocationId, type PlayerCount } from '@boardgame/game-brass-birmingham';
-import { useT } from '../../i18n';
+import { BUILD_LOCATIONS, type LocationId } from '@boardgame/game-brass-birmingham';
 import { bakeArt, useBakedArt } from '../../lib/bakedArt';
 import { useUiStore } from '../../store/uiStore';
 import { BOXES, MAP_HEIGHT, MAP_WIDTH, WORLD_PAD_X, WORLD_PAD_Y } from './geometry';
@@ -152,35 +151,3 @@ export const Terrain = memo(function Terrain() {
     </g>
   );
 });
-
-const TICKS = Array.from({ length: 32 }, (_, i) => i * 11.25);
-
-export function Cartouche({ state }: { state: BrassState }) {
-  const t = useT();
-  const rounds = ROUNDS_PER_ERA[state.players.length as PlayerCount];
-  return (
-    <g transform="translate(20 140)" textAnchor="middle" data-testid="board-era" data-era={state.era}>
-      <g transform="translate(66 50)" aria-hidden>
-        <circle r="44" fill="var(--plate)" stroke="var(--brass)" strokeWidth="2.2" />
-        <circle r="38" fill="none" stroke="var(--brass)" strokeWidth="0.9" />
-        {TICKS.map((angle) => <path key={angle} d="M0-43v5" transform={`rotate(${angle})`} stroke="var(--brass)" strokeWidth={angle % 45 ? 0.8 : 1.8} />)}
-        <g transform="rotate(45)" fill="var(--brass)" opacity="0.55"><path d="M0-27 4-4 27 0 4 4 0 27-4 4-27 0-4-4z" /></g>
-        <path d="M0-37 6-6 37 0 6 6 0 37-6 6-37 0-6-6z" fill="var(--brass-lo)" />
-        <path d="M0-37V0L-6-6zM37 0H0L6-6zM0 37V0L6 6zM-37 0H0L-6 6z" fill="var(--brass-hi)" />
-        {state.era === 'canal' ? (
-          <g><circle r="11" fill="var(--plate)" stroke="var(--brass)" strokeWidth="1.4" /><path d="M-7 1H7L5 5H-5zM-4-3h5v3h-5zM-7 7q2-1.6 3.5 0T0 7t3.5 0T7 7" fill="var(--accent-text)" stroke="var(--accent-text)" strokeWidth="0.6" /></g>
-        ) : (
-          <g><circle r="11" fill="var(--plate)" stroke="var(--brass)" strokeWidth="1.4" /><circle r="7" fill="none" stroke="var(--accent-text)" strokeWidth="1.8" /><path d="M-7 0H7M0-7V7M-5-5 5 5M5-5-5 5" stroke="var(--accent-text)" strokeWidth="1" /></g>
-        )}
-      </g>
-      <g transform="translate(0 86)">
-        <path d="M8 0h116l8 8v58l-8 8H8l-8-8V8z" fill="var(--plate)" stroke="var(--brass)" strokeWidth="2.4" />
-        <path d="M11 5h110l6 6v52l-6 6H11l-6-6V11z" fill="none" stroke="var(--brass)" strokeWidth="0.9" />
-        {[[10, 10], [122, 10], [10, 64], [122, 64]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2" fill="var(--brass-hi)" stroke="var(--brass-lo)" strokeWidth="0.7" />)}
-        <text x="66" y="27" fontSize="18" fontWeight="700" fill="var(--ink)" fontFamily="var(--font-display)">{t(`era.${state.era}`)}</text>
-        <text x="66" y="44" fontSize="14.5" fontWeight="700" fill="var(--accent-text)" fontFamily="var(--font-display)">{t(`era.years.${state.era}`)}</text>
-        <text x="66" y="62" fontSize="14.5" fill="var(--ink)">{t('table.round', { n: state.round, m: rounds })}</text>
-      </g>
-    </g>
-  );
-}

@@ -1,8 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import {
-  ArrowLeft, Download, Eye, EyeOff, FlaskConical, LayoutGrid, MessageSquare,
-  Play, ScrollText, SlidersHorizontal, X, type LucideIcon,
-} from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { MessageSquare, ScrollText, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
 import { type BrassState } from '@boardgame/game-brass-birmingham';
 import { BoardSvg } from '../components/board/BoardSvg';
 import { CardPreview } from '../components/board/CardPreview';
@@ -13,83 +10,38 @@ import type { CameraHandle } from '../components/board/usePanZoom';
 import { TurnOrderTrack } from '../components/board/TurnOrderTrack';
 import { ActionFlowProvider, useFlow } from '../components/game/ActionFlow';
 import { ActionLog } from '../components/game/ActionLog';
-import { ActionWizard } from '../components/game/ActionWizard';
+import { BuildPicker } from '../components/game/ActionWizard';
 import { GloucesterDevelopModal } from '../components/game/GloucesterDevelopModal';
 import { HandBar } from '../components/game/HandBar';
 import { HotseatCurtain } from '../components/game/HotseatCurtain';
 import { PhysicalMatModal } from '../components/game/PhysicalMatModal';
-import { PlayerMatPanel } from '../components/game/PlayerMatPanel';
 import { ReplayScrubber } from '../components/game/ReplayScrubber';
-import { ResourcePickerPopover } from '../components/game/ResourcePickerPopover';
 import { SandboxEditorPanel } from '../components/game/SandboxEditorPanel';
 import { ScoreBreakdownModal } from '../components/game/ScoreBreakdownModal';
 import { ShortfallModal } from '../components/game/ShortfallModal';
 import { UndoVoteBanner } from '../components/game/UndoVoteBanner';
 import { ChatPanel } from '../components/ui/ChatPanel';
-import { Modal } from '../components/ui/Modal';
-import { useLocale, useT, type StringKey } from '../i18n';
-import { toastError } from '../store/authStore';
+import { useT, type StringKey } from '../i18n';
 import { useDraftStore } from '../store/draftStore';
 import { useGameStore, type Table, type TableMode } from '../store/gameStore';
 import { useUiStore } from '../store/uiStore';
 
 export interface PlayPageSlots {
   renderNetworkOverlay?: (ctx: { state: BrassState; playerId: string | null }) => ReactNode;
-  renderTurnPlayback?: (ctx: { table: Table; curtained: boolean; panTo: (point: { x: number; y: number }) => void }) => ReactNode;
-  renderTacticalButtons?: (ctx: { table: Table }) => ReactNode;
   renderAmbient?: (ctx: { state: BrassState; svgRef: RefObject<SVGSVGElement | null> }) => ReactNode;
   renderEffects?: (ctx: {
     state: BrassState; positionKey: string; mode: TableMode; svgRef: RefObject<SVGSVGElement | null>; suppress: boolean;
   }) => ReactNode;
   renderBanner?: (ctx: { state: BrassState; positionKey: string; curtained: boolean; mode: TableMode }) => ReactNode;
-  renderGameMenu?: (ctx: { open: boolean; onClose: () => void; table: Table }) => ReactNode;
+  renderGameMenu: (ctx: { open: boolean; onClose: () => void; table: Table }) => ReactNode;
 }
 
-type Tab = 'mat' | 'log' | 'sandbox' | 'chat';
+type Tab = 'log' | 'sandbox' | 'chat';
 const TABS: Record<Tab, { label: StringKey; Icon: LucideIcon }> = {
-  mat: { label: 'tab.mat', Icon: LayoutGrid },
   log: { label: 'tab.log', Icon: ScrollText },
   sandbox: { label: 'tab.sandbox', Icon: SlidersHorizontal },
   chat: { label: 'tab.chat', Icon: MessageSquare },
 };
-
-function IconButton({ label, testId, onClick, disabled, children, expanded, shortcut }: {
-  label: string; testId: string; onClick(): void; disabled?: boolean; children: ReactNode;
-  expanded?: boolean; shortcut?: string;
-}) {
-  return (
-    <button type="button" className="brass-tool" aria-label={label} title={label} data-testid={testId}
-      aria-expanded={expanded} aria-keyshortcuts={shortcut} disabled={disabled} onClick={onClick}>
-      {children}
-    </button>
-  );
-}
-
-/** Keep table navigation available when the embedding shell supplies no game menu. */
-function TableMenu({ table, onClose }: { table: Table; onClose(): void }) {
-  const t = useT();
-  const locale = useLocale();
-  const store = useGameStore();
-  const { hotseatCurtainEnabled, setCurtain, navigate } = useUiStore();
-  const canExport = store.local || table.state.gameOver || (store.online?.room?.mode === 'casual' && store.online.you?.role === 'player');
-  return (
-    <Modal title={locale === 'ko' ? '게임 메뉴' : 'Game menu'} onClose={onClose} testId="game-menu" width="22rem">
-      <div className="grid gap-2">
-        <button type="button" className="btn btn-primary" onClick={onClose}><Play size={16} />{locale === 'ko' ? '게임으로 돌아가기' : 'Return to game'}</button>
-        {table.mode === 'hotseat' && (
-          <>
-            <button type="button" className="btn" data-testid="btn-toggle-curtain" onClick={() => setCurtain(!hotseatCurtainEnabled)}>
-              {hotseatCurtainEnabled ? <EyeOff size={17} /> : <Eye size={17} />}{t(hotseatCurtainEnabled ? 'table.curtainOff' : 'table.curtainOn')}
-            </button>
-            <button type="button" className="btn" data-testid="btn-open-in-sandbox" onClick={store.branchToSandbox}><FlaskConical size={17} />{t('table.openSandbox')}</button>
-          </>
-        )}
-        {canExport && table.mode !== 'replay' && <button type="button" className="btn" data-testid="btn-export-table" onClick={() => store.exportReplay().catch(toastError)}><Download size={17} />{t('table.exportJson')}</button>}
-        <button type="button" className="btn" data-testid="btn-leave-table" onClick={() => { store.disconnect(); navigate({ view: 'hub' }); }}><ArrowLeft size={18} />{t('nav.leaveTable')}</button>
-      </div>
-    </Modal>
-  );
-}
 
 function ConnectionNotice() {
   const t = useT();
@@ -113,29 +65,26 @@ function BoardArea({ svgRef, cameraRef, networkOverlay }: {
 }
 
 export function PlayPage({
-  table, renderGameMenu, renderAmbient, renderEffects, renderBanner, renderNetworkOverlay, renderTurnPlayback, renderTacticalButtons,
-}: { table: Table } & PlayPageSlots) {
+  table, cameraRef, renderGameMenu, renderAmbient, renderEffects, renderBanner, renderNetworkOverlay,
+}: { table: Table; cameraRef: RefObject<CameraHandle | null> } & PlayPageSlots) {
   const t = useT();
   const { mode, state, positionKey } = table;
   const svgRef = useRef<SVGSVGElement>(null);
-  const cameraRef = useRef<CameraHandle>(null);
-  const panTo = useCallback((point: { x: number; y: number }) => cameraRef.current?.panTo(point), []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [open, setOpen] = useState(mode === 'sandbox' || mode === 'replay');
-  const [tab, setTab] = useState<Tab>(mode === 'replay' ? 'log' : 'mat');
+  const [tab, setTab] = useState<Tab>('log');
   const editing = open && tab === 'sandbox';
   const unread = useGameStore((s) => s.online?.chat.length ?? 0);
   const [seen, setSeen] = useState(unread);
   const newMessages = open && tab === 'chat' ? 0 : Math.max(0, unread - seen);
-  const tabs: Tab[] = ['mat', 'log'];
-  if (mode === 'sandbox') tabs.push('sandbox');
-  if (mode === 'online' || mode === 'spectator') tabs.push('chat');
+  const tabs: Tab[] = mode === 'sandbox' ? ['log', 'sandbox'] : mode === 'online' || mode === 'spectator' ? ['log', 'chat'] : ['log'];
 
   const [inspected, setInspected] = useState<string>();
   const matModalOpen = useUiStore((s) => s.matModalOpen);
   const setMatModalOpen = useUiStore((s) => s.setMatModalOpen);
   const curtained = useGameStore((s) => s.awaitingRevealForPlayerId !== null);
   const drafting = useDraftStore((s) => !!(s.kind || s.cardId || s.draggingCardId));
+  const isLocal = mode === 'hotseat' || mode === 'sandbox';
   const defaultPlayer = table.handOwnerId ?? table.currentId ?? state.turnOrder[0]!;
   const inspect = (id?: string) => {
     setInspected(id);
@@ -148,11 +97,28 @@ export function PlayPage({
   useEffect(() => {
     if (editing && drafting) setOpen(false);
   }, [editing, drafting]);
+  // Tiles are developed on the mat, so it opens as soon as the card is settled.
+  useEffect(() => useDraftStore.subscribe((now, before) => {
+    if (now.kind !== 'develop' || !now.cardId || now.industries.length) return;
+    if (before.kind === 'develop' && before.cardId === now.cardId) return;
+    setInspected(table.currentId ?? undefined);
+    setMatModalOpen(true);
+  }), [table.currentId, setMatModalOpen]);
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.defaultPrevented || event.altKey) return;
       const draft = useDraftStore.getState();
       const dialog = document.querySelector('dialog[open]');
+      const typing = event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]');
+      if (event.ctrlKey || event.metaKey) {
+        if (event.code !== 'KeyZ' || !isLocal || typing || dialog || curtained || draft.draggingCardId !== null) return;
+        event.preventDefault();
+        const game = useGameStore.getState();
+        if (event.shiftKey) game.redo();
+        else game.undo();
+        return;
+      }
+      if (event.repeat) return;
       if (event.key === 'Escape') {
         if (draft.draggingCardId !== null) {
           event.preventDefault();
@@ -162,20 +128,19 @@ export function PlayPage({
         // Native dialogs, including the mat and menu, own their cancel events.
         if (matModalOpen || dialog || curtained) return;
         event.preventDefault();
-        if (draft.kind) draft.reset();
+        if (draft.kind || draft.cardId) draft.reset();
         else setMenuOpen((value) => !value);
         return;
       }
       if (event.code !== 'KeyM' || curtained || menuOpen || draft.draggingCardId !== null) return;
-      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) return;
-      if (dialog && !matModalOpen) return;
+      if (typing || (dialog && !matModalOpen)) return;
       event.preventDefault();
       setInspected(undefined);
       setMatModalOpen(!matModalOpen);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [curtained, menuOpen, matModalOpen, setMatModalOpen]);
+  }, [curtained, isLocal, menuOpen, matModalOpen, setMatModalOpen]);
   useEffect(() => {
     if (curtained) {
       setMenuOpen(false);
@@ -198,43 +163,44 @@ export function PlayPage({
           networkOverlay={renderNetworkOverlay?.({ state, playerId: table.handOwnerId ?? table.currentId })} />
         {renderAmbient?.({ state, svgRef })}
         <SteamTopBar table={table} drawerOpen={open} onToggleDrawer={() => open ? setOpen(false) : show(tab)}
-          onMenu={() => setMenuOpen(true)} onMat={() => inspect()} newMessages={newMessages}
-          tacticalButtons={renderTacticalButtons?.({ table })} />
+          onMenu={() => setMenuOpen(true)} newMessages={newMessages} />
         <TurnOrderTrack state={state} currentId={table.currentId} onInspectPlayer={inspect} />
         <MarketDock coal={state.coalMarket} iron={state.ironMarket} drawerOpen={open} />
         <RightIndustryDock state={state} playerId={defaultPlayer} drawerOpen={open} onOpenMat={inspect} />
         <div className="table-notices pointer-events-none absolute z-24">
           <ConnectionNotice />
           <UndoVoteBanner />
-          {renderTurnPlayback?.({ table, curtained, panTo })}
         </div>
         <div className="table-decisions pointer-events-none absolute z-24">
-          <ResourcePickerPopover />
           <GloucesterDevelopModal />
           <ShortfallModal />
         </div>
         <aside className="leather reference-drawer absolute z-30 flex flex-col rounded-lg border border-brass"
-          data-testid="drawer" data-open={open} inert={!open} aria-hidden={!open}>
+          data-testid="drawer" data-open={open} inert={!open} aria-hidden={!open} data-own-keys>
           {open && (
             <>
               <div className="flex shrink-0 border-b border-brass/50 px-1">
-                <div role="tablist" className="flex min-w-0 flex-1">
-                  {tabs.map((id) => {
-                    const { label, Icon } = TABS[id];
-                    return (
-                      <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`tab-${id}`}
-                        className="flex flex-1 items-center justify-center gap-1 border-b-2 border-transparent px-1 py-2 text-[13px] text-muted hover:text-ink aria-selected:border-accent aria-selected:font-semibold aria-selected:text-ink"
-                        onClick={() => show(id)}>
-                        <Icon size={15} aria-hidden />{t(label)}
-                        {id === 'chat' && newMessages > 0 && <span className="text-accent-text">({newMessages})</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-                <IconButton label={t('tab.collapse')} testId="tab-action" onClick={() => setOpen(false)}><X size={17} /></IconButton>
+                {tabs.length === 1
+                  ? <h2 className="steam-drawer-title" data-testid="drawer-title">{t('table.log')}</h2>
+                  : (
+                    <div role="tablist" className="flex min-w-0 flex-1">
+                      {tabs.map((id) => {
+                        const { label, Icon } = TABS[id];
+                        return (
+                          <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`tab-${id}`}
+                            className="flex flex-1 items-center justify-center gap-1 border-b-2 border-transparent px-1 py-2 text-[13px] text-muted hover:text-ink aria-selected:border-accent aria-selected:font-semibold aria-selected:text-ink"
+                            onClick={() => show(id)}>
+                            <Icon size={15} aria-hidden />{t(label)}
+                            {id === 'chat' && newMessages > 0 && <span className="text-accent-text">({newMessages})</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                <button type="button" className="brass-tool" aria-label={t('tab.collapse')} title={t('tab.collapse')} data-testid="tab-action"
+                  onClick={() => setOpen(false)}><X size={17} /></button>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto" role="tabpanel">
-                {tab === 'mat' && <PlayerMatPanel key={table.handOwnerId} initialPlayerId={defaultPlayer} />}
+              <div className="min-h-0 flex-1 overflow-y-auto" role={tabs.length > 1 ? 'tabpanel' : undefined}>
                 {tab === 'log' && <ActionLog table={table} />}
                 {tab === 'sandbox' && <SandboxEditorPanel table={table} />}
                 {tab === 'chat' && <div className="h-full"><ChatPanel /></div>}
@@ -244,15 +210,13 @@ export function PlayPage({
         </aside>
         <div className="table-commands pointer-events-none absolute z-20">
           {mode === 'replay' && <ReplayScrubber />}
-          {drafting && <ActionWizard />}
+          <BuildPicker />
         </div>
-        {mode !== 'spectator' && <HandBar onOpenMat={() => inspect()} />}
+        {mode !== 'spectator' && <HandBar />}
         {renderEffects?.({ state, positionKey, mode, svgRef, suppress: editing || curtained })}
         {renderBanner?.({ state, positionKey, curtained, mode })}
       </main>
-      {renderGameMenu
-        ? renderGameMenu({ open: menuOpen, onClose: closeMenu, table })
-        : menuOpen && <TableMenu table={table} onClose={closeMenu} />}
+      {renderGameMenu({ open: menuOpen, onClose: closeMenu, table })}
       <PhysicalMatModal open={matModalOpen} onClose={() => setMatModalOpen(false)} initialPlayerId={inspected ?? defaultPlayer} />
       <ScoreBreakdownModal table={table} />
       <HotseatCurtain table={table} />

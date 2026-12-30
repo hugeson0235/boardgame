@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { exportJson, importFromHub, placeLink, placeTile } from './sandbox.js';
 import {
   buildLink, cards, closeDrawer, draftAction, horizontalOverflow, openDrawerTab, openGameMenu, openHub,
-  openOnlineModal, saveAuditShot, startHotseat, switchTableThemeAndLanguage,
+  openOnlineModal, saveAuditShot, startHotseat, switchTableThemeAndLanguage, useMenu,
 } from './table.js';
 
 test('audit the bilingual hub, populated board, mat, rail editor, replay and compact table', async ({ page }) => {
@@ -57,7 +57,7 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
   await openGameMenu(page);
   await page.getByTestId('btn-open-in-sandbox').click();
   await expect(page.getByTestId('game-menu-modal')).toHaveCount(0);
-  await page.getByTestId('btn-toggle-hints').click();
+  await useMenu(page, 'btn-toggle-hints');
   await openDrawerTab(page, 'sandbox');
   await placeTile(page, 'dudley:0', 'coal', 'p1');
   await placeTile(page, 'birmingham:0', 'cotton', 'p1');
@@ -85,21 +85,22 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
   await placeLink(page, 'kidderminster-worcester', 'p2');
   await placeLink(page, 'gloucester-worcester', 'p2');
   await closeDrawer(page);
-  await draftAction(page, 'loan');
-  await expect(page.getByTestId('preview-cash')).toBeVisible();
+  // The table opens on the whole map, with nothing on it but the board.
+  const board = page.getByTestId('svg-board');
+  await expect(board).toHaveAttribute('data-overview', 'true');
   await capture('03-board-night-ko', 'sandbox');
-  await page.getByTestId('action-reset').click();
-  await page.getByTestId('board-zoom-reset').click();
-  await expect(page.getByTestId('board-zoom-reset')).toHaveAttribute('data-overview', 'true');
-  await capture('03b-overview-night-ko', 'sandbox');
-  await page.getByTestId('btn-network-overlay').click();
+  await page.keyboard.press('+');
+  await page.keyboard.press('+');
+  await expect(board).toHaveAttribute('data-overview', 'false');
+  await expect.poll(() => board.evaluate((svg: SVGSVGElement) => svg.style.transform)).toBe('');
+  await capture('03b-closer-night-ko', 'sandbox');
+  await page.keyboard.press('0');
+  await expect(board).toHaveAttribute('data-overview', 'true');
+  await useMenu(page, 'btn-network-overlay');
   await expect(page.getByTestId('network-overlay')).toHaveAttribute('data-mode', 'network');
-  await page.getByTestId('btn-market-expand').click();
-  await expect(page.getByTestId('btn-market-expand')).toHaveAttribute('aria-expanded', 'true');
-  await capture('03c-network-market-night', 'sandbox');
-  await page.keyboard.press('Escape');
-  await page.getByTestId('btn-network-overlay').click();
-  await page.getByTestId('btn-network-overlay').click();
+  await capture('03c-network-night', 'sandbox');
+  await page.keyboard.press('n');
+  await page.keyboard.press('n');
   await expect(page.getByTestId('network-overlay')).toHaveAttribute('data-mode', 'off');
   // Capture Steam centered Build Industry Selection Overlay and Income Track panel.
   await page.getByTestId('action-build').click();
@@ -111,22 +112,14 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
   await expect(page.getByTestId('progress-track')).toHaveAttribute('data-expanded', 'true');
   await capture('03e-income-track-panel', 'sandbox');
   await page.keyboard.press('Escape');
-  await page.getByTestId('board-zoom-reset').click();
-  await expect(page.getByTestId('board-zoom-reset')).toHaveAttribute('data-overview', 'false');
   await draftAction(page, 'loan');
   await switchTableThemeAndLanguage(page);
   await capture('04-board-day-en', 'sandbox', true);
   await switchTableThemeAndLanguage(page);
   await page.getByTestId('action-reset').click();
-  await openDrawerTab(page, 'mat');
-  await expect(page.getByTestId('player-mat-panel')).toBeVisible();
-  await expect(page.getByTestId('mat-view-table')).toHaveAttribute('aria-checked', 'true');
-  await capture('05-player-mat-night', 'sandbox');
-  // Verify Table <-> Physical Mat toggle and panoramic drawer collapse/expand
-  await page.getByTestId('mat-view-physical').click();
-  await expect(page.getByTestId('mat-view-physical')).toHaveAttribute('aria-checked', 'true');
-  await page.getByTestId('mat-view-table').click();
-  await expect(page.getByTestId('mat-view-table')).toHaveAttribute('aria-checked', 'true');
+  await openDrawerTab(page, 'log');
+  await expect(page.getByTestId('action-log')).toBeVisible();
+  await capture('05-log-drawer-night', 'sandbox');
   await page.getByTestId('btn-drawer-toggle').click();
   await expect(page.getByTestId('drawer')).toHaveAttribute('data-open', 'false');
   await page.getByTestId('btn-open-mat').click();
@@ -151,7 +144,7 @@ test('audit the bilingual hub, populated board, mat, rail editor, replay and com
   await capture('06-sandbox-rail-era', 'sandbox');
 
   await closeDrawer(page);
-  await buildLink(page, 'birmingham-dudley', 'p1', 5);
+  await buildLink(page, 'birmingham-dudley', 'p1');
   for (const kind of ['loan', 'pass', 'loan'] as const) {
     await draftAction(page, kind);
     await page.getByTestId('action-confirm').click();

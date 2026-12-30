@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 export type Theme = 'night' | 'day';
-export type MatView = 'physical' | 'table';
 export type Route =
   | { view: 'hub' | 'history' | 'leaderboard' | 'play' }
   | { view: 'room-lobby'; roomId: string; spectate: boolean }
@@ -37,7 +36,6 @@ interface UiState {
   soundEnabled: boolean;
   hintsEnabled: boolean;
   hotseatCurtainEnabled: boolean;
-  matView: MatView;
   /** The procedural Victorian soundscape, separate from the move cues. */
   ambientEnabled: boolean;
   /** Smoke, embers and dust drifting over the board and the title screen. */
@@ -57,7 +55,6 @@ interface UiState {
   toggleSound(): void;
   toggleHints(): void;
   setCurtain(enabled: boolean): void;
-  setMatView(view: MatView): void;
   setMatModalOpen(open: boolean): void;
   toggleMatModal(): void;
   toggleAmbient(): void;
@@ -72,7 +69,7 @@ interface UiState {
 
 type PersistedUiState = Pick<
   UiState,
-  | 'locale' | 'theme' | 'soundEnabled' | 'hintsEnabled' | 'hotseatCurtainEnabled' | 'matView'
+  | 'locale' | 'theme' | 'soundEnabled' | 'hintsEnabled' | 'hotseatCurtainEnabled'
   | 'ambientEnabled' | 'ambientFxEnabled' | 'masterVolume' | 'musicEnabled' | 'autoCameraEnabled'
 >;
 
@@ -82,7 +79,6 @@ const DEFAULT_PERSISTED_UI: PersistedUiState = {
   soundEnabled: false,
   hintsEnabled: true,
   hotseatCurtainEnabled: true,
-  matView: 'table',
   ambientEnabled: false,
   ambientFxEnabled: true,
   masterVolume: 0.75,
@@ -104,7 +100,6 @@ export const useUiStore = create<UiState>()(
       toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled })),
       toggleHints: () => set((s) => ({ hintsEnabled: !s.hintsEnabled })),
       setCurtain: (hotseatCurtainEnabled) => set({ hotseatCurtainEnabled }),
-      setMatView: (matView) => set({ matView }),
       setMatModalOpen: (matModalOpen) => set({ matModalOpen }),
       toggleMatModal: () => set((s) => ({ matModalOpen: !s.matModalOpen })),
       toggleAmbient: () => set((s) => ({ ambientEnabled: !s.ambientEnabled })),
@@ -126,22 +121,19 @@ export const useUiStore = create<UiState>()(
     }),
     {
       name: 'boardgame-ui',
-      version: 3,
-      migrate: (persisted, version): PersistedUiState => {
-        const prev = persisted && typeof persisted === 'object' ? (persisted as Partial<PersistedUiState>) : {};
-        return {
-          // Version 2 added the ambience and volume settings, version 3 the music and the
-          // automatic camera. The defaults fill in whatever an older save is missing.
-          ...DEFAULT_PERSISTED_UI,
-          ...prev,
-          matView: version < 1 ? 'table' : (prev.matView ?? 'table'),
-        };
+      version: 4,
+      migrate: (persisted): PersistedUiState => {
+        // Version 2 added the ambience and volume settings, version 3 the music and the automatic
+        // camera, and version 4 dropped the drawer's mat. The defaults fill in what an older save lacks.
+        const { matView: _, ...prev } = (persisted && typeof persisted === 'object' ? persisted : {}) as
+          Partial<PersistedUiState> & { matView?: unknown };
+        return { ...DEFAULT_PERSISTED_UI, ...prev };
       },
       partialize: ({
-        locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled, matView,
+        locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled,
         ambientEnabled, ambientFxEnabled, masterVolume, musicEnabled, autoCameraEnabled,
       }): PersistedUiState => ({
-        locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled, matView,
+        locale, theme, soundEnabled, hintsEnabled, hotseatCurtainEnabled,
         ambientEnabled, ambientFxEnabled, masterVolume, musicEnabled, autoCameraEnabled,
       }),
     },

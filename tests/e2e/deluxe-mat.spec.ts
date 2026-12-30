@@ -16,7 +16,7 @@ test('inspect the full physical mat, switch players and develop directly from th
   await startHotseat(page);
 
   const mat = page.getByTestId('physical-mat-modal');
-  const opener = page.getByTestId('btn-open-mat-modal');
+  const opener = page.getByTestId('btn-open-mat');
   await opener.click();
   await expect(mat).toBeVisible();
   const ada = mat.getByTestId('fullmat-tab-p1');
@@ -24,7 +24,13 @@ test('inspect the full physical mat, switch players and develop directly from th
   const cotton = mat.getByTestId('fullmat-cotton-1');
   const factory = mat.getByTestId('fullmat-manufacturer-1');
   await expect(ada).toHaveAttribute('aria-selected', 'true');
-  await expect(ada).toContainText('£17');
+  await expect(ada).toContainText('17');
+  // Nothing but the tiles and what is printed beside them: no headings, no key, no currency sign.
+  await expect(mat.getByRole('heading')).toHaveText(['개인 보드']);
+  await expect(mat.locator('.steam-key')).toHaveCount(0);
+  await expect(mat.getByText('£')).toHaveCount(0);
+  await expect(mat.getByTestId('fullmat-zone-cotton')).toHaveAccessibleName('방직소');
+  await expect(mat.getByTestId('fullmat-develop')).toHaveCount(0);
   await expect(mat.getByTestId(/^fullmat-zone-/)).toHaveCount(6);
   await expect(mat.locator('[data-left]')).toHaveCount(29);
   for (const [industry, counts] of Object.entries(stock)) {
@@ -62,33 +68,54 @@ test('inspect the full physical mat, switch players and develop directly from th
   await expect(mat).toBeHidden();
 
   await page.getByTestId('action-develop').click();
+  await expect(page.getByTestId('action-step')).toHaveText('타일 개발 선택');
+  // The mat opens by itself once the card is chosen.
   await cards(page).first().click();
-  await opener.click();
+  await expect(mat).toBeVisible();
   await expect(ada).toHaveAttribute('aria-selected', 'true');
+  const confirm = mat.getByTestId('action-confirm');
   await expect(mat.getByTestId('fullmat-develop')).toBeVisible();
+  await expect(page.getByTestId('action-confirm')).toHaveCount(1);
+  await expect(confirm).toBeDisabled();
   await expect(mat.getByTestId('fullmat-pottery-1')).toBeDisabled();
   await expect(mat.getByTestId('fullmat-cotton-2')).toBeDisabled();
   await cotton.click();
   await expect(cotton).toHaveAttribute('aria-pressed', 'true');
   await james.click();
   await expect(cotton).toBeDisabled();
-  await expect(mat.getByTestId('fullmat-develop')).toBeHidden();
   await ada.click();
   await expect(cotton).toHaveAttribute('aria-pressed', 'true');
+  // Another press takes a second tile from the same stack, and the next one puts both back.
+  await cotton.click();
+  await expect(cotton).toContainText('×2');
+  await expect(factory).toBeDisabled();
+  await saveAuditShot(page, '09b-develop-on-the-mat');
   await cotton.click();
   await expect(cotton).toHaveAttribute('aria-pressed', 'false');
+  // With one tile of the first level gone, the second level lies on top.
   await factory.click();
-  await mat.getByTestId('fullmat-develop-repeat').click();
-  await expect(mat.getByTestId('fullmat-develop')).toContainText('2/2');
+  await mat.getByTestId('fullmat-manufacturer-2').click();
   await expect(cotton).toBeDisabled();
-  await factory.click();
-  await expect(mat.getByTestId('fullmat-develop')).toContainText('1/2');
+  await mat.getByTestId('fullmat-manufacturer-2').click();
+  await expect(cotton).toBeEnabled();
   await mat.getByTestId('btn-close-mat-modal').click();
   await expect(mat).toBeHidden();
 
-  await expect(page.getByTestId('develop-manufacturer')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByTestId('action-confirm').click();
-  await expect(page.getByTestId('table-turn')).toContainText('James');
+  // The rail develops directly as well, and the arch confirms.
+  const rail = page.getByTestId('develop-manufacturer');
+  await expect(rail).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('develop-pottery')).toHaveCount(0);
+  await rail.click();
+  await expect(rail).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('action-confirm')).toBeDisabled();
+  await rail.click();
+  await expect(mat).toBeHidden();
+  await page.getByTestId('btn-open-mat').press('m');
+  await expect(factory).toHaveAttribute('aria-pressed', 'true');
+  await confirm.click();
+  await expect(mat).toBeHidden();
+  await expect(page.getByTestId('turn-player-p2')).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByTestId('action-arc')).toHaveAttribute('data-mode', 'idle');
   await switchTableThemeAndLanguage(page);
   await opener.click();
   await expect(james).toHaveAttribute('aria-selected', 'true');

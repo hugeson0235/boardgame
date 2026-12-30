@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { buildLink, cards, closeDrawer, draftAction, openDrawerTab, openHub, openLocalModal, startHotseat } from './table.js';
+import { buildLink, cards, closeDrawer, draftAction, inMenu, openDrawerTab, openHub, openLocalModal, startHotseat, useMenu } from './table.js';
 
 async function reveal(page: Page, name: string) {
   const curtain = page.getByTestId('hotseat-curtain');
@@ -41,28 +41,32 @@ test('two players share a private hotseat, build a canal and mill, undo, redo an
   await startHotseat(page, { curtain: true });
   await reveal(page, 'Ada');
   const round = page.getByTestId('table-round');
-  const turn = page.getByTestId('table-turn');
+  const actions = page.getByTestId('action-counter');
+  const expectTurn = async (id: string, done: number, total: number) => {
+    await expect(page.getByTestId(`turn-player-${id}`)).toHaveAttribute('aria-current', 'true');
+    await expect(actions).toHaveAttribute('data-done', String(done));
+    await expect(actions).toHaveAttribute('data-total', String(total));
+  };
   const cash = page.getByTestId('money-p1');
   await expect(round).toHaveText('운하 시대 · 1 / 10 라운드');
-  await expect(turn).toHaveText('Ada의 차례 · 남은 행동 1회');
-  await expect(cash).toHaveText('£17');
+  await expectTurn('p1', 0, 1);
+  await expect(cash).toHaveText('17');
   await expect(page.getByTestId('income-p1')).toHaveText('0');
-  await expect(page.getByTestId('btn-undo')).toBeDisabled();
+  await inMenu(page, (menu) => expect(menu.getByTestId('btn-undo')).toBeDisabled());
 
   await draftAction(page, 'loan');
-  await expect(page.getByTestId('preview-cash')).toHaveText('£17 → £47');
   await page.getByTestId('action-confirm').click();
   await reveal(page, 'James');
-  await expect(cash).toHaveText('£47');
+  await expect(cash).toHaveText('47');
   await expect(page.getByTestId('income-p1')).toHaveText('-3');
-  await expect(turn).toHaveText('James의 차례 · 남은 행동 1회');
+  await expectTurn('p2', 0, 1);
 
-  await buildLink(page, 'birmingham-oxford', 'p2', 3);
+  await buildLink(page, 'birmingham-oxford', 'p2');
   await reveal(page, 'Ada');
   await expect(round).toHaveText('운하 시대 · 2 / 10 라운드');
-  await expect(turn).toHaveText('Ada의 차례 · 남은 행동 2회');
-  await expect(page.getByTestId('money-p2')).toHaveText('£14');
-  await expect(cash).toHaveText('£44'); // First round's negative income settled.
+  await expectTurn('p1', 0, 2);
+  await expect(page.getByTestId('money-p2')).toHaveText('14');
+  await expect(cash).toHaveText('44'); // First round's negative income settled.
 
   const mill = page.getByTestId('slot-birmingham-0');
   const card = page.getByTestId('card-location-birmingham-2');
@@ -70,40 +74,40 @@ test('two players share a private hotseat, build a canal and mill, undo, redo an
   await card.click();
   await expect(mill).toHaveAttribute('data-mark', 'build');
   await mill.click();
+  // One press on the industry's pill builds it.
   await page.getByTestId('build-industry-cotton').click();
-  await expect(page.getByTestId('preview-cost')).toHaveText('£12');
-  await page.getByTestId('action-confirm').click();
   await expect(mill).toHaveAttribute('data-tile', 'cotton-1');
-  await expect(cash).toHaveText('£32');
-  await expect(page.getByTestId('spent-p1')).toHaveText('£12');
-  await expect(turn).toHaveText('Ada의 차례 · 남은 행동 1회');
+  await expect(cash).toHaveText('32');
+  await expect(page.getByTestId('spent-p1')).toHaveText('12');
+  await expectTurn('p1', 1, 2);
   await expect(cards(page)).toHaveCount(7);
 
-  await openDrawerTab(page, 'mat');
-  await expect(page.getByTestId('player-mat-panel')).toBeVisible();
-  const stock = page.getByTestId('mat-cotton-1');
-  await expect(stock).toHaveAttribute('data-left', '2');
-  await page.getByTestId('mat-tab-p2').click();
-  await expect(stock).toHaveAttribute('data-left', '3');
-  await page.getByTestId('mat-tab-p1').click();
-  await page.getByTestId('btn-undo').click();
-  await expect(mill).not.toHaveAttribute('data-tile');
-  await expect(stock).toHaveAttribute('data-left', '3');
-  await expect(card).toBeVisible();
-  await expect(cash).toHaveText('£44');
-  await page.getByTestId('btn-redo').click();
-  await expect(page.getByTestId('btn-redo')).toBeDisabled();
-  await expect(mill).toHaveAttribute('data-tile', 'cotton-1');
-  await expect(stock).toHaveAttribute('data-left', '2');
-  await expect(card).toHaveCount(0);
-  await expect(cash).toHaveText('£32');
+  await openDrawerTab(page, 'log');
+  const log = page.getByTestId('action-log').getByRole('listitem');
+  await expect(log).toHaveCount(3);
+  // Undo and redo answer to the menu and to the keyboard alike.
+  const expectBuilt = async (built: boolean) => {
+    if (built) await expect(mill).toHaveAttribute('data-tile', 'cotton-1');
+    else await expect(mill).not.toHaveAttribute('data-tile');
+    await expect(log).toHaveCount(built ? 3 : 2);
+    await expect(card).toHaveCount(built ? 0 : 1);
+    await expect(cash).toHaveText(built ? '32' : '44');
+  };
+  await useMenu(page, 'btn-undo');
+  await expectBuilt(false);
+  await useMenu(page, 'btn-redo');
+  await expectBuilt(true);
+  await inMenu(page, (menu) => expect(menu.getByTestId('btn-redo')).toBeDisabled());
+  await page.keyboard.press('Control+z');
+  await expectBuilt(false);
+  await page.keyboard.press('Control+Shift+Z');
+  await expectBuilt(true);
 
   await closeDrawer(page);
   await draftAction(page, 'pass');
   await page.getByTestId('action-confirm').click();
   await reveal(page, 'James');
-  await expect(turn).toHaveText('James의 차례 · 남은 행동 2회');
-  await expect(page.getByTestId('discard-count')).toHaveText('6');
-  await expect(cash).toHaveText('£32');
+  await expectTurn('p2', 0, 2);
+  await expect(cash).toHaveText('32');
   expect(errors).toEqual([]);
 });

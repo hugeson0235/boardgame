@@ -1,11 +1,14 @@
 import type { CSSProperties, ReactNode } from 'react';
 import {
-  LINK_LIMIT, tileDefinition, type BrassState, type Era, type Industry, type TileDefinition,
+  tileDefinition, type BrassState, type Era, type Industry, type TileDefinition,
 } from '@boardgame/game-brass-birmingham';
-import { Lightbulb } from 'lucide-react';
-import { industryName, roman, useLocale, useT } from '../../i18n';
+import { Check, Lightbulb } from 'lucide-react';
+import { industryName, roman, tileName, useLocale, useT } from '../../i18n';
 import { playerColor } from '../../lib/colors';
-import { IndustryArt, useTileDetails } from '../game/PlayerMatPanel';
+import { useDraftStore } from '../../store/draftStore';
+import { useFlow } from '../game/ActionFlow';
+import { useDevelopToggle } from '../game/ActionWizard';
+import { IndustryArt, useTileDetails } from '../game/TileArt';
 import { Barrel, Cube, IndustryIcon } from './icons';
 import '../../styles/steam-hud.css';
 
@@ -58,7 +61,7 @@ export function TileCost({ def }: { def: TileDefinition }) {
   const t = useT();
   return (
     <span className="steam-side">
-      <span className="steam-coin">£{def.cost}</span>
+      <span className="steam-coin">{def.cost}</span>
       {def.coal + def.iron > 0 && (
         <span className="cubes">
           {Array.from({ length: def.coal }, (_, i) => <Cube key={`c${i}`} kind="coal" />)}
@@ -117,19 +120,51 @@ export function EmptySocket({ industry }: { industry: Industry }) {
 
 const ORDER: Industry[] = ['brewery', 'coal', 'iron', 'cotton', 'manufacturer', 'pottery'];
 
-function NextTile({ def, left, era, color }: { def: TileDefinition; left: number; era: Era; color: string }) {
-  const { produced, facts } = useTileDetails(def, left, true, era);
-  const buildable = era === 'canal' ? def.canalEraBuildable : def.railEraBuildable;
+/** The top tile of one stack. While developing, a press on it adds the tile or puts it back. */
+function RailTile({ industry, stack, era, color, picked, onDevelop }: {
+  industry: Industry; stack: number[]; era: Era; color: string; picked: number; onDevelop?: () => void;
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const level = stack[0];
+  const def = level === undefined ? null : tileDefinition(industry, level);
+  const facts = def ? null : `${industryName(industry, locale)} · ${t('mat.none')}`;
   return (
-    <li data-testid={`dock-industry-${def.industry}`} data-level={def.level} data-blocked={!buildable} title={facts}>
+    <span className="steam-rail-tile" data-testid={`dock-industry-${industry}`} data-level={level ?? 0} title={facts ?? undefined}
+      data-blocked={def ? !(era === 'canal' ? def.canalEraBuildable : def.railEraBuildable) : undefined}
+      data-develop={onDevelop ? (picked ? 'picked' : 'open') : undefined}>
+      {def ? <NextTile def={def} left={stack.filter((l) => l === level).length} era={era} color={color} picked={picked} /> : (
+        <>
+          <span className="steam-side" />
+          <span className="steam-face" aria-hidden>
+            <EmptySocket industry={industry} />
+            <span className="steam-level">–</span>
+          </span>
+        </>
+      )}
+      {onDevelop && def && (
+        <button type="button" data-testid={`develop-${industry}`} aria-pressed={picked > 0}
+          aria-label={`${t('action.develop')}: ${tileName(industry, def.level, locale)}`}
+          onClick={(event) => { event.stopPropagation(); onDevelop(); }} />
+      )}
+    </span>
+  );
+}
+
+function NextTile({ def, left, era, color, picked }: { def: TileDefinition; left: number; era: Era; color: string; picked: number }) {
+  const { produced, facts } = useTileDetails(def, left, true, era);
+  return (
+    <>
       <TileCost def={def} />
-      <span className="steam-face" aria-hidden>
-        <TileFace def={def} color={color} produced={produced}>{!def.developable && <LockSeal />}</TileFace>
+      <span className="steam-face" title={facts} aria-hidden>
+        <TileFace def={def} color={color} produced={produced}>
+          {!def.developable && <LockSeal />}
+          {picked > 0 && <span className="steam-pick" data-on="true"><Check size={15} strokeWidth={3} />{picked > 1 && `×${picked}`}</span>}
+        </TileFace>
         <span className="steam-level">{roman(def.level)}</span>
       </span>
       <TileRewards def={def} />
-      <span className="sr-only">{facts}</span>
-    </li>
+    </>
   );
 }
 
@@ -140,44 +175,35 @@ export interface RightIndustryDockProps {
   onOpenMat(playerId?: string): void;
 }
 
-/** The next tile of every industry, always in sight. The whole rail opens the full mat. */
+/**
+ * The next tile of every industry and nothing else. The whole rail is one button that opens the full
+ * mat; while its owner develops, the tiles that can go take the press themselves.
+ */
 export function RightIndustryDock({ state, playerId, drawerOpen, onOpenMat }: RightIndustryDockProps) {
   const t = useT();
-  const locale = useLocale();
+  const { table, busy } = useFlow();
   const id = playerId ?? state.turnOrder[0];
   const player = state.players.find((p) => p.id === id) ?? state.players[0]!;
-  const links = LINK_LIMIT - state.links.filter((link) => link.ownerId === player.id).length;
-  const linksLeft = t('table.linksLeft', { n: links });
+  const developing = useDraftStore((s) => s.kind === 'develop') && table.canAct && player.id === table.currentId && !busy;
+  const { countOf, canAdd, setCount } = useDevelopToggle();
+  const tiles = ORDER.map((industry) => {
+    const picked = developing ? countOf(industry) : 0;
+    return (
+      <RailTile key={industry} industry={industry} stack={player.mat[industry]} era={state.era} color={player.color} picked={picked}
+        onDevelop={developing && (picked || canAdd(industry)) ? () => setCount(industry, picked ? 0 : 1) : undefined} />
+    );
+  });
+  const open = () => onOpenMat(player.id);
+  const name = `${player.displayName} · ${t('hand.openMat')} (M)`;
   return (
     <aside className="steam-iron steam-frame steam-rail pointer-events-auto" data-testid="right-industry-dock"
       data-drawer={drawerOpen} data-player={player.id} aria-label={`${player.displayName} · ${t('mat.nextTile')}`}>
-      <button type="button" className="steam-rail-cap" data-testid="btn-open-mat" aria-haspopup="dialog" aria-keyshortcuts="M"
-        title={`${player.displayName} · ${t('hand.openMat')} (M) · ${linksLeft}`} onClick={() => onOpenMat(player.id)}>
-        <span className="label">{t('tab.mat')}</span>
-        <span className="links" role="img" aria-label={linksLeft}><LinkHex />{links}</span>
-      </button>
-      {/* A larger target for the pointer. The button above serves the keyboard. */}
-      <ol onClick={() => onOpenMat(player.id)}>
-        {ORDER.map((industry) => {
-          const stack = player.mat[industry];
-          const level = stack[0];
-          if (level !== undefined) {
-            return <NextTile key={industry} def={tileDefinition(industry, level)} era={state.era} color={player.color}
-              left={stack.filter((l) => l === level).length} />;
-          }
-          const facts = `${industryName(industry, locale)} · ${t('mat.none')}`;
-          return (
-            <li key={industry} data-testid={`dock-industry-${industry}`} data-level={0} title={facts}>
-              <span className="steam-side" />
-              <span className="steam-face" aria-hidden>
-                <EmptySocket industry={industry} />
-                <span className="steam-level">–</span>
-              </span>
-              <span className="sr-only">{facts}</span>
-            </li>
-          );
-        })}
-      </ol>
+      {developing
+        ? <div className="steam-rail-open" data-testid="btn-open-mat" role="group" aria-label={t('action.develop')} onClick={open}>{tiles}</div>
+        : (
+          <button type="button" className="steam-rail-open" data-testid="btn-open-mat" aria-haspopup="dialog" aria-keyshortcuts="M"
+            aria-label={name} onClick={open}>{tiles}</button>
+        )}
     </aside>
   );
 }

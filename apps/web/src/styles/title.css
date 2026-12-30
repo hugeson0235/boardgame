@@ -431,8 +431,25 @@ dialog:is(:has(.brass-dialog), [data-testid='auth-modal']) > div > header h2 {
   border-top: 1px solid var(--line);
   text-align: left;
 }
-button.menu-row:hover {
+button.menu-row:enabled:hover {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+button.menu-row:disabled {
+  opacity: 0.45;
+}
+.menu-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.25rem 2rem;
+}
+.menu-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.menu-value {
+  flex-shrink: 0;
+  color: var(--accent-text);
+  font-size: 0.8125rem;
 }
 .menu-switch {
   position: relative;

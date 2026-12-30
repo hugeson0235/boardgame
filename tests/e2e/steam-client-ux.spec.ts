@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   cards, draftAction, horizontalOverflow, openGameMenu, openHub, openLocalModal, openOnlineModal, openSandboxModal,
-  saveAuditShot, startHotseat,
+  inMenu, openDrawerTab, saveAuditShot, startHotseat, useMenu,
 } from './table.js';
 
 const DESKTOP = [{ width: 1440, height: 900 }, { width: 1280, height: 720 }];
@@ -43,7 +43,7 @@ function coveredPlaces(page: Page, panels: string[]) {
       name: selector, box: element.getBoundingClientRect(),
     }))).filter(({ box }) => box.width > 0);
     const places = document.querySelectorAll(
-      '[data-testid="svg-board"] [data-testid^="city-"], [data-testid="svg-board"] [data-testid^="merchant-city-"], [data-testid="svg-board"] [data-testid="board-era"]');
+      '[data-testid="svg-board"] [data-testid^="city-"], [data-testid="svg-board"] [data-testid^="merchant-city-"]');
     return Array.from(places).flatMap((place) => {
       const a = place.getBoundingClientRect();
       return hud.filter(({ box: b }) =>
@@ -53,8 +53,8 @@ function coveredPlaces(page: Page, panels: string[]) {
   }, panels);
 }
 const HUD = [
-  '.steam-crest', '.steam-command', '.steam-tabs', '[data-testid^="turn-player-"]', '.steam-market-tower',
-  '.steam-rail', '.steam-arc', '.board-zoom', '.fan-card',
+  '.steam-crest', '.steam-tabs', '[data-testid^="turn-player-"]', '.steam-market-tower',
+  '.steam-rail', '.steam-arc', '.fan-card',
 ];
 
 /** Visible text and accessible labels containing Latin letters, apart from those the caller expects. */
@@ -71,7 +71,7 @@ function latinText(page: Page, root: string, allowed: RegExp) {
   }, { root, source: allowed.source });
 }
 /** Player names, tile levels and keycaps are the same in both languages. */
-const UNIVERSAL = /Ada|James|\b[IV]+\b|\((?:M|N|Esc)\)|\bM\b|\bEsc\b|\bEN\b/;
+const UNIVERSAL = /Ada|James|\b[IV]+\b|\((?:M|N|Esc|Ctrl\+(?:Shift\+)?Z)\)|\bCtrl\b|\bShift\b|\bZ\b|\bN\b|\bM\b|\bEsc\b|\bEN\b/;
 
 test('Korean mode shows no English anywhere, and English mode no Korean', async ({ page }) => {
   const board = page.getByTestId('svg-board');
@@ -99,14 +99,17 @@ test('Korean mode shows no English anywhere, and English mode no Korean', async 
   });
   await test.step('physical mat', async () => {
     await page.getByTestId('btn-open-mat').click();
-    const headings = mat.locator('[data-testid^="fullmat-zone-"] h3');
-    await expect(headings).toHaveCount(6);
-    for (const heading of await headings.allTextContents()) expect(heading).toMatch(/^[가-힣 ]+\d+개 남음$/);
-    await expect(mat.locator('svg text').filter({ hasText: '승점' })).toHaveCount(1);
+    // The tiles speak for themselves; only assistive technology hears what each stack is.
+    await expect(mat.locator('[data-testid^="fullmat-zone-"]')).toHaveCount(6);
+    for (const zone of await mat.locator('[data-testid^="fullmat-zone-"]').all()) await expect(zone).toHaveAccessibleName(/^[가-힣 ]+$/);
+    await expect(mat.getByRole('heading')).toHaveText(['개인 보드']);
     expect(await latinText(page, '[data-testid="physical-mat-modal"]', UNIVERSAL)).toEqual([]);
     await page.keyboard.press('Escape');
   });
   await test.step('game menu and drawer', async () => {
+    await openDrawerTab(page, 'log');
+    expect(await latinText(page, '[data-testid="drawer"]', UNIVERSAL)).toEqual([]);
+    await page.getByTestId('tab-action').click();
     const menu = await openGameMenu(page);
     expect(await latinText(page, '[data-testid="game-menu-modal"]', UNIVERSAL)).toEqual([]);
     await page.getByTestId('nav-lang-toggle').click();
@@ -172,8 +175,8 @@ test('the camera slides one finished picture and redraws it only when it stops',
     expect(Math.abs(after.mapY - before.mapY)).toBeLessThan(1);
   });
   await test.step('a press stops a glide where it is', async () => {
-    await page.getByTestId('board-zoom-reset').click();
     await page.mouse.move(700, 400);
+    await page.keyboard.press('0');
     await page.mouse.down();
     await settled();
     const stopped = await place();
@@ -183,11 +186,11 @@ test('the camera slides one finished picture and redraws it only when it stops',
   });
   await test.step('reduced motion jumps', async () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const preset = page.getByTestId('board-zoom-reset');
-    const from = await preset.getAttribute('data-overview');
-    await preset.evaluate((button: HTMLButtonElement) => button.click());
-    await expect(preset).toHaveAttribute('data-overview', from === 'true' ? 'false' : 'true');
-    expect((await place()).transform).toBe('');
+    for (const [key, overview] of [['0', 'true'], ['+', 'false'], ['Home', 'true']] as const) {
+      await page.keyboard.press(key);
+      await expect(board).toHaveAttribute('data-overview', overview);
+      expect((await place()).transform).toBe('');
+    }
   });
 });
 
@@ -231,13 +234,103 @@ test('the title screen fills every window, keeps all five menu buttons uniform, 
   await expect(music).toHaveAttribute('aria-pressed', 'false');
 });
 
-for (const locale of ['ko', 'en']) test(`the endless map pans freely, clears floating HUD in overview, and toggles markets, legend and command bar (${locale})`, async ({ page }) => {
+test('the table carries only what the Steam client shows', async ({ page }) => {
+  await startHotseat(page);
+  const main = page.getByTestId('page-play');
+  await expect(main.getByTestId('table-round')).toBeVisible();
+  await expect(main.getByTestId('board-era')).toHaveAttribute('data-era', 'canal');
+  for (const id of ['deck-count', 'wild-location-count', 'wild-industry-count']) await expect(main.getByTestId(id)).toHaveText(id === 'deck-count' ? /^\d+\/\d+$/ : /^\d+$/);
+  await expect(main.getByTestId('progress-toggle')).toHaveText('수입 트랙');
+  await expect(main.getByTestId('btn-drawer-toggle')).toHaveText('게임 기록');
+
+  for (const size of DESKTOP) {
+    await test.step(`${size.width}x${size.height}`, async () => {
+      await page.setViewportSize(size);
+      // Between the crest and the two tabs there is nothing but the map.
+      const crest = (await page.locator('.steam-crest').boundingBox())!;
+      const tabs = (await page.locator('.steam-tabs').boundingBox())!;
+      expect(tabs.x - crest.x - crest.width).toBeGreaterThan(size.width * 0.3);
+      const covered = await page.evaluate(({ from, to }) => {
+        const found: string[] = [];
+        for (let x = from; x <= to; x += 12) for (const y of [4, 20, 36, 52]) {
+          const hit = document.elementFromPoint(x, y);
+          if (!hit?.closest('[data-testid="svg-board"]')) found.push(`${x},${y} ${hit?.outerHTML.slice(0, 80)}`);
+        }
+        return found;
+      }, { from: crest.x + crest.width + 8, to: tabs.x - 8 });
+      expect(covered).toEqual([]);
+      await expect(page.getByTestId('btn-market-expand')).toBeHidden();
+    });
+  }
+
+  const gone = [
+    'table-turn', 'table-mode', 'discard-count', 'btn-legend', 'btn-open-mat-modal', 'btn-network-overlay', 'btn-toggle-hints',
+    'btn-undo', 'btn-redo', 'btn-pause', 'btn-replay-turn', 'market-prices', 'board-zoom-in', 'board-zoom-out', 'board-zoom-reset',
+    'turn-playback-bar', 'action-error', 'resource-picker', 'tab-mat', 'player-mat-panel',
+  ];
+  const absent = async () => {
+    for (const id of gone) await expect(page.getByTestId(id), id).toHaveCount(0);
+    for (const css of ['.steam-command', '.board-zoom', '.card-crest', '.steam-step-bar', '.steam-key']) await expect(page.locator(css), css).toHaveCount(0);
+  };
+  await absent();
+  for (const id of ['turn-order', 'right-industry-dock', 'coal-market', 'iron-market']) await expect(main.getByTestId(id)).not.toContainText(/£\s*\d/);
+  await expect(main).not.toContainText('시장 가격표');
+  await expect(main.getByTestId('svg-board').getByText('운하 시대')).toHaveCount(0);
+  // The rail is six tiles, and nothing on it is written out.
+  const rail = page.getByTestId('right-industry-dock');
+  await expect(rail.getByTestId(/^dock-industry-/)).toHaveCount(6);
+  expect(await rail.innerText()).not.toMatch(/[가-힣A-Za-z]{2}/);
+  // Turn order is told by position alone.
+  await expect(page.getByTestId('turn-order')).not.toContainText(/순서|[1-4]번/);
+  // A merchant's bonus is a picture whose words are in its tooltip.
+  const bonuses = page.getByTestId(/^merchant-bonus-/);
+  await expect(bonuses).toHaveCount(5);
+  for (const bonus of await bonuses.all()) {
+    await expect(bonus).toHaveAccessibleName(/[가-힣]/);
+    await expect(bonus.locator('text').filter({ hasText: /[가-힣A-Za-z]/ })).toHaveCount(0);
+  }
+
+  await test.step('an action asks its questions on the arch and the board only', async () => {
+    const step = page.getByTestId('action-step');
+    await page.getByTestId('action-scout').click();
+    await expect(step).toHaveText('카드 선택 (0/3)');
+    await cards(page).first().click();
+    await expect(step).toHaveText('카드 선택 (1/3)');
+    await absent();
+    await page.getByTestId('action-reset').click();
+    // A card on its own keeps the seven medallions.
+    await cards(page).first().click();
+    await expect(page.getByTestId('action-arc').getByTestId(/^action-(build|network|develop|sell|loan|scout|pass)$/)).toHaveCount(7);
+    await expect(page.getByTestId('execution-arch')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('slot-birmingham-0').click();
+    await expect(page.getByTestId('action-wizard')).toHaveAttribute('data-view', 'picker');
+    await absent();
+    await page.keyboard.press('Escape');
+  });
+  await test.step('the drawer holds the log', async () => {
+    await openDrawerTab(page, 'log');
+    await expect(page.getByTestId('drawer-title')).toHaveText('게임 기록');
+    await expect(page.getByTestId('drawer').getByRole('tab')).toHaveCount(0);
+    await absent();
+    await page.getByTestId('tab-action').click();
+  });
+  await test.step('everything else is in the menu', async () => {
+    await inMenu(page, async (menu) => {
+      await expect(menu.getByTestId('table-mode')).toBeVisible();
+      for (const id of ['btn-undo', 'btn-redo', 'btn-network-overlay', 'btn-toggle-hints']) await expect(menu.getByTestId(id)).toBeVisible();
+      await expect(menu.getByTestId('btn-replay-turn')).toHaveCount(0); // Nobody has moved yet.
+    });
+  });
+});
+
+for (const locale of ['ko', 'en']) test(`the map opens whole, pans freely and stays clear of the HUD (${locale})`, async ({ page }) => {
   // Names and labels are longest in English.
   if (locale === 'en') await page.getByTestId('nav-lang-toggle').click();
   await startHotseat(page);
-  const bar = page.getByTestId('action-wizard');
+  const arch = page.getByTestId('execution-arch');
+  const picker = page.getByTestId('action-wizard');
   const board = page.getByTestId('svg-board');
-  const preset = page.getByTestId('board-zoom-reset');
   for (const size of DESKTOP) {
     await test.step(`${size.width}x${size.height}`, async () => {
       await page.setViewportSize(size);
@@ -247,8 +340,11 @@ for (const locale of ['ko', 'en']) test(`the endless map pans freely, clears flo
       await expect(page.getByTestId('ambient-canvas')).toBeAttached();
       await expect(page.getByTestId('table-fx-layer')).toBeAttached();
       await expect(page.getByTestId('drawer')).toHaveAttribute('data-open', 'false');
-      await expect(bar).toHaveCount(0);
-      await expect(preset).toHaveAttribute('data-overview', 'false');
+      await expect(arch).toHaveCount(0);
+
+      // The whole printed map is in view, clear of every floating HUD cluster.
+      await expect(board).toHaveAttribute('data-overview', 'true');
+      await expect.poll(() => coveredPlaces(page, HUD)).toEqual([]);
 
       // Dragging the map pans the camera smoothly without moving the page.
       const beforeDrag = await board.getAttribute('viewBox');
@@ -257,53 +353,38 @@ for (const locale of ['ko', 'en']) test(`the endless map pans freely, clears flo
       await page.mouse.move(size.width * 0.5 + 90, size.height * 0.45 + 50, { steps: 6 });
       await page.mouse.up();
       await expect(board).not.toHaveAttribute('viewBox', beforeDrag!);
-
-      // Overview mode fits the whole printed map clear of every floating HUD cluster.
-      await preset.click();
-      await expect(preset).toHaveAttribute('data-overview', 'true');
-      await expect.poll(() => coveredPlaces(page, HUD)).toEqual([]);
+      await expect(board).toHaveAttribute('data-overview', 'false');
+      await page.keyboard.press('0');
+      await expect(board).toHaveAttribute('data-overview', 'true');
+      await expect(board).toHaveAttribute('viewBox', beforeDrag!);
 
       await draftAction(page, 'loan');
       await page.mouse.move(size.width / 2, size.height / 2);
-      await expect(bar).toBeInViewport({ ratio: 1 });
-      const box = (await bar.boundingBox())!;
-      expect(Math.abs(box.x + box.width / 2 - size.width / 2)).toBeLessThanOrEqual(4);
-      const hand = (await cards(page).nth(3).boundingBox())!;
-      expect(box.y + box.height).toBeLessThanOrEqual(hand.y + 1);
-      await expect(page.getByTestId('execution-arch')).toBeVisible();
+      await expect(arch).toBeInViewport({ ratio: 1 });
+      // The arch takes the place of the medallions in the corner, beside the hand and not over it.
+      const box = (await arch.boundingBox())!;
+      const last = (await cards(page).last().boundingBox())!;
+      expect(size.width - box.x - box.width).toBeLessThanOrEqual(size.width * 0.02);
+      expect(size.height - box.y - box.height).toBeLessThanOrEqual(1);
+      expect(box.x).toBeGreaterThanOrEqual(last.x + last.width - 1);
+      await expect(picker).toHaveCount(0);
       await page.getByTestId('action-reset').click();
-      await expect(bar).toHaveCount(0);
+      await expect(arch).toHaveCount(0);
 
       await page.getByTestId('slot-birmingham-0').click();
-      await expect(bar).toHaveAttribute('data-kind', 'build');
-      await expect(bar).toHaveAttribute('data-view', 'picker');
+      await expect(picker).toHaveAttribute('data-kind', 'build');
+      await expect(picker).toHaveAttribute('data-view', 'picker');
+      await expect(picker).toBeInViewport({ ratio: 1 });
       await expect(page.getByTestId('build-industry-cotton')).toBeVisible();
       await page.getByTestId('action-reset').click();
-      await expect(bar).toHaveCount(0);
-
-      await preset.click();
-      await expect(preset).toHaveAttribute('data-overview', 'false');
+      await expect(picker).toHaveCount(0);
     });
   }
 
-  // MarketDock price ladder and LegendPopover open and close on demand.
-  await page.getByTestId('btn-market-expand').click();
-  await expect(page.getByTestId('btn-market-expand')).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByTestId('market-prices')).toHaveAttribute('aria-hidden', 'false');
-  await page.keyboard.press('Escape');
-  await expect(page.getByTestId('btn-market-expand')).toHaveAttribute('aria-expanded', 'false');
-
-  await page.getByTestId('btn-legend').click();
-  await expect(page.getByTestId('legend-popover')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByTestId('legend-popover')).toHaveCount(0);
-
-  // Network/coal overlay cycles via button and hotkey N.
-  const netBtn = page.getByTestId('btn-network-overlay');
+  // The network and coal overlays cycle through the menu and with N.
   const netSvg = page.getByTestId('network-overlay');
-  await expect(netBtn).toHaveAttribute('data-mode', 'off');
   await expect(netSvg).toHaveAttribute('data-mode', 'off');
-  await netBtn.click();
+  await useMenu(page, 'btn-network-overlay');
   await expect(netSvg).toHaveAttribute('data-mode', 'network');
   await page.keyboard.press('n');
   await expect(netSvg).toHaveAttribute('data-mode', 'coal');
@@ -312,9 +393,9 @@ for (const locale of ['ko', 'en']) test(`the endless map pans freely, clears flo
 
   await draftAction(page, 'loan');
   await page.getByTestId('action-confirm').click();
-  await expect(page.getByTestId('money-p1')).toHaveText('£47');
+  await expect(page.getByTestId('money-p1')).toHaveText('47');
   await expect(page.getByTestId('cinematic-banner')).toBeVisible();
-  await expect(bar).toHaveCount(0);
+  await expect(arch).toHaveCount(0);
   // The banner is decoration: it leaves by itself.
   await expect(page.getByTestId('cinematic-banner')).toHaveCount(0);
 });
@@ -323,7 +404,8 @@ test('a card dragged from the hand builds, borrows or returns without moving the
   await startHotseat(page);
   const ghost = page.getByTestId('drag-card-ghost');
   const zones = page.getByTestId('drag-drop-zones');
-  const bar = page.getByTestId('action-wizard');
+  const arch = page.getByTestId('execution-arch');
+  const picker = page.getByTestId('action-wizard');
   const board = page.getByTestId('svg-board');
   const mill = page.getByTestId('slot-birmingham-0');
   const camera = await board.getAttribute('viewBox');
@@ -335,7 +417,7 @@ test('a card dragged from the hand builds, borrows or returns without moving the
     await page.mouse.up();
     await expect(ghost).toHaveCount(0);
     await expect(zones).toHaveCount(0);
-    await expect(bar).toHaveCount(0);
+    await expect(arch).toHaveCount(0);
     await expect(cards(page)).toHaveCount(8);
     await expect(board).toHaveAttribute('viewBox', camera!);
   });
@@ -344,7 +426,7 @@ test('a card dragged from the hand builds, borrows or returns without moving the
     await page.keyboard.press('Escape');
     await expect(ghost).toHaveCount(0);
     await page.mouse.up();
-    await expect(bar).toHaveCount(0);
+    await expect(arch).toHaveCount(0);
     await expect(page.getByTestId('game-menu-modal')).toHaveCount(0);
   });
   await test.step('the loan seal', async () => {
@@ -357,12 +439,11 @@ test('a card dragged from the hand builds, borrows or returns without moving the
     await expect(loan).toHaveAttribute('data-target', 'true');
     await page.mouse.up();
     await expect(zones).toHaveCount(0);
-    await expect(bar).toHaveAttribute('data-kind', 'loan');
+    await expect(arch).toHaveAttribute('data-kind', 'loan');
     await expect(card).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('preview-cash')).toHaveText('£17 → £47');
     await expect(page.getByTestId('action-confirm')).toBeEnabled();
     await page.getByTestId('action-reset').click();
-    await expect(bar).toHaveCount(0);
+    await expect(arch).toHaveCount(0);
   });
   await test.step('a building site and opponent turn playback', async () => {
     await dragCard(page, BIRMINGHAM, await centerOf(page, 'slot-birmingham-0'));
@@ -372,25 +453,25 @@ test('a card dragged from the hand builds, borrows or returns without moving the
     await page.mouse.up();
     await expect(ghost).toHaveCount(0);
     await expect(board).toHaveAttribute('viewBox', camera!);
-    await expect(bar).toHaveAttribute('data-kind', 'build');
+    await expect(picker).toHaveAttribute('data-kind', 'build');
     await expect(mill).toHaveAttribute('data-mark', 'selected');
     await page.getByTestId('build-industry-cotton').click();
-    await expect(page.getByTestId('preview-cost')).toHaveText('£12');
-    await page.getByTestId('action-confirm').click();
     await expect(mill).toHaveAttribute('data-tile', 'cotton-1');
-    await expect(page.getByTestId('money-p1')).toHaveText('£5');
-    await expect(bar).toHaveCount(0);
+    await expect(page.getByTestId('money-p1')).toHaveText('5');
+    await expect(arch).toHaveCount(0);
     // Completing the turn hands off to James and replays Ada's move with a focus reticle.
-    await expect(page.getByTestId('turn-playback-bar')).toBeVisible();
-    await expect(page.getByTestId('turn-focus-reticle')).toBeVisible();
+    const reticle = page.getByTestId('turn-focus-reticle');
+    await expect(reticle).toBeVisible();
     await saveAuditShot(page, '13-turn-playback-overlay');
-    await expect(page.getByTestId('turn-playback-bar')).toHaveCount(0);
-    // Manual replay restarts the recap and Skip dismisses it immediately.
-    await expect(page.getByTestId('btn-replay-turn')).toBeEnabled();
-    await page.getByTestId('btn-replay-turn').click();
-    await expect(page.getByTestId('turn-playback-bar')).toBeVisible();
-    await page.getByTestId('btn-skip-playback').click();
-    await expect(page.getByTestId('turn-playback-bar')).toHaveCount(0);
+    await expect(reticle).toHaveCount(0);
+    await expect(board).toHaveAttribute('data-overview', 'true');
+    // The menu shows the move again, and touching the map ends it at once.
+    await useMenu(page, 'btn-replay-turn');
+    await expect(reticle).toBeVisible();
+    await page.mouse.move(700, 300);
+    await page.mouse.wheel(0, -100);
+    await expect(reticle).toHaveCount(0, { timeout: 500 });
+    await expect(board).toHaveAttribute('data-overview', 'false');
   });
 });
 
@@ -409,7 +490,7 @@ test('a barrel opens its owner\'s mat and Escape opens a working game menu', asy
   // With an action under way, Escape puts that away first.
   await draftAction(page, 'loan');
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('action-wizard')).toHaveCount(0);
+  await expect(page.getByTestId('execution-arch')).toHaveCount(0);
   await expect(menu).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(menu).toBeVisible();
@@ -418,7 +499,7 @@ test('a barrel opens its owner\'s mat and Escape opens a working game menu', asy
   await page.mouse.move(0, 0);
   await saveAuditShot(page, '11-game-menu-overlay');
 
-  for (const id of ['menu-music-toggle', 'nav-sound-toggle', 'menu-ambient-toggle', 'menu-fx-toggle', 'menu-camera-toggle', 'btn-toggle-curtain']) {
+  for (const id of ['menu-music-toggle', 'nav-sound-toggle', 'menu-ambient-toggle', 'menu-fx-toggle', 'menu-camera-toggle', 'btn-toggle-hints', 'btn-toggle-curtain']) {
     const toggle = page.getByTestId(id);
     const before = await toggle.getAttribute('aria-checked');
     await toggle.click();
@@ -455,10 +536,26 @@ test('the table fits a phone', async ({ page }) => {
   expect(await main.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   await expect(page.getByTestId('svg-board')).toBeInViewport({ ratio: 0.99 });
   await saveAuditShot(page, '12-mobile-390x844');
+  // A phone has no room for the towers, so a tap on the pill brings them out.
+  const market = page.getByTestId('btn-market-expand');
+  await expect(market).toHaveAttribute('aria-expanded', 'false');
+  await market.click();
+  await expect(market).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByTestId('coal-market')).toBeInViewport({ ratio: 0.99 });
+  await expect(page.getByTestId('iron-market')).toBeInViewport({ ratio: 0.99 });
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  await saveAuditShot(page, '12-mobile-market-390x844');
+  await market.click();
+  await expect(market).toHaveAttribute('aria-expanded', 'false');
+  await page.getByTestId('slot-birmingham-0').click();
+  await expect(page.getByTestId('action-wizard')).toBeInViewport({ ratio: 0.99 });
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  await saveAuditShot(page, '12-mobile-build-390x844');
+  await page.getByTestId('action-reset').click();
   await draftAction(page, 'loan');
   await page.getByTestId('action-confirm').scrollIntoViewIfNeeded();
   await expect(page.getByTestId('action-confirm')).toBeInViewport({ ratio: 0.99 });
   await saveAuditShot(page, '12-mobile-confirm-390x844');
   await page.getByTestId('action-confirm').click();
-  await expect(page.getByTestId('money-p1')).toHaveText('£47');
+  await expect(page.getByTestId('money-p1')).toHaveText('47');
 });

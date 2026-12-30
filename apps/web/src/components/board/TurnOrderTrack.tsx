@@ -29,15 +29,15 @@ export function TurnOrderTrack({ state, currentId, onInspectPlayer }: {
   const seats = useGameStore((s) => s.online?.room?.seats);
   return (
     <section className="steam-plaques steam-iron" aria-label={t('table.turnOrder')} data-testid="turn-order" data-players={state.turnOrder.length}>
-      {state.turnOrder.map((id, index) => {
+      {state.turnOrder.map((id) => {
         const p = state.players.find((x) => x.id === id)!;
         const active = id === currentId;
         const offline = seats?.find((s) => s.playerId === id)?.connected === false;
         const level = incomeLevel(p.incomeSpace);
-        const stat = (label: string, icon: ReactNode, value: string | number, testId?: string, gain?: boolean) => (
+        const stat = (label: string, icon: ReactNode, value: string | number, testId?: string, className?: string) => (
           <div title={label}>
             <dt><span role="img" aria-label={label}>{icon}</span></dt>
-            <dd data-testid={testId} className={gain === undefined ? undefined : 'income'} data-gain={gain}>{value}</dd>
+            <dd data-testid={testId} className={className}>{value}</dd>
           </div>
         );
         return (
@@ -50,18 +50,17 @@ export function TurnOrderTrack({ state, currentId, onInspectPlayer }: {
             <div className="steam-frame steam-plaque-body">
               <span className="steam-portrait" title={characterName(p.characterId, locale) ?? undefined}>
                 <Medallion color={p.color} name={p.displayName} characterId={p.characterId} size={active ? 52 : 48} />
-                <span className="steam-pip">{index + 1}</span>
               </span>
               <dl className="steam-stats">
                 {stat(t('table.vp'), <VpHex />, p.vp, `vp-${id}`)}
-                {stat(t('table.money'), <CoinIcon />, `£${p.money}`, `money-${id}`)}
-                {stat(t('table.incomeLevel'), <CoinIcon plus />, `${level}`, `income-${id}`, level > 0)}
+                {stat(t('table.money'), <CoinIcon />, p.money, `money-${id}`)}
+                {stat(t('table.incomeLevel'), <CoinIcon plus />, level > 0 ? `+${level}` : level, `income-${id}`, 'income')}
                 {stat(t('table.incomeSpace'), <IncomeArrow />, `${p.incomeSpace}/${INCOME_TRACK.lastIndexOf(level)}`)}
               </dl>
             </div>
             <p className="steam-spent">
               <span className="sr-only">{t('table.spent')}</span>
-              <span className="steam-coin" data-testid={`spent-${id}`}>£{p.spent}</span>
+              <span className="steam-coin" data-testid={`spent-${id}`}>{p.spent}</span>
             </p>
             {onInspectPlayer && (
               <button type="button" aria-haspopup="dialog" aria-label={`${p.displayName} · ${t('hand.openMat')}`}

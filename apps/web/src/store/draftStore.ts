@@ -7,6 +7,8 @@ type CardRect = { x: number; y: number; width: number; height: number };
 interface DraftStore extends Draft {
   /** A tile being sold that several merchants would buy. */
   sellTileId: string | null;
+  /** The industry is settled and its resource sources are being picked on the map. */
+  sourcing: boolean;
   /** In the sandbox: what the last board click selected for the editor. */
   editTarget: { slot: string } | { link: LinkId } | null;
   /** The hand card under the pointer or focus. The board previews where it can be played. */
@@ -19,15 +21,16 @@ interface DraftStore extends Draft {
   reset(): void;
   start(kind: ActionKind): void;
   selectCard(card: Card): void;
-  setCard(cardId: string): void;
+  setCard(cardId: string | null): void;
   setBuild(target: BuildTarget, cardId: string): void;
   setLinks(linkIds: LinkId[]): void;
-  toggleIndustry(industry: Industry, canAdd: boolean): void;
+  setIndustries(industries: Industry[]): void;
+  /** Leaves the industry cards for the map, where the build's sources are. */
+  startSourcing(): void;
   focusSale(tileId: string): void;
   addSale(sale: SaleTarget): void;
   removeSale(tileId: string): void;
   pick(source: string): void;
-  unpick(): void;
   setEditTarget(target: DraftStore['editTarget']): void;
   setHoveredCard(cardId: string | null): void;
 }
@@ -35,17 +38,19 @@ interface DraftStore extends Draft {
 export const useDraftStore = create<DraftStore>()((set) => ({
   ...EMPTY_DRAFT,
   sellTileId: null,
+  sourcing: false,
   editTarget: null,
   hoveredCardId: null,
   draggingCardId: null,
   lastCardRect: null,
   setDraggingCard: (draggingCardId) => set({ draggingCardId }),
   setLastCardRect: (lastCardRect) => set({ lastCardRect }),
-  reset: () => set({ ...EMPTY_DRAFT, sellTileId: null, draggingCardId: null }),
+  reset: () => set({ ...EMPTY_DRAFT, sellTileId: null, sourcing: false, draggingCardId: null }),
   start: (kind) =>
     set((s) => ({
       ...EMPTY_DRAFT,
       sellTileId: null,
+      sourcing: false,
       cardId: s.cardId,
       // Choosing the active action again puts it away.
       ...(s.kind === kind ? {} : { kind, scoutIds: kind === 'scout' && s.cardId ? [s.cardId] : [] }),
@@ -61,20 +66,15 @@ export const useDraftStore = create<DraftStore>()((set) => ({
       return s.kind === 'build' ? { cardId, build: null, picks: [] } : { cardId };
     }),
   setCard: (cardId) => set({ cardId }),
-  setBuild: (build, cardId) => set({ ...EMPTY_DRAFT, kind: 'build', build, cardId }),
+  setBuild: (build, cardId) => set({ ...EMPTY_DRAFT, kind: 'build', build, cardId, sourcing: false }),
   setLinks: (linkIds) => set((s) => ({ ...EMPTY_DRAFT, kind: 'network', cardId: s.cardId, linkIds })),
-  toggleIndustry: (industry, canAdd) =>
-    set((s) => {
-      if (canAdd) return { industries: [...s.industries, industry], picks: [] };
-      const index = s.industries.lastIndexOf(industry);
-      return index < 0 ? {} : { industries: s.industries.filter((_, i) => i !== index), picks: [] };
-    }),
+  setIndustries: (industries) => set({ industries, picks: [] }),
+  startSourcing: () => set({ sourcing: true }),
   focusSale: (sellTileId) => set({ kind: 'sell', sellTileId }),
   // Earlier sales keep their answers: a new sale is resolved after them.
   addSale: (sale) => set((s) => ({ kind: 'sell', sellTileId: null, sales: [...s.sales, sale] })),
   removeSale: (tileId) => set((s) => ({ sales: s.sales.filter((x) => x.tileId !== tileId), picks: [] })),
   pick: (source) => set((s) => ({ picks: [...s.picks, source] })),
-  unpick: () => set((s) => ({ picks: s.picks.slice(0, -1) })),
   setEditTarget: (editTarget) => set({ editTarget }),
   setHoveredCard: (hoveredCardId) => set({ hoveredCardId }),
 }));

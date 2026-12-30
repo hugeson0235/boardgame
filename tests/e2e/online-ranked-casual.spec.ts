@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test as base, type Page } from '@playwright/test';
 import type { GameView, ServerMessage } from '../../apps/web/src/api/types.js';
-import { cards, draftAction, openDrawerTab, openHub, openOnlineModal } from './table.js';
+import { cards, draftAction, inMenu, openDrawerTab, openHub, openOnlineModal, useMenu } from './table.js';
 
 type Clients = { host: Page; second: Page; guest: Page };
 
@@ -139,49 +139,61 @@ test('casual play keeps hands private and synchronizes loans, undo votes, chat a
   await expect(guest.getByTestId('page-play')).toHaveAttribute('data-mode', 'spectator');
   await expect(guest.getByTestId('hand-bar')).toHaveCount(0);
   await expect(guest.getByTestId(/^card-/)).toHaveCount(0);
-  await expect(guest.getByTestId('btn-request-undo')).toHaveCount(0);
+  await inMenu(guest, async (menu) => {
+    await expect(menu.getByTestId('table-mode')).toContainText(code);
+    await expect(menu.getByTestId('btn-request-undo')).toHaveCount(0);
+    await expect(menu.getByTestId('btn-toggle-hints')).toHaveCount(0);
+  });
   const before = await handIds(actor);
   const otherHand = await handIds(opponent);
   expect(new Set([...before, ...otherHand]).size).toBe(16);
-  await expect(actor.getByTestId('btn-request-undo')).toBeDisabled();
+  await inMenu(actor, async (menu) => {
+    await expect(menu.getByTestId('table-mode')).toHaveText(`온라인 · 캐주얼 / 연습 · 초대 코드 ${code} · 관전자 1명`);
+    await expect(menu.getByTestId('btn-request-undo')).toBeDisabled();
+  });
   await expect(opponent.getByTestId('action-loan')).toBeDisabled();
 
   const borrower = (page: Page) => page.getByTestId(/^turn-player-/).filter({ hasText: name });
   await draftAction(actor, 'loan');
   await actor.getByTestId('action-confirm').click();
   for (const page of all) {
-    await expect(borrower(page).getByTestId(/^money-/)).toHaveText('£47');
+    await expect(borrower(page).getByTestId(/^money-/)).toHaveText('47');
     await expect(borrower(page).getByTestId(/^income-/)).toHaveText('-3');
     await expect(borrower(page)).not.toHaveAttribute('aria-current');
   }
   await expect(opponent.getByTestId('action-loan')).toBeEnabled();
   expect(await handIds(actor)).not.toEqual(before);
   expect(await handIds(opponent)).toEqual(otherHand);
-  await actor.getByTestId('btn-request-undo').click();
+  await useMenu(actor, 'btn-request-undo');
   for (const page of all) await expect(page.getByTestId('undo-banner')).toBeVisible();
   await expect(guest.getByTestId('undo-approve')).toHaveCount(0);
   await opponent.getByTestId('undo-approve').click();
   for (const page of all) {
     await expect(page.getByTestId('undo-banner')).toHaveCount(0);
-    await expect(borrower(page).getByTestId(/^money-/)).toHaveText('£17');
+    await expect(borrower(page).getByTestId(/^money-/)).toHaveText('17');
     await expect(borrower(page).getByTestId(/^income-/)).toHaveText('0');
     await expect(borrower(page)).toHaveAttribute('aria-current', 'true');
     await openDrawerTab(page, 'chat');
   }
   expect(await handIds(actor)).toEqual(before);
   expect(await handIds(opponent)).toEqual(otherHand);
-  await expect(actor.getByTestId('btn-request-undo')).toBeDisabled();
+  await inMenu(actor, (menu) => expect(menu.getByTestId('btn-request-undo')).toBeDisabled());
   const message = 'Ready for another canal?';
+  // With the drawer away, only an unread message puts a mark on the log's tab.
+  await second.getByTestId('tab-action').click();
+  await expect(second.getByTestId('btn-drawer-toggle')).toHaveText('게임 기록');
   await host.getByTestId('chat-input').fill(message);
   await host.getByTestId('chat-send').click();
+  await expect(second.getByTestId('btn-drawer-toggle')).toHaveText('게임 기록1');
+  await openDrawerTab(second, 'chat');
   for (const page of all) {
     await expect(page.getByTestId('chat-panel').getByText(message, { exact: true })).toBeVisible();
   }
-  await host.getByTestId('btn-pause').click();
+  await useMenu(host, 'btn-pause');
   for (const page of all) await expect(page.getByTestId('connection-notice')).toContainText('일시정지');
   await expect(actor.getByTestId('action-loan')).toBeDisabled();
-  await expect(guest.getByTestId('btn-resume')).toHaveCount(0);
-  await second.getByTestId('btn-resume').click();
+  await inMenu(guest, (menu) => expect(menu.getByTestId('btn-resume')).toHaveCount(0));
+  await useMenu(second, 'btn-resume');
   for (const page of all) await expect(page.getByTestId('connection-notice')).toHaveCount(0);
   await expect(actor.getByTestId('action-loan')).toBeEnabled();
   await expect(guest.getByTestId(/^card-/)).toHaveCount(0);
@@ -224,13 +236,12 @@ test('ranked seats require accounts and players cannot undo even after a move', 
   await draftAction(actor, 'loan');
   await actor.getByTestId('action-confirm').click();
   for (const page of [host, second]) {
-    await expect(page.getByTestId('table-mode')).toContainText('랭크');
-    await expect(page.getByTestId('discard-count')).toHaveText('3');
-    await expect(page.getByTestId('btn-request-undo')).toHaveCount(0);
-    await expect(page.getByTestId('btn-undo')).toHaveCount(0);
-    await expect(page.getByTestId('btn-pause')).toHaveCount(0);
+    await inMenu(page, async (menu) => {
+      await expect(menu.getByTestId('table-mode')).toContainText('랭크');
+      for (const id of ['btn-request-undo', 'btn-undo', 'btn-pause']) await expect(menu.getByTestId(id)).toHaveCount(0);
+    });
   }
-  await expect(guest.getByTestId(/^money-/).filter({ hasText: '£47' })).toHaveCount(1);
+  await expect(guest.getByTestId(/^money-/).filter({ hasText: '47' })).toHaveCount(1);
 });
 
 test('a slow session check does not sign out someone who has just signed in', async ({ page }) => {

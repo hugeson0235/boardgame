@@ -1,6 +1,6 @@
 import { memo, type ReactNode } from 'react';
 import { CITIES, cardName, type Card, type Region } from '@boardgame/game-brass-birmingham';
-import { bilingual, useLocale, useT, type StringKey } from '../../i18n';
+import { bilingual, useLocale } from '../../i18n';
 import { bakeArt, useBakedArt } from '../../lib/bakedArt';
 import { REGION_COLORS } from '../board/BoardSvg';
 import { IndustryThumb } from '../board/IndustryArt';
@@ -183,7 +183,7 @@ function Scene({ src, flip = false }: { src: string; flip?: boolean }) {
   return <img src={useBakedArt(src)} alt="" draggable={false} className={`size-full object-cover ${flip ? '-scale-x-100' : ''}`} />;
 }
 /** The painting alone, also used on the piles of wild cards. */
-export const WildScene = ({ type }: { type: keyof typeof WILD_SCENES }) => <Scene src={WILD_SCENES[type]} />;
+const WildScene = ({ type }: { type: keyof typeof WILD_SCENES }) => <Scene src={WILD_SCENES[type]} />;
 
 function CardArt({ card }: { card: Card }): ReactNode {
   if (card.type === 'wild-location' || card.type === 'wild-industry') return <WildScene type={card.type} />;
@@ -222,7 +222,6 @@ const CORNERS = ['left-[3px] top-[3px]', 'right-[3px] top-[3px]', 'left-[3px] bo
  * Memoized, because the hand and the dragged card render again on every pointer move.
  */
 export const CardFace = memo(function CardFace({ card }: { card: Card }) {
-  const t = useT();
   const locale = useLocale();
   const lines = bilingual(cardName(card), locale).primary.split(' / ');
   // One line of Hangul has the plate to itself. Two lines share it.
@@ -230,13 +229,11 @@ export const CardFace = memo(function CardFace({ card }: { card: Card }) {
   const wild = card.type === 'wild-location' || card.type === 'wild-industry';
   const color = card.type === 'location' ? REGION_COLORS[CITIES.find((c) => c.id === card.locationId)!.region]
     : wild ? '#7d5715' : '#35424f';
-  const kind: StringKey = card.type === 'location' ? 'hand.location' : card.type === 'industry' ? 'hand.industry' : 'hand.wild';
   return (
     <span className="card-frame relative flex h-full w-full flex-col p-[5px]" data-wild={wild || undefined}>
       <span className="card-arch relative mx-[2px] mt-[7px] block min-h-0 flex-1 p-[1.5px]">
         <span className="block size-full overflow-hidden bg-[#2c3339] [border-radius:inherit]"><CardArt card={card} /></span>
       </span>
-      <span className="card-crest absolute left-1/2 top-[3px] z-[1] -translate-x-1/2 whitespace-nowrap px-2 text-[10.5px] font-bold leading-[15px] text-[#fdf6e2]" style={{ background: color }}>{t(kind)}</span>
       <span className="card-nameplate relative -mt-[5px] flex min-h-[33px] flex-col items-center justify-center overflow-hidden px-[3px] pb-px pt-[3px] text-center" style={{ borderTopColor: color }}>
         {lines.map((line) => <Line key={line} text={line} largest={largest} />)}
       </span>

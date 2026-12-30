@@ -6,13 +6,11 @@ import { useFlow } from './ActionFlow';
 
 /** Floats beside the board instead of covering it, since both decisions depend on what is there. */
 function DecisionPanel({ title, testId, children }: { title: string; testId: string; children: ReactNode }) {
-  const { error } = useFlow();
   return (
     <div className="absolute inset-x-0 top-3 z-20 flex justify-center px-3">
       <section role="dialog" aria-label={title} data-testid={testId} className="enter max-h-[70%] w-full max-w-md overflow-y-auto rounded-md border border-brass bg-raised p-4 shadow-lg">
         <h2 className="display mb-1 text-lg">{title}</h2>
         {children}
-        {error && <p role="alert" className="mt-2 text-danger-text">{error}</p>}
       </section>
     </div>
   );

@@ -1,64 +1,20 @@
-import { memo, type CSSProperties, type ReactNode } from 'react';
+import { memo, type CSSProperties } from 'react';
 import { CITIES, cardName, type Card } from '@boardgame/game-brass-birmingham';
-import { Check, Layers, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLocale, useT } from '../../i18n';
 import { ACTION_KINDS } from '../../lib/draft';
 import { useDraftStore } from '../../store/draftStore';
 import { useGameStore } from '../../store/gameStore';
+import { useUiStore } from '../../store/uiStore';
 import { REGION_COLORS } from '../board/BoardSvg';
 import { IndustryThumb } from '../board/IndustryArt';
 import { useFlow } from './ActionFlow';
 import { ActionMedallion, useBuildPicker } from './ActionWizard';
-import { CardFace, WildScene } from './CardFace';
+import { CardFace } from './CardFace';
 import { DragCardOverlay } from './DragCardOverlay';
 import { useCardDrag } from './useCardDrag';
 import '../../styles/steam-bottom.css';
-
-/** A small stack whose thickness follows how many cards are left in it. */
-function Pile({ label, title, count, testId, children }: { label: string; title: string; count: number; testId: string; children: ReactNode }) {
-  const layers = Math.min(4, Math.ceil(count / 8));
-  return (
-    <div className="flex flex-col items-center gap-2" title={title}>
-      <dt className="order-2 text-center text-[11px] leading-tight">{label}</dt>
-      <dd className="relative h-11 w-8 shrink-0" data-testid={testId}
-        data-fx-anchor={testId === 'deck-count' ? 'deck' : testId === 'discard-count' ? 'discard' : undefined}>
-        <span
-          aria-hidden
-          className={`block size-full overflow-hidden rounded-[3px] border ${count ? 'border-[#17120b]' : 'border-dashed border-line'}`}
-          style={{ boxShadow: Array.from({ length: layers }, (_, i) => `${i + 1}px ${i + 1}px 0 ${i % 2 ? '#cdbb92' : '#3a2c1b'}`).join(', ') || undefined }}
-        >
-          {count > 0 && children}
-        </span>
-        <span className="absolute -right-1.5 -bottom-1.5 min-w-[21px] rounded-full border border-[#d8b46a] bg-[#17120b] px-1 text-center text-xs font-bold leading-[1.15rem] text-[#fbf0d4]">{count}</span>
-      </dd>
-    </div>
-  );
-}
-const WildFace = ({ type }: { type: 'wild-location' | 'wild-industry' }) => (
-  <span className="card-frame block size-full p-[3px]" data-wild><span className="card-arch block size-full overflow-hidden p-px"><WildScene type={type} /></span></span>
-);
-
-const Piles = memo(function Piles() {
-  const t = useT();
-  const { state } = useFlow().table;
-  return (
-    <dl className="steam-iron steam-piles pile-bank">
-      <Pile label={t('hand.deck')} title={t('hand.deck')} count={state.drawDeck.length} testId="deck-count">
-        <img src="/assets/card-back.webp" alt="" className="size-full object-cover" />
-      </Pile>
-      <Pile label={t('hand.discard')} title={t('hand.discard')} count={state.players.reduce((sum, p) => sum + p.discardPile.length, 0)} testId="discard-count">
-        <span className="card-frame flex size-full items-center justify-center text-[#e3bd68]"><Layers size={15} /></span>
-      </Pile>
-      <Pile label={t('hand.wildLocationShort')} title={t('hand.wildLocation')} count={state.wildLocationDeck.length} testId="wild-location-count">
-        <WildFace type="wild-location" />
-      </Pile>
-      <Pile label={t('hand.wildIndustryShort')} title={t('hand.wildIndustry')} count={state.wildIndustryDeck.length} testId="wild-industry-count">
-        <WildFace type="wild-industry" />
-      </Pile>
-    </dl>
-  );
-});
 
 /** What a tucked card is, on the strip that shows: its town's banner, or its industries as seals. */
 const PeekCrest = memo(function PeekCrest({ card }: { card: Card }) {
@@ -155,12 +111,11 @@ function ActionArc() {
 function useStep(): string {
   const t = useT();
   const locale = useLocale();
-  const { resolution, buildsHere } = useFlow();
+  const { resolution, table } = useFlow();
   const picking = useBuildPicker();
   const { kind, cardId, build, linkIds, industries, sales, scoutIds } = useDraftStore();
   const say = (ko: string, en: string) => (locale === 'ko' ? ko : en);
-  if (!kind) return say('행동 선택', 'Select action');
-  if (picking && (resolution.unresolved || new Set(buildsHere.map((b) => b.industry)).size > 1)) return say('산업 선택', 'Select industry');
+  if (picking) return say('산업 선택', 'Select industry');
   if (resolution.unresolved) {
     const resource = t(`res.${resolution.unresolved.resource}`);
     return say(`${resource} 공급처 선택`, `Select ${resource.toLowerCase()} source`);
@@ -169,7 +124,11 @@ function useStep(): string {
   if (kind === 'network' && !linkIds.length) return say('연결 선택', 'Select link');
   if (kind === 'develop' && !industries.length) return say('타일 개발 선택', 'Select tiles');
   if (kind === 'sell' && !sales.length) return say('판매 선택', 'Select sale');
-  if (kind === 'scout' ? scoutIds.length < 3 : !cardId) return say('카드 선택', 'Select card');
+  if (kind === 'scout' && scoutIds.length < 3) return say(`카드 선택 (${scoutIds.length}/3)`, `Select cards (${scoutIds.length}/3)`);
+  if (kind !== 'scout' && !cardId) return say('카드 선택', 'Select card');
+  const canDouble = kind === 'network' && linkIds.length === 1 &&
+    table.hints.networks.some((n) => n.linkIds.length === 2 && n.linkIds[0] === linkIds[0]);
+  if (canDouble) return say('연결 선택 (1/2)', 'Select link (1/2)');
   return resolution.action ? say('확정 가능', 'Ready to confirm') : say('다시 선택', 'Choose again');
 }
 
@@ -180,30 +139,35 @@ function ExecutionArch() {
   const { kind, reset } = useDraftStore();
   const { total, done } = useActionCount();
   const step = useStep();
+  const picking = useBuildPicker();
+  // The mat brings its own pair of pills while it covers these.
+  const covered = useUiStore((s) => s.matModalOpen);
   const { action } = resolution;
   return (
-    <div className="steam-arch" data-testid="execution-arch">
+    <div className="steam-arch" data-testid="execution-arch" data-kind={kind}>
       <p className="steam-arch-head">{t('tab.action')} <span>{done + 1}/{total}</span></p>
       <p className="steam-arch-step" data-testid="action-step" aria-live="polite">{step}</p>
-      <div className="steam-arch-pills">
-        {kind && (
-          <button type="button" className="steam-pill" disabled={!action || busy} data-testid="action-confirm"
-            title={t('wiz.confirm', { action: t(`action.${kind}`) })} onClick={() => { if (action) void perform(action); }}>
-            <Check size={16} aria-hidden />{locale === 'ko' ? '확정' : 'Confirm'}
+      {kind && !covered && (
+        <div className="steam-arch-pills">
+          {!picking && (
+            <button type="button" className="steam-pill" disabled={!action || busy} data-testid="action-confirm"
+              title={t('wiz.confirm', { action: t(`action.${kind}`) })} onClick={() => { if (action) void perform(action); }}>
+              <Check size={16} aria-hidden />{t('wiz.commit')}
+            </button>
+          )}
+          <button type="button" className="steam-pill steam-pill-red" data-testid="action-reset" onClick={reset}>
+            <X size={16} aria-hidden />{t('ui.cancel')}
           </button>
-        )}
-        <button type="button" className="steam-pill steam-pill-red" data-testid="action-reset" onClick={reset}>
-          <X size={16} aria-hidden />{t('ui.cancel')}
-        </button>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
 
-/** The corner arch: the six actions while idle, and the action being composed once there is one. */
+/** The corner arch: the actions while none is chosen, with or without a card, and then the one being composed. */
 const CornerArch = memo(function CornerArch() {
   const { state, canAct } = useFlow().table;
-  const drafting = useDraftStore((s) => s.kind !== null || s.cardId !== null) && canAct && !state.pendingDecision && !state.gameOver;
+  const drafting = useDraftStore((s) => s.kind !== null) && canAct && !state.pendingDecision && !state.gameOver;
   return (
     <div className="steam-iron steam-arc" data-testid="action-arc" data-mode={drafting ? 'draft' : 'idle'}>
       <ArchFrame />
@@ -212,18 +176,23 @@ const CornerArch = memo(function CornerArch() {
   );
 });
 
-export function HandBar({ showPiles = false }: { onOpenMat?: () => void; showPiles?: boolean }) {
+export function HandBar() {
   const t = useT();
-  const { table } = useFlow();
+  const { table, resolution } = useFlow();
   const { enabled, drag, handlers, onCardPointerDown, onCardClick } = useCardDrag();
   const { cardId, scoutIds, kind, setHoveredCard } = useDraftStore(
     useShallow(({ cardId, scoutIds, kind, setHoveredCard }) => ({ cardId, scoutIds, kind, setHoveredCard })),
   );
+  const picking = useBuildPicker();
+  /** The card a building would spend, while the picker points at it. */
+  const spent = useDraftStore((s) => (picking ? s.hoveredCardId : null));
   const setViewer = useGameStore((s) => s.setViewer);
   const { state, handOwnerId, handVisible, mode } = table;
   const owner = state.players.find((p) => p.id === handOwnerId);
   const needsCard = kind !== null && (kind === 'scout' ? scoutIds.length < 3 : !cardId);
-  const raised = needsCard || cardId !== null || !!drag;
+  // Once the next answer is on the map, the hand gets out of its way: raised, it covers the southern towns.
+  const paidFromHand = kind === 'loan' || kind === 'pass' || kind === 'develop' || kind === 'scout';
+  const raised = needsCard || !!drag || !!spent || (paidFromHand && !resolution.unresolved);
   const unhover = () => setHoveredCard(null);
   return (
     <section
@@ -232,15 +201,11 @@ export function HandBar({ showPiles = false }: { onOpenMat?: () => void; showPil
       data-dragging={!!drag}
       aria-label={owner && t('hand.title', { name: owner.displayName })}
     >
-      {showPiles && <Piles />}
       {(mode === 'sandbox' || mode === 'replay') && (
         <div className="steam-iron steam-hand-aside">
-          <label className="steam-viewer">
-            <span>{t('replay.viewing')}</span>
-            <select className="field" value={handOwnerId ?? ''} data-testid="hand-viewer" onChange={(e) => setViewer(e.target.value)}>
-              {state.players.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
-            </select>
-          </label>
+          <select className="field steam-viewer" aria-label={t('replay.viewing')} title={t('replay.viewing')} value={handOwnerId ?? ''} data-testid="hand-viewer" onChange={(e) => setViewer(e.target.value)}>
+            {state.players.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
+          </select>
         </div>
       )}
       <div className="hand-fan" data-raised={raised} data-fx-anchor="hand">
@@ -263,6 +228,7 @@ export function HandBar({ showPiles = false }: { onOpenMat?: () => void; showPil
               aria-pressed={kind === 'scout' ? scoutIds.includes(card.id) : cardId === card.id}
               disabled={!enabled}
               data-held={drag?.card.id === card.id}
+              data-spent={spent === card.id}
               data-testid={`card-${card.id}`}
               data-card-type={card.type}
               {...handlers}

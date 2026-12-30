@@ -38,6 +38,8 @@ export interface LocalSession extends Checkpoint {
   past: Checkpoint[];
   future: Checkpoint[];
 }
+export const canUndo = (local: LocalSession) => local.step > 0 || local.past.length > 0;
+export const canRedo = (local: LocalSession) => local.step < local.doc.actions.length || local.future.length > 0;
 export interface OnlineSession {
   mode: 'online' | 'spectator';
   roomId: string;

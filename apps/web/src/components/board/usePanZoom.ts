@@ -1,19 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useDraftStore } from '../../store/draftStore';
-import { MAP_CENTER, MAP_HEIGHT, MAP_WIDTH, type Point } from './geometry';
+import { MAP_HEIGHT, MAP_WIDTH, type Point } from './geometry';
 
 export interface CameraHandle {
   panTo(point: Point, targetZoom?: number): void;
   setOverview(): void;
-  setImmersive(): void;
-  toggleOverview(): void;
+  isOverview(): boolean;
   zoomIn(): void;
   zoomOut(): void;
 }
 
 /** The world point at the center of the viewport, and zoom relative to cover. */
 interface View extends Point { k: number }
-const HOME: View = { ...MAP_CENTER, k: 1 };
 const MIN_ZOOM = 0.55;
 const MAX_ZOOM = 3.5;
 const DRAG_THRESHOLD = 5;
@@ -38,8 +36,8 @@ function clamp({ x, y, k }: View): View {
 export function usePanZoom(
   svg: RefObject<SVGSVGElement | null>, stage: RefObject<HTMLElement | null>, overview: View, scale: number,
 ) {
-  // A null position follows the fit preset automatically on resize or drawer changes.
-  const [position, setPosition] = useState<View | null>(HOME);
+  // A null position is the whole map, fitted between the controls. It follows resizes and the drawer.
+  const [position, setPosition] = useState<View | null>(null);
   const view = position ?? overview;
   const pointers = useRef(new Map<number, Point>());
   const dragged = useRef(false);
@@ -202,8 +200,7 @@ export function usePanZoom(
         moveTo(clamp({ ...point, k: Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, targetZoom)) }));
       },
       setOverview: () => moveTo(null),
-      setImmersive: () => moveTo(HOME),
-      toggleOverview: () => moveTo(drawn.current.position === null ? HOME : null),
+      isOverview: () => drawn.current.position === null && moving.current === null,
       zoomIn: () => zoom(1.35),
       zoomOut: () => zoom(1 / 1.35),
     };
@@ -212,9 +209,13 @@ export function usePanZoom(
   const release = (event: React.PointerEvent) => {
     if (pointers.current.delete(event.pointerId) && !pointers.current.size) settle();
   };
-  const handlers = {
-    onKeyDown(event: React.KeyboardEvent) {
-      if (event.ctrlKey || event.metaKey || event.altKey || useDraftStore.getState().draggingCardId !== null) return;
+  // The map has no buttons, so its keys work from anywhere on the table that has no use for them itself.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (useDraftStore.getState().draggingCardId !== null || stage.current?.closest('[inert]')) return;
+      if (document.querySelector('dialog[open]')) return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], [data-own-keys]')) return;
       const pan = (dx: number, dy: number) => {
         gesture(dx, dy);
         if (!pointers.current.size) settleSoon();
@@ -226,11 +227,15 @@ export function usePanZoom(
         case 'ArrowDown': pan(0, -48); break;
         case '+': case '=': camera.zoomIn(); break;
         case '-': camera.zoomOut(); break;
-        case 'Home': camera.setImmersive(); break;
+        case '0': case 'Home': camera.setOverview(); break;
         default: return;
       }
       event.preventDefault();
-    },
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [camera, gesture, settleSoon, stage]);
+  const handlers = {
     onPointerDown(event: React.PointerEvent) {
       if (useDraftStore.getState().draggingCardId !== null || event.button !== 0) return;
       if (!pointers.current.size) dragged.current = false;

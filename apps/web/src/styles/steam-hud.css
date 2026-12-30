@@ -122,7 +122,7 @@
   inset: 0 0 auto;
   z-index: 25;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   padding-left: calc(12 * var(--u));
   padding-right: calc(30 * var(--u));
@@ -144,6 +144,7 @@
 .steam-crest {
   display: flex;
   align-items: flex-start;
+  justify-self: start; /* The empty middle of the bar belongs to the map. */
 }
 .steam-cog {
   position: relative;
@@ -241,56 +242,6 @@
   min-height: 16px;
 }
 
-.steam-command {
-  justify-self: center;
-  display: flex;
-  align-items: center;
-  max-width: 100%;
-  min-width: 0;
-  margin-top: calc(7 * var(--u));
-  height: calc(52 * var(--u));
-  min-height: 38px;
-  border-radius: 0 0 999px 999px;
-  padding: 0 calc(10 * var(--u)) 0 calc(20 * var(--u));
-}
-.steam-command.steam-frame {
-  background: var(--steam-iron);
-  border-top: 0;
-}
-.steam-status {
-  min-width: 0;
-  padding-right: calc(10 * var(--u));
-  line-height: 1.25;
-  white-space: nowrap;
-}
-.steam-status > * {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* A long name gives way before the number of actions does. */
-.steam-status .turn {
-  display: flex;
-  white-space: pre;
-  font-weight: 600;
-  font-size: max(12px, calc(16 * var(--u)));
-  color: var(--accent-text);
-}
-.steam-status .mode {
-  font-size: 11px;
-  line-height: 1.15;
-  color: var(--muted);
-}
-.steam-tools {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-}
-.steam-tools .brass-tool {
-  width: clamp(1.75rem, calc(40 * var(--u)), 2.375rem);
-  min-height: clamp(1.75rem, calc(40 * var(--u)), 2.375rem);
-}
-
 .steam-tabs {
   display: flex;
 }
@@ -335,6 +286,13 @@
   background: #a32615;
   color: #fff6e0;
   font: 700 11px / 1 var(--font-sans);
+}
+
+.steam-drawer-title {
+  flex: 1;
+  padding: 0.375rem 0.625rem;
+  font: italic 700 1.0625rem / 1.5 var(--steam-serif);
+  color: var(--accent-text);
 }
 
 /* Progress track ------------------------------------------------------------------------------ */
@@ -463,21 +421,6 @@
   border-radius: 50%;
   box-shadow: 0 0 0 3px #0d0906, 0 0 0 4px #8a643088;
 }
-.steam-pip {
-  position: absolute;
-  right: -3px;
-  bottom: -4px;
-  display: grid;
-  place-items: center;
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  border: 1px solid var(--steam-gold);
-  background: #14100d;
-  color: #ffe1a1;
-  font: 700 10.5px / 1 var(--steam-serif);
-  font-variant-numeric: lining-nums;
-}
 .steam-stats {
   --line: max(15px, calc(23 * var(--u)));
   flex: 1;
@@ -510,11 +453,6 @@
 .steam-stats .income {
   color: var(--steam-gold-hi);
   font-style: italic;
-}
-/* The engine's value is the bare number, so the sign is only drawn. */
-.steam-stats .income[data-gain='true']::before {
-  content: '+';
-  content: '+' / '';
 }
 .steam-spent {
   position: absolute;
@@ -624,63 +562,12 @@
 .steam-column[data-resource='iron'] .steam-socket[data-filled='true'] {
   background: radial-gradient(circle, #ff8a2b88, #2a1408 78%);
 }
-.steam-market-button {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  width: calc(178 * var(--u));
-  height: calc(32 * var(--u));
-  min-height: 1.5rem;
-  padding: 0;
-  border-radius: 3px;
-  color: #ecd9ad;
-  font: italic 600 max(11.5px, calc(15 * var(--u))) / 1 var(--steam-serif);
-  white-space: nowrap;
-}
-.steam-market-button:hover, .steam-market-button[aria-expanded='true'] {
-  color: #fff4d4;
-  border-color: #ffdf94;
+/* The whole pill is the switch on a small screen. */
+.steam-market-fold {
+  display: none;
 }
 .steam-quote {
   display: none;
-}
-.steam-prices {
-  position: absolute;
-  left: calc(100% + 0.25rem);
-  bottom: calc(8 * var(--u));
-  width: max-content;
-  border-radius: 0.5rem;
-  padding: 0.625rem 0.875rem 0.75rem;
-  font-size: 0.8125rem;
-  transition: opacity 150ms ease-out, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 180ms;
-}
-.steam-prices[aria-hidden='true'] {
-  visibility: hidden;
-  opacity: 0;
-  transform: translateX(-0.5rem);
-}
-.steam-prices h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  font: italic 700 0.9375rem / 1.6 var(--steam-serif);
-  color: var(--steam-gold-hi);
-}
-.steam-prices section + section {
-  margin-top: 0.5rem;
-  padding-top: 0.375rem;
-  border-top: 1px solid #8a643088;
-}
-.steam-prices dl {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 0.125rem 1rem;
-}
-.steam-prices dd {
-  text-align: right;
-  font-weight: 600;
 }
 
 /* My industries ------------------------------------------------------------------------------- */
@@ -698,41 +585,16 @@
 .steam-rail[data-drawer='true'] {
   transform: translateX(calc(-1 * var(--drawer-space, 24.25rem)));
 }
-.steam-rail-cap {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem;
+.steam-rail-open {
+  display: block;
   width: 100%;
-  height: calc(36 * var(--u));
-  min-height: 1.625rem;
-  padding: 0 calc(8 * var(--u)) 0 calc(12 * var(--u));
+  padding: 0;
   border: 0;
-  border-bottom: 1px solid var(--steam-gold);
-  border-radius: calc(18 * var(--u)) 0 0 0;
-  background: linear-gradient(#5a432599, #2a1f1499);
-  color: #f6e3b6;
-  font: italic 700 max(11.5px, calc(16 * var(--u))) / 1 var(--steam-serif);
-  white-space: nowrap;
-}
-.steam-rail-cap:hover {
-  background: linear-gradient(#80602f, #3d2c19);
-}
-.steam-rail-cap .links {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  font-style: normal;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.steam-rail-cap .links svg {
-  width: calc(21 * var(--u));
-  height: auto;
-}
-.steam-rail ol {
+  background: none;
+  color: inherit;
   cursor: pointer;
 }
-.steam-rail li {
+.steam-rail-tile {
   --mark: calc(29 * var(--u));
   --face: calc(72 * var(--u));
   position: relative;
@@ -743,8 +605,20 @@
   padding-top: calc(6 * var(--u));
   height: calc(99 * var(--u));
 }
-.steam-rail li:hover .steam-tile {
+.steam-rail-open:hover .steam-tile {
   border-color: #ffe9bb;
+}
+/* While developing, a tile that can go glows and takes the press itself. */
+.steam-rail-tile[data-develop='open'] .steam-tile {
+  box-shadow: 0 0 0 2px #58ff8a, 0 0 10px 2px #3ce86ca6;
+}
+.steam-rail-tile[data-develop='picked'] .steam-tile {
+  box-shadow: 0 0 0 2px #ffe49c, 0 0 12px 3px #f0b23fb3;
+}
+.steam-rail-tile > button {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
 }
 .steam-side {
   display: flex;
@@ -798,7 +672,7 @@
   height: 56%;
   opacity: 0.45;
 }
-.steam-rail li[data-blocked='true'] .art {
+.steam-rail-tile[data-blocked='true'] .art {
   opacity: 0.5;
 }
 /* A Roman numeral on a small bracket under its tile. */
@@ -919,14 +793,6 @@
   text-transform: uppercase;
   color: var(--steam-gold-hi);
 }
-.steam-mat-title .era {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  font: italic 0.8125rem / 1 var(--steam-serif);
-  color: var(--muted);
-  --mark: 26px;
-}
 /* On a phone it rides along with the title while the works scroll by. */
 .steam-mat-frame > .steam-close {
   position: sticky;
@@ -976,25 +842,6 @@
 .steam-zone.wide {
   grid-column: 1 / -1;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.steam-zone h3 {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  min-height: 1.5rem;
-  white-space: nowrap;
-  font: italic 700 0.9375rem / 1.2 var(--steam-serif);
-  color: #f2e2bd;
-}
-.steam-zone h3 svg {
-  flex: none;
-  color: var(--steam-gold);
-}
-.steam-zone h3 small {
-  font: 600 11px / 1.2 var(--font-sans);
-  color: var(--accent-text);
 }
 .steam-stack {
   display: grid;
@@ -1055,6 +902,16 @@
   background: #114c45;
   color: #fff;
 }
+/* Confirm and cancel ride at the lower right corner of the mat while tiles are developed. */
+.steam-mat-pills {
+  position: sticky;
+  z-index: 6;
+  bottom: -0.25rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
 .steam-tabs-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1104,16 +961,6 @@
   width: 15px;
   height: 15px;
 }
-.steam-develop {
-  display: grid;
-  gap: 0.375rem;
-  padding: 0.5rem 0.625rem;
-  border-radius: 0.5rem;
-  font-size: 0.8125rem;
-}
-.steam-key {
-  display: none;
-}
 
 @media (width >= 40rem) and (width < 80rem) {
   .steam-tabs-list {
@@ -1140,7 +987,7 @@
     max-width: 76rem;
   }
   .steam-mat-frame {
-    --row: clamp(72px, min((100dvh - 218px) / 7, 13.4vw), 112px);
+    --row: clamp(72px, min((100dvh - 200px) / 7, 13.4vw), 112px);
     --face: calc(var(--row) - 22px - 9px);
     --mark: clamp(20px, calc(var(--row) * 0.3), 30px);
     margin-top: 2.5rem;
@@ -1166,6 +1013,15 @@
     float: none;
     margin: 0;
   }
+  .steam-mat-pills {
+    position: absolute;
+    right: 1rem;
+    bottom: -1.5rem;
+    padding: 0;
+  }
+  .steam-mat-frame:has(.steam-mat-pills) {
+    margin-bottom: 1.75rem;
+  }
   .steam-mat-frame::after {
     content: '';
     position: absolute;
@@ -1179,9 +1035,9 @@
   }
   .steam-yard {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    grid-template-rows: 1.375rem repeat(3, var(--row)) 1.375rem repeat(4, var(--row));
+    grid-template-rows: repeat(3, var(--row)) 0.75rem repeat(4, var(--row));
     gap: 0 0.875rem;
-    padding: 0.375rem 1.125rem 0.75rem;
+    padding: 0.625rem 1.125rem 0.75rem;
   }
   .steam-yard-scene {
     display: block;
@@ -1198,11 +1054,6 @@
     background: none;
     box-shadow: none;
   }
-  .steam-zone h3 {
-    min-height: 0;
-    height: 1.375rem;
-    text-shadow: 0 1px 2px #000;
-  }
   /* A roof under each works, drawn a little wider than its tiles. */
   .steam-zone::before, .steam-zone.manufacturer::after {
     content: '';
@@ -1218,7 +1069,7 @@
     z-index: 1;
   }
   .steam-zone.manufacturer {
-    grid-area: 1 / 1 / 5 / -1;
+    grid-area: 1 / 1 / 4 / -1;
     grid-template: subgrid / subgrid;
     pointer-events: none;
   }
@@ -1229,7 +1080,7 @@
     bottom: calc(2 * var(--row) - 2px);
   }
   .steam-zone.manufacturer::after {
-    top: calc(1.375rem + var(--row));
+    top: var(--row);
     right: auto;
     width: calc((100% - 5 * 0.875rem) / 6 + 0.625rem);
     border-top: 0;
@@ -1238,17 +1089,13 @@
     box-shadow: 0 3px 8px #0009;
   }
   .steam-zone.brewery {
-    grid-area: 5 / 1 / 10 / 2;
-    grid-template-rows: 1.125rem repeat(4, var(--row));
-    margin-top: 0.25rem;
-  }
-  .steam-zone.brewery h3 {
-    height: 1.125rem;
+    grid-area: 5 / 1 / 9 / 2;
+    grid-template-rows: repeat(4, var(--row));
   }
   .steam-zone:is(.cotton, .pottery, .iron) {
-    grid-row: 4 / 9;
+    grid-row: 3 / 8;
     align-self: center;
-    grid-template-rows: 1.375rem repeat(4, var(--row));
+    grid-template-rows: repeat(4, var(--row));
   }
   .steam-zone.cotton { grid-column: 2; }
   .steam-zone.pottery {
@@ -1257,26 +1104,12 @@
   }
   .steam-zone.iron { grid-column: 6; }
   .steam-zone.coal {
-    grid-area: 9 / 2 / 10 / -1;
+    grid-area: 8 / 3 / 9 / -1;
     grid-template-columns: subgrid;
     grid-template-rows: var(--row);
     margin-top: 0.25rem;
   }
-  .steam-zone.coal h3 {
-    grid-column: 1;
-    height: auto;
-    flex-flow: row wrap;
-    align-content: center;
-    padding-inline: 0.25rem;
-  }
-  .steam-zone.coal h3 small {
-    flex-basis: 100%;
-    text-align: center;
-  }
   /* The kilns stand in the open: only the shelves of bottles have a roof. */
-  .steam-zone.pottery h3 {
-    grid-column: 1;
-  }
   .steam-zone.pottery::before {
     right: auto;
     width: calc((100% - 1.75rem) / 3 + 0.625rem);
@@ -1284,48 +1117,11 @@
   .steam-zone.pottery::after {
     content: '';
     z-index: 0;
-    grid-area: 2 / 2 / 3 / 3;
-    margin: -0.25rem -0.3125rem 0;
+    grid-area: 1 / 2 / 2 / 3;
+    margin: 0 -0.3125rem;
     border: 1px solid #a07a44aa;
     border-radius: 3px;
     background: #110f0ee0;
-  }
-}
-@media (width >= 64rem) {
-  .steam-key {
-    grid-area: 3 / 2 / 6 / 4;
-    display: grid;
-    grid-template-columns: 1.75rem auto;
-    align-content: space-evenly;
-    align-items: center;
-    justify-content: start;
-    justify-self: start;
-    gap: 0 0.5rem;
-    margin: 0.5rem 0;
-    padding: 0.25rem 0.75rem 0.25rem 0.5rem;
-    border: 1px solid #a07a4488;
-    border-radius: 3px;
-    background: #110f0ed9;
-    font: italic 0.8125rem / 1.2 var(--steam-serif);
-    color: #e6d8b8;
-    white-space: nowrap;
-    --mark: 21px;
-  }
-  .steam-key dt {
-    display: grid;
-    place-items: center;
-  }
-  .steam-key .next {
-    width: 15px;
-    height: 15px;
-    border-radius: 3px;
-    border: 2px solid var(--glow);
-    box-shadow: 0 0 6px var(--glow);
-  }
-  .steam-key .steam-lock {
-    position: static;
-    width: 20px;
-    height: 20px;
   }
 }
 /* The seats line up with the plaques they cover, on the left edge of the table. */
@@ -1364,12 +1160,9 @@
     transform: translateX(0.5rem);
     border-left-width: 2px;
   }
-  .steam-develop {
-    margin-left: 0.5rem;
-  }
 }
 
-/* Laptops: the turn and the tools share what the two clusters leave between them. */
+/* Laptops: both clusters tighten, and the map between them stays clear. */
 @media (width >= 64rem) and (width < 86rem) {
   .steam-ribbon, .steam-counters {
     border-width: 0 calc(38 * var(--u));
@@ -1383,11 +1176,11 @@
   }
 }
 
-/* Phones and tablets: three short bands, then a strip of plaques and a strip of quotes. */
+/* Phones and tablets: the crest and the tabs, the counters under them, then a strip of plaques and one of stock. */
 @media (width < 64rem) {
   :root {
     --u: 0.7px;
-    --steam-top-h: 8.125rem;
+    --steam-top-h: 5.25rem;
     --steam-plaque-w: 0px;
     --steam-tower-w: 0px;
     --steam-rail-w: 3.25rem;
@@ -1441,34 +1234,6 @@
     margin: 0.25rem 0 0;
     border-width: 0 1rem;
     gap: 0.5rem;
-  }
-  .steam-command {
-    display: contents;
-  }
-  .steam-status {
-    grid-area: 2 / 1;
-    align-self: center;
-    justify-self: start;
-    max-width: calc(100% - 0.25rem);
-    margin: 0.625rem 0 0;
-    padding: 0.125rem 0.5rem;
-    border-radius: 0.375rem;
-    background: #14100dd9;
-    pointer-events: none;
-  }
-  .steam-tools {
-    grid-area: 3 / 1 / 4 / -1;
-    justify-self: center;
-    max-width: 100%;
-    padding: 0 0.375rem;
-    border: 1px solid var(--steam-gold);
-    border-radius: 999px;
-    background: var(--steam-iron);
-    margin-top: 0.25rem;
-  }
-  .steam-tools .brass-tool {
-    width: min(calc((100vw - 1.5rem) / 9), 2.375rem);
-    min-height: 2.125rem;
   }
   .steam-progress {
     right: 0.5rem;
@@ -1538,7 +1303,6 @@
     padding: 0.25rem 0.625rem;
   }
   .steam-column + .steam-column {
-    padding-right: 1.875rem;
     border-left: 1px solid #8a643099;
   }
   .steam-quote {
@@ -1548,9 +1312,6 @@
     font-size: 0.75rem;
     line-height: 1.25rem;
     white-space: nowrap;
-  }
-  .steam-quote strong {
-    color: var(--accent-text);
   }
   .steam-ladder {
     display: none;
@@ -1577,34 +1338,11 @@
     width: 1.125rem;
     height: 1.125rem;
   }
-  .steam-market-button {
+  .steam-market-fold {
+    display: block;
     position: absolute;
-    inset: 0 0 auto;
-    width: 100%;
-    height: 1.875rem;
-    justify-content: flex-end;
-    padding-right: 0.625rem;
-    border: 0;
+    inset: 0;
     border-radius: 1rem;
-    background: none;
-    box-shadow: none;
-  }
-  .steam-market-button span {
-    display: none;
-  }
-  .steam-prices {
-    left: 0;
-    top: calc(100% + 0.375rem);
-    bottom: auto;
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 1.25rem;
-    padding: 0.5rem 0.75rem;
-  }
-  .steam-prices section + section {
-    margin: 0;
-    padding: 0;
-    border: 0;
   }
   .steam-market-tower[data-drawer='true'], .steam-rail[data-drawer='true'] {
     visibility: hidden;
@@ -1618,15 +1356,10 @@
     padding: 0.125rem 0.25rem 0.375rem 0.375rem;
     border-radius: 0.875rem 0 0 0.875rem;
   }
-  .steam-rail-cap {
-    justify-content: center;
-    padding: 0;
-    border-radius: 0.625rem 0 0 0;
-  }
-  .steam-rail-cap .label, .steam-rail .steam-side {
+  .steam-rail .steam-side {
     display: none;
   }
-  .steam-rail li {
+  .steam-rail-tile {
     --face: 1.875rem;
     display: block;
     height: auto;
@@ -1639,24 +1372,5 @@
   }
   .steam-rail .steam-badge, .steam-rail .steam-lock {
     display: none;
-  }
-}
-
-/* A page that still keeps its header in one grid places the plaques there, and its piles below the tower. */
-.table-head > .steam-plaques {
-  position: static;
-  width: auto;
-}
-.tabletop-world:has(.pile-bank) .steam-market-tower {
-  bottom: var(--dock-h);
-}
-@media (width < 64rem) {
-  .table-head > .steam-plaques {
-    max-width: 100%;
-    margin-inline: calc(-1 * var(--edge));
-  }
-  .tabletop-world:has(.pile-bank) .steam-market-tower {
-    top: calc(var(--safe-top) - 1.125rem);
-    bottom: auto;
   }
 }

@@ -6,6 +6,7 @@ import {
   previewAction,
   type BrassAction,
   type BrassLegalHints,
+  type BrassState,
   type Card,
   type LinkId,
 } from '@boardgame/game-brass-birmingham';
@@ -26,14 +27,14 @@ interface Flow {
   /** Builds that fit the selected slot, with any card. */
   buildsHere: BuildHint[];
   saleOptions: SaleOption[];
-  error: string | null;
   busy: boolean;
   startAction(kind: ActionKind): void;
   chooseCard(card: Card): void;
   onSlot(slotId: string): void;
   onLink(linkId: LinkId): void;
   onMerchant(merchantId: string): void;
-  perform(action: BrassAction): Promise<void>;
+  /** Submits the action. False when it was refused, which a message explains. */
+  perform(action: BrassAction): Promise<boolean>;
 }
 const FlowContext = createContext<Flow | null>(null);
 export function useFlow(): Flow {
@@ -44,6 +45,12 @@ export function useFlow(): Flow {
 
 const slotOf = (b: { locationId: string; slotIndex: number }) => `${b.locationId}:${b.slotIndex}`;
 const CARD_PRIORITY = ['location', 'industry', 'wild-industry', 'wild-location'];
+/** The least flexible card first, so that a build never spends a Wild card unasked. */
+function byCard(builds: BuildHint[], state: BrassState, playerId: string | null): BuildHint[] {
+  const hand = state.players.find((p) => p.id === playerId)?.hand ?? [];
+  const rank = (b: BuildHint) => CARD_PRIORITY.indexOf(hand.find((c) => c.id === b.cardId)?.type ?? '');
+  return [...builds].sort((a, b) => rank(a) - rank(b));
+}
 
 interface Props {
   table: Table;
@@ -59,13 +66,11 @@ export function ActionFlowProvider({ table, editing, children }: Props) {
   const draft = useDraftStore(useShallow(({ hoveredCardId: _, draggingCardId: _held, lastCardRect: _rect, ...rest }) => rest));
   const submit = useGameStore((s) => s.submit);
   const hintsEnabled = useUiStore((s) => s.hintsEnabled);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { reset, kind, cardId, build, linkIds, sales, sellTileId, editTarget } = draft;
 
   useEffect(() => {
     reset();
-    setError(null);
   }, [positionKey, currentId, reset]);
 
   const resolution = useMemo(
@@ -88,8 +93,8 @@ export function ActionFlowProvider({ table, editing, children }: Props) {
   }, [sales, hints, resolution, state, currentId]);
 
   const buildsHere = useMemo(
-    () => (build ? hints.builds.filter((b) => slotOf(b) === slotOf(build)) : []),
-    [build, hints],
+    () => (build ? byCard(hints.builds.filter((b) => slotOf(b) === slotOf(build)), state, currentId) : []),
+    [build, hints, state, currentId],
   );
 
   const marks = useMemo((): BoardMarks => {
@@ -119,7 +124,8 @@ export function ActionFlowProvider({ table, editing, children }: Props) {
       for (const sale of sales) slots.set(sale.tileId, 'selected');
       if (sellTileId) slots.set(sellTileId, 'selected');
     }
-    if (idle || kind === 'build') {
+    // A card picked first lights up everywhere it can build, whether or not hints are on.
+    if (idle || kind === 'build' || (!kind && cardId)) {
       for (const b of hints.builds) if (!cardId || build || b.cardId === cardId) slots.set(slotOf(b), 'build');
       if (build) slots.set(slotOf(build), 'selected');
     }
@@ -137,26 +143,22 @@ export function ActionFlowProvider({ table, editing, children }: Props) {
 
   const perform = useCallback(async (action: BrassAction) => {
     setBusy(true);
-    setError(null);
     const outcome = await submit(action);
     setBusy(false);
     if (outcome.ok) reset();
-    else setError(outcome.error);
+    else useUiStore.getState().toast(outcome.error, 'error');
+    return outcome.ok;
   }, [submit, reset]);
 
   const onSlot = useCallback((slotId: string) => {
-    setError(null);
     if (editing) return draft.setEditTarget({ slot: slotId });
     if (resolution.unresolved) return draft.pick(slotId);
     if (hints.shortfallTileIds.includes(slotId)) return void perform({ type: 'sell_shortfall_tile', tileId: slotId });
     const builds = kind === 'sell' ? [] : hints.builds.filter((b) => slotOf(b) === slotId);
     if (builds.length) {
-      const own = builds.filter((b) => b.cardId === cardId);
-      const hand = state.players.find((p) => p.id === currentId)!.hand;
-      const rank = (b: BuildHint) => CARD_PRIORITY.indexOf(hand.find((c) => c.id === b.cardId)?.type ?? '');
-      const [best] = own.length ? own : [...builds].sort((a, b) => rank(a) - rank(b));
-      const { locationId, slotIndex, industry } = best!;
-      return draft.setBuild({ locationId, slotIndex, industry }, best!.cardId);
+      const best = builds.find((b) => b.cardId === cardId) ?? byCard(builds, state, currentId)[0]!;
+      const { locationId, slotIndex, industry } = best;
+      return draft.setBuild({ locationId, slotIndex, industry }, best.cardId);
     }
     if (sales.some((s) => s.tileId === slotId)) return draft.removeSale(slotId);
     const options = saleOptions.filter((o) => o.tileId === slotId);
@@ -165,7 +167,6 @@ export function ActionFlowProvider({ table, editing, children }: Props) {
   }, [editing, resolution.unresolved, hints, kind, cardId, state, currentId, sales, saleOptions, draft, perform]);
 
   const onLink = useCallback((linkId: LinkId) => {
-    setError(null);
     if (editing) return draft.setEditTarget({ link: linkId });
     if (linkIds.includes(linkId)) return draft.setLinks(linkIds.filter((id) => id !== linkId).slice(0, 1));
     const second = linkIds.length === 1 &&
@@ -179,7 +180,6 @@ export function ActionFlowProvider({ table, editing, children }: Props) {
   }, [resolution.unresolved, sellTileId, draft]);
 
   const chooseCard = (card: Card) => {
-    setError(null);
     playTabletopCue('card');
     // Any other card that can pay for the same building just replaces the current one.
     if (kind === 'build' && build && card.id !== cardId &&
@@ -187,14 +187,15 @@ export function ActionFlowProvider({ table, editing, children }: Props) {
     else draft.selectCard(card);
   };
   const startAction = (next: ActionKind) => {
-    setError(null);
     draft.start(next);
+    // A card that can build nowhere would leave the map dark.
+    if (next === 'build' && cardId && !hints.builds.some((b) => b.cardId === cardId)) draft.setCard(null);
   };
 
   return (
     <FlowContext.Provider
       value={{
-        table, resolution, marks, buildsHere, saleOptions, error, busy,
+        table, resolution, marks, buildsHere, saleOptions, busy,
         startAction, chooseCard, onSlot, onLink, onMerchant, perform,
       }}
     >

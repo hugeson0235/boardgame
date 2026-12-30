@@ -16,7 +16,6 @@ import {
   type Region,
 } from '@boardgame/game-brass-birmingham';
 import type { LocalizedText } from '@boardgame/platform-core';
-import { Maximize, Minimize, Minus, Plus } from 'lucide-react';
 import {
   bilingual, bilingualLocation, industryName, linkName, locationName, roman, tileName, useLocale, useT, type Locale,
 } from '../../i18n';
@@ -24,7 +23,7 @@ import { playerColor } from '../../lib/colors';
 import { BOXES, LINK_SHAPES, MAP_CENTER, MAP_HEIGHT, MAP_WIDTH, MERCHANT_WIDTH, RIBBON, SLOT, TAIL, slotOffset } from './geometry';
 import { Barrel, Cube } from './icons';
 import { IndustryArt, MerchantHandshakeArt } from './IndustryArt';
-import { Cartouche, Terrain } from './Terrain';
+import { Terrain } from './Terrain';
 import { usePanZoom, type CameraHandle } from './usePanZoom';
 import '../../styles/steam-bottom.css';
 
@@ -337,6 +336,47 @@ function bonusText(bonus: MerchantBonus, t: ReturnType<typeof useT>): string {
   }
 }
 
+/** The bonus as it is struck on the merchant's plate: a hexagon, an arrow, a bulb or a coin, and its amount. */
+function BonusIcon({ bonus }: { bonus: MerchantBonus }) {
+  const amount = (y: number, fill: string) => bonus.type !== 'develop' && (
+    <text y={y} textAnchor="middle" fontSize="14" fontWeight="700" fill={fill}>{bonus.amount}</text>
+  );
+  switch (bonus.type) {
+    case 'vp': return (
+      <>
+        <path d="M0-14 12.2-7V7L0 14-12.2 7V-7z" fill="#d9b66c" stroke="#120c06" strokeWidth="1.2" />
+        <path d="M0-11.4 9.9-5.7V5.7L0 11.4-9.9 5.7V-5.7z" fill="#273f80" />
+        <path d="M0-11.4 9.9-5.7 0 0-9.9-5.7z" fill="#fff" opacity="0.14" />
+        {amount(5, '#fff8e6')}
+      </>
+    );
+    case 'income': return (
+      <>
+        <path d="M-9 6v5c0 2 4 3.5 9 3.5s9-1.5 9-3.5V6z" fill="#c48d2e" stroke="#2f1c08" strokeWidth="1" />
+        <ellipse cy="6.5" rx="9" ry="3.5" fill="#f2cd70" stroke="#2f1c08" strokeWidth="0.8" />
+        <path d="M0-14.5 13.5-1.5H8V8.5H-8V-1.5h-5.5z" fill="#fffaf0" stroke="#2f1c08" strokeWidth="1.2" strokeLinejoin="round" />
+        {amount(5.5, '#22150a')}
+      </>
+    );
+    case 'develop': return (
+      <>
+        <circle cy="-2.5" r="15" fill="#ffd84a" opacity="0.22" /><circle cy="-2.5" r="12" fill="#ffd84a" opacity="0.3" />
+        <path d="M0-13a9.5 9.5 0 0 0-5.5 17.2V7h11V4.2A9.5 9.5 0 0 0 0-13z" fill="#ffe14d" stroke="#5e4012" strokeWidth="1.2" strokeLinejoin="round" />
+        <path d="M-2.5 6V1L-4.5-2.5M2.5 6V1L4.5-2.5M-4.5-9.2q2-1.8 4.5-1.8" fill="none" stroke="#fff8c9" strokeWidth="1.3" strokeLinecap="round" />
+        <path d="M-4.5 7h9v5.5h-2l-1 1.7h-3l-1-1.7h-2z" fill="#c9bfae" stroke="#2b2118" strokeWidth="1" /><path d="M-4.5 9.7h9" stroke="#2b2118" strokeWidth="0.9" />
+      </>
+    );
+    case 'money': return (
+      <>
+        <circle r="13.5" fill="#d5a546" stroke="#2f1c08" strokeWidth="1.2" />
+        <circle r="10.5" fill="none" stroke="#8f6420" strokeWidth="1.2" />
+        <path d="M-10-3.5A10.5 10.5 0 0 1 3-10.3" fill="none" stroke="#fff1bd" strokeWidth="1.5" strokeLinecap="round" />
+        {amount(5, '#2f1c08')}
+      </>
+    );
+  }
+}
+
 const PITCH = 64;
 const GOODS = ['cotton', 'manufacturer', 'pottery'] as const;
 
@@ -425,12 +465,12 @@ function Merchant({ location, board, marks, onMerchant, locale }: {
       {[-6, 114].map((x) => <rect key={x} x={x} y="88.5" width="28" height="19" rx="4" fill="url(#wrought)" stroke="#d8b46a" strokeWidth="1.2" />)}
       <path aria-hidden d="M0 95h15m-3.3-3 3.3 3-3.3 3M16 101H1m3.3-3L1 101l3.3 3" fill="none" stroke="#f0d595" strokeWidth="1.6" strokeLinejoin="round" />
       <Pips count={location.linkIcons} x={128 - (location.linkIcons - 1) * 5.5} y={98} r={4.8} />
-      <g transform={`translate(${center} 98)`}>
-        <title>{t('board.bonus')}</title>
-        <path d="M-38-9.5H38l5 9.5-5 9.5H-38L-43 0z" fill="#000" opacity="0.5" transform="translate(0 2)" />
-        <path d="M-38-9.5H38l5 9.5-5 9.5H-38L-43 0z" fill="url(#emblem)" stroke="#2b1a08" strokeWidth="1.5" />
-        <path d="M-36.5-7H36.5l3.7 7-3.7 7H-36.5L-40.2 0z" fill="none" stroke="#6b4a18" strokeWidth="0.7" />
-        <text y="5" textAnchor="middle" fontSize={Math.min(14, 78 / (bonus.length * (/[가-힣]/.test(bonus) ? 0.9 : 0.58)))} fontWeight="700" fill="#1f1405">{bonus}</text>
+      <g transform={`translate(${center} 100)`} role="img" aria-label={`${t('board.bonus')}: ${bonus}`}
+        data-testid={`merchant-bonus-${location.id}`} data-bonus={location.bonus.type}>
+        <title>{`${t('board.bonus')}: ${bonus}`}</title>
+        <rect x="-19" y="-16.5" width="38" height="33" rx="6" fill="url(#wrought)" stroke="#0b0d10" strokeWidth="3" />
+        <rect x="-19" y="-16.5" width="38" height="33" rx="6" fill="none" stroke="#d8b46a" strokeWidth="1.2" />
+        <BonusIcon bonus={location.bonus} />
       </g>
     </g>
   );
@@ -548,14 +588,13 @@ function Links({ era, board, marks, onLink, locale }: Pick<BoardProps, 'marks' |
 type LayerProps = BoardProps & { board: BoardIndex };
 
 /** The map and its routes. Both layers are memoized apart from the camera and the network overlay between them. */
-const Ground = memo(function Ground({ state, board, marks, onLink }: Pick<LayerProps, 'state' | 'board' | 'marks' | 'onLink'>) {
+const Ground = memo(function Ground({ era, board, marks, onLink }: { era: BrassState['era'] } & Pick<LayerProps, 'board' | 'marks' | 'onLink'>) {
   const locale = useLocale();
   return (
     <>
       <BoardDefs />
       <Terrain />
-      <Cartouche state={state} />
-      <Links era={state.era} board={board} marks={marks} onLink={onLink} locale={locale} />
+      <Links era={era} board={board} marks={marks} onLink={onLink} locale={locale} />
     </>
   );
 });
@@ -612,7 +651,6 @@ export function BoardSvg({
   fullBleed = false, svgRef, cameraRef, networkOverlay, overlay, extraOverlay, state, marks, onSlot, onLink, onMerchant,
 }: BoardProps) {
   const t = useT();
-  const locale = useLocale();
   const svg = useRef<SVGSVGElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const board = useMemo(() => indexBoard(state), [state]);
@@ -623,9 +661,6 @@ export function BoardSvg({
   const width = frame.width / view.k;
   const height = frame.height / view.k;
   const far = isOverview && frame.scale * view.k < FAR_BELOW;
-  const toggleLabel = isOverview
-    ? locale === 'ko' ? '기본 시야로 복귀' : 'Return to default view'
-    : locale === 'ko' ? '전체 지도 보기' : 'Show full map';
   return (
     <div className="relative h-full min-h-0 w-full overflow-hidden">
       <div ref={safeArea} aria-hidden className="board-safe pointer-events-none absolute inset-0" />
@@ -638,26 +673,19 @@ export function BoardSvg({
           role="group"
           tabIndex={0}
           aria-label={t('board.label')}
+          aria-keyshortcuts="+ - 0 Home ArrowLeft ArrowRight ArrowUp ArrowDown"
           data-testid="svg-board"
+          data-overview={isOverview}
         >
-          {/* Keep local transforms (including the compass) below the common FX coordinate space. */}
+          {/* Keep local transforms below the common FX coordinate space. */}
           <g>
-            <Ground state={state} board={board} marks={marks} onLink={onLink} />
+            <Ground era={state.era} board={board} marks={marks} onLink={onLink} />
             {networkOverlay && <g pointerEvents="none">{networkOverlay}</g>}
             <Places board={board} marks={marks} onSlot={onSlot} onMerchant={onMerchant} />
             {overlay}
             {extraOverlay}
           </g>
         </svg>
-      </div>
-      <div className="hud-glass board-zoom steam-camera-dock absolute z-20 flex rounded-full p-0.5">
-        <button type="button" className="brass-tool" aria-label={t('board.zoomIn')} title={t('board.zoomIn')} data-testid="board-zoom-in" onClick={camera.zoomIn}><Plus size={17} /></button>
-        <button type="button" className="brass-tool" aria-label={t('board.zoomOut')} title={t('board.zoomOut')} data-testid="board-zoom-out" onClick={camera.zoomOut}><Minus size={17} /></button>
-        <button type="button" className="brass-tool camera-preset" aria-label={toggleLabel} title={toggleLabel}
-          data-testid="board-zoom-reset" data-overview={isOverview} onClick={camera.toggleOverview}>
-          {isOverview ? <Minimize size={16} /> : <Maximize size={16} />}
-          <span>{isOverview ? locale === 'ko' ? '기본 시야' : 'Default' : locale === 'ko' ? '전체 지도' : 'Full map'}</span>
-        </button>
       </div>
     </div>
   );

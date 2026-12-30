@@ -1,19 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { playerColor } from '../../lib/colors';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { eventTarget, REDUCED_MOTION, type BoardTarget } from '../../lib/fxTypes';
-import type { LogEntry, LogEvent } from '../../lib/log';
+import type { LogEntry } from '../../lib/log';
 import { useDraftStore } from '../../store/draftStore';
 import type { Table } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
-import type { Point } from '../board/geometry';
+import type { CameraHandle } from '../board/usePanZoom';
 
 export interface PlaybackStep {
-  id: string;
   seq: number;
-  playerId: string;
-  playerName: string;
-  playerColor: string;
-  event: LogEvent;
   target: BoardTarget | null;
 }
 
@@ -21,7 +15,7 @@ interface PlaybackOptions {
   table: Table;
   entries: LogEntry[];
   curtained: boolean;
-  onFocusPoint?: (point: Point) => void;
+  cameraRef: RefObject<CameraHandle | null>;
 }
 
 const STEP_MS = 1150;
@@ -46,31 +40,26 @@ function completedTurn(table: Table, myId: string | null, entries: LogEntry[]): 
     if (start < end && entry.seq + 1 !== entries[start]!.seq) break;
     start--;
   }
-  return entries.slice(start, end).filter(({ event }) => event.kind !== 'undone').map((entry) => {
-    const player = table.state.players.find((p) => p.id === entry.playerId);
-    return {
-      ...entry, id: `${entry.playerId}:${entry.seq}`,
-      playerName: player?.displayName ?? entry.playerId,
-      playerColor: playerColor(player?.color ?? ''),
-      target: eventTarget(entry.event),
-    };
-  });
+  return entries.slice(start, end).filter(({ event }) => event.kind !== 'undone')
+    .map(({ seq, event }) => ({ seq, target: eventTarget(event) }));
 }
 
-export function useTurnPlayback({ table, entries, curtained, onFocusPoint }: PlaybackOptions) {
+/**
+ * Walks the camera and a pulsing reticle along the turn that was just played. There is no caption
+ * and nothing to dismiss: any press, scroll or key ends it on the spot.
+ */
+export function useTurnPlayback({ table, entries, curtained, cameraRef }: PlaybackOptions) {
   const { mode, currentId, positionKey } = table;
   const myId = mode === 'online' ? table.handOwnerId : currentId;
   const lastTurn = useMemo(() => completedTurn(table, myId, entries), [table, myId, entries]);
   const [run, setRun] = useState<{ steps: PlaybackStep[]; index: number } | null>(null);
   const drafting = useDraftStore(isDrafting);
-  const focus = useRef(onFocusPoint);
-  const yielded = useRef(false);
-  useLayoutEffect(() => { focus.current = onFocusPoint; }, [onFocusPoint]);
+  /** Whether the recap took the camera away from the full map, and so has to bring it back. */
+  const fromOverview = useRef(false);
 
   const skip = useCallback(() => setRun(null), []);
   const replayLastTurn = useCallback(() => {
     if (!lastTurn.length || curtained || isDrafting(useDraftStore.getState())) return;
-    yielded.current = false;
     setRun({ steps: lastTurn, index: 0 });
   }, [curtained, lastTurn]);
 
@@ -101,32 +90,34 @@ export function useTurnPlayback({ table, entries, curtained, onFocusPoint }: Pla
   const playing = !drafting && !curtained ? run : null;
   useEffect(() => {
     if (!playing) return;
-    // The board cancels its current glide. Yield all subsequent glides in this recap as well.
-    const yieldCamera = () => { yielded.current = true; };
-    window.addEventListener('pointerdown', yieldCamera, true);
-    window.addEventListener('wheel', yieldCamera, true);
-    window.addEventListener('keydown', yieldCamera, true);
+    window.addEventListener('pointerdown', skip, true);
+    window.addEventListener('wheel', skip, true);
+    window.addEventListener('keydown', skip, true);
+    const camera = cameraRef.current;
+    const follow = useUiStore.getState().autoCameraEnabled && !reducedMotion();
+    if (playing.index === 0) fromOverview.current = false;
     const point = playing.steps[playing.index]?.target?.point;
-    const autoCameraEnabled = (useUiStore.getState() as { autoCameraEnabled?: boolean }).autoCameraEnabled ?? true;
-    if (point && autoCameraEnabled && !yielded.current && !reducedMotion()) focus.current?.(point);
+    if (camera && point && follow) {
+      fromOverview.current ||= camera.isOverview();
+      camera.panTo(point);
+    }
     const timer = window.setTimeout(() => {
       const index = playing.index + 1;
-      setRun((active) => active !== playing ? active : index < playing.steps.length ? { ...playing, index } : null);
+      if (index < playing.steps.length) return setRun({ ...playing, index });
+      if (fromOverview.current && follow) camera?.setOverview();
+      setRun(null);
     }, STEP_MS);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener('pointerdown', yieldCamera, true);
-      window.removeEventListener('wheel', yieldCamera, true);
-      window.removeEventListener('keydown', yieldCamera, true);
+      window.removeEventListener('pointerdown', skip, true);
+      window.removeEventListener('wheel', skip, true);
+      window.removeEventListener('keydown', skip, true);
     };
-  }, [playing]);
+  }, [playing, skip, cameraRef]);
 
   return {
     activeStep: playing?.steps[playing.index] ?? null,
-    stepIndex: playing?.index ?? 0,
-    totalSteps: playing?.steps.length ?? 0,
     hasLastTurn: lastTurn.length > 0,
     replayLastTurn,
-    skip,
   };
 }

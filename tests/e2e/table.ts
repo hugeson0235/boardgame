@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export async function openHub(page: Page, errors: string[]) {
   page.on('pageerror', (error) => errors.push(error.stack ?? error.message));
@@ -51,10 +51,26 @@ export async function switchTableThemeAndLanguage(page: Page) {
   await closeGameMenu(page);
 }
 
-export async function openDrawerTab(page: Page, tab: 'mat' | 'log' | 'sandbox' | 'chat') {
+/** Presses a control that lives in the game menu and returns to the table. Switches leave the menu open; moves close it. */
+export async function useMenu(page: Page, testId: string) {
+  const menu = await openGameMenu(page);
+  await menu.getByTestId(testId).click();
+  if (/^btn-(toggle|network)-/.test(testId)) await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+}
+/** Looks into the menu without changing anything. */
+export async function inMenu(page: Page, check: (menu: Locator) => Promise<void>) {
+  const menu = await openGameMenu(page);
+  await check(menu);
+  await closeGameMenu(page);
+}
+
+/** Where there is only the log, the drawer has a title in place of tabs. */
+export async function openDrawerTab(page: Page, tab: 'log' | 'sandbox' | 'chat') {
   const drawer = page.getByTestId('drawer');
   if (await drawer.getAttribute('data-open') === 'false') await page.getByTestId('btn-drawer-toggle').click();
   await expect(drawer).toHaveAttribute('data-open', 'true');
+  if (tab === 'log' && await page.getByTestId('drawer-title').count()) return;
   await page.getByTestId(`tab-${tab}`).click();
   await expect(page.getByTestId(`tab-${tab}`)).toHaveAttribute('aria-selected', 'true');
 }
@@ -86,16 +102,16 @@ export function cards(page: Page) {
 export async function draftAction(page: Page, kind: 'loan' | 'pass' | 'network') {
   await page.getByTestId(`action-${kind}`).click();
   await cards(page).first().click();
-  await expect(page.getByTestId('action-wizard')).toHaveAttribute('data-kind', kind);
+  await expect(page.getByTestId('execution-arch')).toHaveAttribute('data-kind', kind);
 }
 
-export async function buildLink(page: Page, id: string, player: string, cost: number) {
+export async function buildLink(page: Page, id: string, player: string) {
   await draftAction(page, 'network');
   const link = page.getByTestId(`link-${id}`);
   await expect(link).toHaveAttribute('data-mark', 'link');
   // The center of the bounding box can miss a curved SVG path.
   await link.dispatchEvent('click');
-  await expect(page.getByTestId('preview-cost')).toHaveText(`£${cost}`);
+  await expect(link).toHaveAttribute('data-mark', 'selected');
   await page.getByTestId('action-confirm').click();
   await expect(link).toHaveAttribute('data-owner', player);
 }

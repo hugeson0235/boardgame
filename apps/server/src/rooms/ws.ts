@@ -27,7 +27,7 @@ export function attachWebSocketServer(app: FastifyInstance, ctx: AppContext): vo
   function isAllowedOrigin(request: IncomingMessage): boolean {
     const { origin, host } = request.headers;
     if (!origin) return true;
-    if (origin === config.appOrigin || origin === config.serverOrigin) return true;
+    if (config.allowedOrigins.includes(origin)) return true;
     return URL.canParse(origin) && new URL(origin).host === host;
   }
 

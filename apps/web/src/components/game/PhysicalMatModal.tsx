@@ -4,6 +4,7 @@ import {
 } from '@boardgame/game-brass-birmingham';
 import { Check, Plus, X } from 'lucide-react';
 import { characterName, industryName, roman, useLocale, useT } from '../../i18n';
+import { assetUrl } from '../../lib/assets';
 import { useDraftStore } from '../../store/draftStore';
 import {
   EmptySocket, LinkHex, LockSeal, TileCost, TileFace, TileRewards, VpHex,
@@ -203,7 +204,7 @@ function OpenMat({ onClose, initialPlayerId }: Omit<Props, 'open'>) {
             <h2>{locale === 'ko' ? t('tab.mat') : 'Industries'}</h2>
           </header>
           <div role="tabpanel" id={panelId} aria-labelledby={`${panelId}-tab-${player.id}`} className="steam-yard">
-            <img src="/assets/player-mat-bg.webp" alt="" draggable={false} className="steam-yard-scene" data-testid="mat-bg-image" />
+            <img src={assetUrl('assets/player-mat-bg.webp')} alt="" draggable={false} className="steam-yard-scene" data-testid="mat-bg-image" />
             <LedgerCorners />
             {zone('manufacturer')}
             {zone('brewery')}

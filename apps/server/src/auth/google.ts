@@ -72,7 +72,7 @@ export function registerGoogleRoutes(app: FastifyInstance, ctx: AppContext): voi
     }
 
     const fail = (reason: string) =>
-      reply.redirect(`${config.appOrigin}/?auth=google_error&reason=${reason}`);
+      reply.redirect(`${config.appUrl}/?auth=google_error&reason=${reason}`);
     if (query.error || !query.code) {
       return fail(query.error === 'access_denied' ? 'access_denied' : 'provider_error');
     }
@@ -88,7 +88,7 @@ export function registerGoogleRoutes(app: FastifyInstance, ctx: AppContext): voi
     const current = await sessions.getAuthenticatedUser(request);
     const user = await findOrCreateUser(profile, current);
     await sessions.startSession(reply, user.id);
-    return reply.redirect(`${config.appOrigin}/?auth=google_success`);
+    return reply.redirect(`${config.appUrl}/?auth=google_success`);
   });
 
   async function fetchProfile(code: string): Promise<GoogleProfile> {

@@ -1,4 +1,5 @@
 import { memo, useEffect, useState, type CSSProperties, type RefObject } from 'react';
+import { assetUrl } from '../../lib/assets';
 import { useUiStore, type Theme } from '../../store/uiStore';
 import { MAP_CENTER } from './geometry';
 
@@ -26,8 +27,8 @@ const spread = ({ width, height, across, down }: Picture): CSSProperties => ({
 const LAND_PLACE = spread(LAND);
 const SKY_PLACE = spread(SKY);
 
-const landOf = (theme: Theme) => `/assets/county-${theme}.webp`;
-const skyOf = (theme: Theme) => `/assets/mist-${theme}.webp`;
+const landOf = (theme: Theme) => assetUrl(`assets/county-${theme}.webp`);
+const skyOf = (theme: Theme) => assetUrl(`assets/mist-${theme}.webp`);
 const decoded = (src: string) => {
   const image = new Image();
   image.src = src;

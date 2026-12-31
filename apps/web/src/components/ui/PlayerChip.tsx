@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { CHARACTERS } from '@boardgame/game-brass-birmingham';
+import { assetUrl } from '../../lib/assets';
 import { inkOn, playerColor } from '../../lib/colors';
 
 const PORTRAITS = new Set(CHARACTERS.map((c) => c.id));
-export const portraitUrl = (characterId: string) => `/assets/portraits/${characterId}.webp`;
+export const portraitUrl = (characterId: string) => assetUrl(`assets/portraits/${characterId}.webp`);
 
 interface Props {
   color: string;

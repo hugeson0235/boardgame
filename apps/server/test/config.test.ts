@@ -44,7 +44,29 @@ describe('server PaaS config auto-detection', () => {
       GOOGLE_CALLBACK_URL: 'https://play.example.com/api/auth/google/callback',
     });
     expect(cfg.appOrigin).toBe('https://play.example.com');
+    expect(cfg.appUrl).toBe('https://play.example.com');
     expect(cfg.serverOrigin).toBe('https://play.example.com');
     expect(cfg.googleCallbackUrl).toBe('https://play.example.com/api/auth/google/callback');
+    expect(cfg.allowedOrigins).toContain('https://play.example.com');
+    expect(cfg.allowedOrigins).toContain('https://auto.onrender.com');
+  });
+
+  it('splits subpath APP_ORIGIN into origin for CORS/WS and full appUrl for OAuth redirects', () => {
+    const cfg = loadConfig({
+      RENDER_EXTERNAL_URL: 'https://boardgame-platform-z316.onrender.com',
+      APP_ORIGIN: 'https://seunghojang.com/boardgame/brassbirmingham/',
+      SERVER_ORIGIN: 'https://boardgame-api.seunghojang.com',
+      ALLOWED_ORIGINS: 'https://staging.seunghojang.com/preview',
+    });
+    expect(cfg.appOrigin).toBe('https://seunghojang.com');
+    expect(cfg.appUrl).toBe('https://seunghojang.com/boardgame/brassbirmingham');
+    expect(cfg.serverOrigin).toBe('https://boardgame-api.seunghojang.com');
+    expect(cfg.googleCallbackUrl).toBe('https://boardgame-api.seunghojang.com/api/auth/google/callback');
+    expect(cfg.allowedOrigins).toEqual([
+      'https://seunghojang.com',
+      'https://boardgame-api.seunghojang.com',
+      'https://boardgame-platform-z316.onrender.com',
+      'https://staging.seunghojang.com',
+    ]);
   });
 });

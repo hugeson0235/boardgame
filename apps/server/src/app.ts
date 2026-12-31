@@ -82,7 +82,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   await app.register(fastifyCookie);
   await app.register(fastifyCors, {
-    origin: [config.appOrigin, config.serverOrigin],
+    origin: config.allowedOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PATCH'],
   });

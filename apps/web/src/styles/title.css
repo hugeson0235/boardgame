@@ -52,13 +52,13 @@
      filter it is worked out once, when the layer is drawn, and not again for every frame of the drift. */
   background:
     linear-gradient(#626773, #626773),
-    url('/assets/board-night.webp') 50% 45% / cover;
+    var(--asset-board-night, url('/assets/board-night.webp')) 50% 45% / cover;
   background-blend-mode: color-dodge, normal;
   animation: title-drift 70s ease-in-out infinite alternate;
   will-change: transform;
 }
 :root[data-theme='day'] .title-map {
-  background: url('/assets/board-day.webp') 50% 45% / cover;
+  background: var(--asset-board-day, url('/assets/board-day.webp')) 50% 45% / cover;
   background-blend-mode: normal;
 }
 @keyframes title-drift {

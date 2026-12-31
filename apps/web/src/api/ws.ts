@@ -1,4 +1,4 @@
-import { api, ApiError } from './client';
+import { api, API_ORIGIN, ApiError } from './client';
 import type { ClientPayloads, ServerMessage } from './types';
 
 export type SocketStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
@@ -80,7 +80,7 @@ export class RoomSocket {
 
   private open(): void {
     this.options.onStatus(this.attempts === 0 ? 'connecting' : 'reconnecting');
-    const url = new URL(`/ws/rooms/${encodeURIComponent(this.roomId)}`, window.location.href);
+    const url = new URL(`/ws/rooms/${encodeURIComponent(this.roomId)}`, API_ORIGIN || window.location.href);
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     if (this.options.spectator) url.searchParams.set('role', 'spectator');
     if (this.options.guestToken) url.searchParams.set('guestToken', this.options.guestToken);

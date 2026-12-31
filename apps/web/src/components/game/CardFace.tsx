@@ -1,6 +1,7 @@
 import { memo, type CSSProperties } from 'react';
 import { CITIES, cardName, type Card, type Industry } from '@boardgame/game-brass-birmingham';
 import { useLocale } from '../../i18n';
+import { assetUrl } from '../../lib/assets';
 import { REGION_COLORS } from '../../lib/colors';
 import { IndustryThumb } from '../board/IndustryArt';
 
@@ -22,7 +23,7 @@ const TOWNS = new Map(CITIES.map((city) => {
 function Painting({ name, view }: { name: string; view?: View }) {
   const shift = (at: number) => `${(at * (view!.zoom - 1) * 50).toFixed(1)}%`;
   return (
-    <img src={`/assets/cards/${name}.webp`} alt="" draggable={false} className="card-painting"
+    <img src={assetUrl(`assets/cards/${name}.webp`)} alt="" draggable={false} className="card-painting"
       style={view && { transform: `translate(${shift(view.x)}, ${shift(view.y)}) scale(${view.mirrored ? -view.zoom : view.zoom}, ${view.zoom})` }} />
   );
 }
@@ -65,7 +66,7 @@ export const CardFace = memo(function CardFace({ card }: { card: Card }) {
       <span className="card-window" data-split={paintings.length > 1}>
         {paintings.map((name) => <Painting key={name} name={name} view={town?.view} />)}
       </span>
-      <img src={`/assets/cards/frame-${wild ? card.type : frame}.webp`} alt="" draggable={false} className="card-filigree" />
+      <img src={assetUrl(`assets/cards/frame-${wild ? card.type : frame}.webp`)} alt="" draggable={false} className="card-filigree" />
       {card.type === 'industry' ? <Medallions industries={card.industries} /> : <Banner name={cardName(card)[locale]} />}
     </span>
   );

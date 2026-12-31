@@ -1,4 +1,5 @@
 import { characterName, useLocale, useT } from '../../i18n';
+import { assetUrl } from '../../lib/assets';
 import { useGameStore, type Table } from '../../store/gameStore';
 import { useUiStore } from '../../store/uiStore';
 import { Medallion } from '../ui/PlayerChip';
@@ -36,7 +37,7 @@ export function HotseatCurtain({ table }: { table: Table }) {
         <div className="relative h-[15rem] w-[19rem] shrink-0 [@media(max-height:640px)]:h-[10rem]" aria-hidden>
           {[-13, 13, 0].map((angle) => (
             <img
-              key={angle} src="/assets/card-back.webp" alt="" width={168} height={224}
+              key={angle} src={assetUrl('assets/card-back.webp')} alt="" width={168} height={224}
               className="absolute top-0 left-1/2 h-[14rem] w-auto rounded-[9px] shadow-[0_10px_24px_rgb(0_0_0/0.55)] [@media(max-height:640px)]:h-[9rem]"
               style={{ transform: `translateX(-50%) rotate(${angle}deg)`, transformOrigin: '50% 120%' }}
             />

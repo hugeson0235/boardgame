@@ -13,10 +13,14 @@ export class ApiError extends Error {
   }
 }
 
+/** Optional API origin when the static web client is hosted separately from the backend. */
+export const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN as string | undefined)?.replace(/\/+$/, '') ?? '';
+export const apiUrl = (path: string) => `${API_ORIGIN}${path}`;
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(path, {
+    response = await fetch(apiUrl(path), {
       method,
       credentials: 'include',
       ...(body !== undefined
@@ -50,7 +54,7 @@ export interface CreateRoomInput {
   maxPlayers: number;
 }
 
-export const GOOGLE_LOGIN_URL = '/api/auth/google';
+export const GOOGLE_LOGIN_URL = apiUrl('/api/auth/google');
 
 export const api = {
   providers: () => request<Providers>('GET', '/api/auth/providers'),

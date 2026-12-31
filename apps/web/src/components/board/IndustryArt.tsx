@@ -1,4 +1,5 @@
 import type { Industry } from '@boardgame/game-brass-birmingham';
+import { assetUrl } from '../../lib/assets';
 import { bakeArt, useBakedArt } from '../../lib/bakedArt';
 
 /*
@@ -158,16 +159,16 @@ ${barrels}</g>`);
 }
 
 const ART: Record<Industry, string> = {
-  cotton: '/assets/industries/cotton.webp',
-  manufacturer: '/assets/industries/manufacturer.webp',
-  pottery: '/assets/industries/pottery.webp',
-  coal: '/assets/industries/coal.webp',
-  iron: '/assets/industries/iron.webp',
+  cotton: assetUrl('assets/industries/cotton.webp'),
+  manufacturer: assetUrl('assets/industries/manufacturer.webp'),
+  pottery: assetUrl('assets/industries/pottery.webp'),
+  coal: assetUrl('assets/industries/coal.webp'),
+  iron: assetUrl('assets/industries/iron.webp'),
   brewery: brewery(),
 };
 const BARE_BREWERY = brewery(true);
 /** Each work cut out of its slate ground and lit for the piece it stands on, by tools/grade_art.py. */
-const cutoutOf = (industry: Industry) => (industry === 'brewery' ? BARE_BREWERY : `/assets/industries/cut-${industry}.webp`);
+const cutoutOf = (industry: Industry) => (industry === 'brewery' ? BARE_BREWERY : assetUrl(`assets/industries/cut-${industry}.webp`));
 
 /* ---- Link tokens, seen from above with their near side showing and travelling to the right ---- */
 
@@ -206,7 +207,7 @@ ${[40, 80].map((x) => wheel(x, 95, 15)).join('')}${[146, 188, 230].map((x) => wh
 <circle cx="258" cy="56" r="12" fill="#17191c" stroke="#e0b458" stroke-width="4"/>
 <circle cx="294" cy="60" r="27" fill="url(#lamp)" opacity=".85"/><circle cx="292" cy="60" r="8" fill="#ffe9a6" stroke="#5a3a12" stroke-width="3"/>`);
 
-const HANDSHAKE = '/assets/industries/handshake.webp';
+const HANDSHAKE = assetUrl('assets/industries/handshake.webp');
 
 interface ArtProps {
   x?: number;

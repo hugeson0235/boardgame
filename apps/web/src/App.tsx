@@ -15,6 +15,7 @@ import { TopNav } from './components/ui/TopNav';
 import { errorText } from './i18n/errors';
 import { useLocale, useT } from './i18n';
 import { stopAmbientAudio, syncAmbientAudio } from './lib/ambientAudio';
+import { assetUrl } from './lib/assets';
 import { stopMusic, syncMusic, type MusicMood } from './lib/musicEngine';
 import type { NetworkOverlayMode } from './lib/networkReach';
 import { AuthModal } from './pages/AuthModal';
@@ -149,7 +150,7 @@ function preloadPaintings() {
   if (paintings.length) return;
   for (const name of ['county-night', 'county-day', 'mist-night', 'mist-day', 'player-mat-bg']) {
     const image = new Image();
-    image.src = `/assets/${name}.webp`;
+    image.src = assetUrl(`assets/${name}.webp`);
     paintings.push(image);
   }
 }

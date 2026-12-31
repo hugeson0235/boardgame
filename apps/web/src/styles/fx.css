@@ -79,11 +79,11 @@
   height: 57px;
   border-radius: 4px;
   border: 1px solid #efcf86;
-  background: #251e16 url('/assets/card-back.webp') center / cover;
+  background: #251e16 var(--asset-card-back, url('/assets/card-back.webp')) center / cover;
   box-shadow: 0 1px #99703a, 0 2px 1px #100d0b, inset 0 0 0 2px #1b130af0;
 }
 .fx-card[data-side='face'] {
-  background: linear-gradient(#27190377, transparent 32%, #331a07a6), url('/assets/board-day.webp') center / cover;
+  background: linear-gradient(#27190377, transparent 32%, #331a07a6), var(--asset-board-day, url('/assets/board-day.webp')) center / cover;
   box-shadow: inset 0 0 0 2px #211407, inset 0 0 0 3px #dcaf63, 0 2px 1px #211407;
 }
 .fx-card[data-side='face']::after {

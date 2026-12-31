@@ -5,9 +5,13 @@ import { z } from 'zod';
 export interface ServerConfig {
   port: number;
   host: string;
-  /** Origin of the web client; target of post-login redirects and allowed for CORS/WS. */
+  /** Origin of the web client; allowed for CORS/WS and cookie security checks. */
   appOrigin: string;
+  /** Full base URL of the web client (may include a subpath), used for post-OAuth redirects. */
+  appUrl: string;
   serverOrigin: string;
+  /** Every browser origin allowed to call REST endpoints and upgrade WebSockets. */
+  allowedOrigins: string[];
   /** True when deployed behind a TLS-terminating reverse proxy (Render, Railway, Fly, etc.). */
   trustProxy: boolean;
   sessionSecret: string;
@@ -36,11 +40,23 @@ const optionalOrigin = z
   .transform((value) => new URL(value).origin)
   .optional();
 
+const optionalBaseUrl = z
+  .string()
+  .url()
+  .transform((value) => {
+    const parsed = new URL(value);
+    const path = parsed.pathname.replace(/\/+$/, '');
+    return `${parsed.origin}${path}`;
+  })
+  .optional();
+
 const envSchema = z.object({
   PORT: z.coerce.number().int().min(0).max(65535).default(4000),
   HOST: z.string().default('0.0.0.0'),
-  APP_ORIGIN: optionalOrigin,
+  APP_ORIGIN: optionalBaseUrl,
+  APP_URL: optionalBaseUrl,
   SERVER_ORIGIN: optionalOrigin,
+  ALLOWED_ORIGINS: z.string().optional(),
   TRUST_PROXY: z.enum(['true', 'false', '1', '0']).optional(),
   SESSION_SECRET: z.string().optional(),
   DB_DIALECT: z.enum(['sqlite', 'postgres']).default('sqlite'),
@@ -79,17 +95,33 @@ export function loadConfig(
   const e = envSchema.parse(present);
   const platformOrigin = detectPlatformOrigin(e);
   const serverOrigin = e.SERVER_ORIGIN ?? platformOrigin ?? `http://localhost:${e.PORT}`;
-  const appOrigin = e.APP_ORIGIN ?? platformOrigin ?? 'http://localhost:5173';
+  const rawAppUrl = e.APP_URL ?? e.APP_ORIGIN ?? platformOrigin ?? 'http://localhost:5173';
+  const appOrigin = new URL(rawAppUrl).origin;
+  const extraOrigins = (e.ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => new URL(entry).origin);
   const trustProxy =
     e.TRUST_PROXY !== undefined
       ? e.TRUST_PROXY === 'true' || e.TRUST_PROXY === '1'
       : Boolean(platformOrigin);
 
+  const effectiveAppOrigin = overrides.appOrigin ?? appOrigin;
+  const effectiveAppUrl = (overrides.appUrl ?? overrides.appOrigin ?? rawAppUrl).replace(/\/+$/, '');
+  const effectiveServerOrigin = overrides.serverOrigin ?? serverOrigin;
+  const allowedOrigins = overrides.allowedOrigins ?? Array.from(
+    new Set([
+      effectiveAppOrigin,
+      effectiveServerOrigin,
+      ...(platformOrigin ? [platformOrigin] : []),
+      ...extraOrigins,
+    ]),
+  );
+
   const base = {
     port: e.PORT,
     host: e.HOST,
-    appOrigin,
-    serverOrigin,
     trustProxy,
     sessionSecret: e.SESSION_SECRET ?? '',
     dbDialect: e.DB_DIALECT,
@@ -97,9 +129,13 @@ export function loadConfig(
     databaseUrl: e.DATABASE_URL,
     googleClientId: e.GOOGLE_CLIENT_ID,
     googleClientSecret: e.GOOGLE_CLIENT_SECRET,
-    googleCallbackUrl: e.GOOGLE_CALLBACK_URL ?? `${serverOrigin}/api/auth/google/callback`,
+    googleCallbackUrl: e.GOOGLE_CALLBACK_URL ?? `${effectiveServerOrigin}/api/auth/google/callback`,
     webDistDir: fileURLToPath(new URL('../../web/dist', import.meta.url)),
     ...overrides,
+    appOrigin: effectiveAppOrigin,
+    appUrl: effectiveAppUrl,
+    serverOrigin: effectiveServerOrigin,
+    allowedOrigins,
   };
   // A missing or publicly known secret would let anyone forge guest identities.
   const isSessionSecretEphemeral =

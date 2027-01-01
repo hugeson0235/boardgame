@@ -243,6 +243,7 @@ export const STRINGS = {
   'action.sell_shortfall_tile': ['타일 철거', 'Demolish tile'],
   'action.unavailable': ['지금은 할 수 없는 행동입니다', 'Not available right now'],
   'why.build': ['현재 손패와 자금으로 건설할 수 있는 곳이 없습니다', 'Nothing can be built with this hand and cash'],
+  'why.cardCannotBuild': ['선택한 카드로 건설할 수 있는 곳이 없습니다', 'This card cannot build anywhere'],
   'why.network': ['놓을 수 있는 연결이 없습니다', 'No link can be placed'],
   'why.develop': ['개발할 수 있는 타일이 없거나 철을 살 수 없습니다', 'No tile can be developed, or iron is unaffordable'],
   'why.sell': ['상인과 맥주에 연결된 판매 가능 타일이 없습니다', 'No tile is connected to a buyer with enough beer'],

@@ -4,6 +4,7 @@ import {
   closeDrawer, closeGameMenu, expectPainted, expectSilentBoard, inLog, inMenu, litPlaces, openAuthModal, openDrawerTab, openInSandbox,
   saveAuditShot, startHotseat, useLog,
 } from './table.js';
+import { placeTile } from './sandbox.js';
 
 const FULL_HD = { width: 1920, height: 1080 };
 const DESKTOP = [{ width: 1440, height: 900 }, { width: 1280, height: 720 }];
@@ -576,13 +577,18 @@ for (const locale of ['ko', 'en']) test(`the map opens whole, pans freely and st
   await page.getByTestId('action-confirm').click();
   await expect(page.getByTestId('money-p1')).toHaveText('47');
   await expect(arch).toHaveCount(0);
-  // The ledger shows what the loan costs. Whose turn follows is seen on the plaques, without a banner across the table.
+  // The ledger shows what the loan costs, then the turn banner announces the next player cleanly without overlapping.
   const ledger = page.getByTestId('loan-ledger-overlay');
+  const banner = page.getByTestId('cinematic-banner');
   await expect(ledger).toBeVisible();
   await expect(ledger).toHaveAttribute('data-to-level', '-3');
+  await expect(banner).toHaveCount(0);
   await expect(ledger).toHaveCount(0);
   await expect(page.getByTestId('turn-player-p2')).toHaveAttribute('aria-current', 'true');
-  await expect(page.getByTestId('cinematic-banner')).toHaveCount(0);
+  await expect(banner).toBeVisible();
+  await expect(banner).toHaveAttribute('data-variant', 'turn');
+  await expect(banner).toContainText(locale === 'ko' ? 'James의 차례' : "James's Turn");
+  await expect(banner).toHaveCount(0);
 });
 
 test('a card dragged from the hand builds, borrows or returns without moving the board', async ({ page }) => {
@@ -1191,3 +1197,64 @@ test('on a phone a finger resting on a card reads it, and playing it is still a 
   await expect(card).toHaveAttribute('aria-pressed', 'true');
   await expect(reading).toHaveCount(0);
 });
+
+test('selecting a location card for build keeps other cities locked and rejects unbuildable cards', async ({ page }) => {
+  await startHotseat(page);
+  const board = page.getByTestId('svg-board');
+  const picker = page.getByTestId('action-wizard');
+  const birmCard = page.getByTestId(BIRMINGHAM);
+
+  // Pick another location card in Ada's hand to find a second city that is legal with a different card.
+  const otherLocId = await page.locator('[data-testid^="card-location-"]').evaluateAll((els, birm) =>
+    els.map((el) => el.getAttribute('data-testid')!).find((id) => id !== birm) ?? null, BIRMINGHAM);
+  expect(otherLocId).not.toBeNull();
+  const otherCity = otherLocId!.replace(/^card-location-/, '').replace(/-\d+$/, '');
+
+  // Select Birmingham card, then press Build: ONLY Birmingham slots may light up.
+  await birmCard.click();
+  await expect(birmCard).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('action-build').click();
+  const litAfterBuild = await board.locator('[data-testid^="slot-"][data-mark]').evaluateAll((els) =>
+    els.map((el) => ({ id: el.getAttribute('data-testid'), mark: el.getAttribute('data-mark') })));
+  expect(litAfterBuild.length).toBeGreaterThan(0);
+  for (const s of litAfterBuild) {
+    expect(s.id, `unexpected mark on ${s.id}`).toMatch(/^slot-birmingham-/);
+    expect(s.mark).toBe('build');
+  }
+
+  // Clicking a slot in another city (even one legal with another card in hand) must NOT switch cards or open its picker.
+  await page.getByTestId(`slot-${otherCity}-0`).click({ force: true });
+  await expect(picker).toHaveCount(0);
+  await expect(birmCard).toHaveAttribute('aria-pressed', 'true');
+
+  // Opening Birmingham's picker keeps other cities unlit (no `|| build` leak).
+  await page.getByTestId('slot-birmingham-0').click();
+  await expect(picker).toHaveAttribute('data-kind', 'build');
+  const litWithPicker = await board.locator('[data-testid^="slot-"][data-mark]').evaluateAll((els) =>
+    els.map((el) => el.getAttribute('data-testid')!));
+  for (const id of litWithPicker) expect(id).toMatch(/^slot-birmingham-/);
+  await page.getByTestId('action-reset').click();
+
+  // In sandbox, place one of Ada's tiles in Birmingham (Canal Era 1-tile-per-city limit):
+  // Birmingham card can now build nowhere while other cards in Ada's hand can still build elsewhere.
+  // Selecting Birmingham and pressing Build must keep Birmingham selected, show a toast, and light NO other city.
+  await openInSandbox(page);
+  await openDrawerTab(page, 'sandbox');
+  await placeTile(page, 'birmingham:0', 'cotton', 'p1', 2);
+  await closeDrawer(page);
+  await birmCard.click();
+  await expect(birmCard).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('action-build').click();
+  await expect(birmCard).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('toast')).toContainText('선택한 카드로 건설할 수 있는 곳이 없습니다');
+  await expect(page.getByTestId('execution-arch')).toHaveCount(0);
+  await expect(board.locator('[data-testid^="slot-"][data-mark="build"]')).toHaveCount(0);
+
+  // Verify board-first build (no card locked) still works seamlessly on a fresh hotseat game.
+  await openHub(page, errors);
+  await startHotseat(page);
+  await page.getByTestId(`slot-${otherCity}-0`).click();
+  await expect(picker).toHaveAttribute('data-kind', 'build');
+  await page.getByTestId('action-reset').click();
+});
+

@@ -10,6 +10,7 @@ import {
   type Card,
   type LinkId,
 } from '@boardgame/game-brass-birmingham';
+import { useT } from '../../i18n';
 import { resolveDraft, type ActionKind, type Resolution, type SaleTarget } from '../../lib/draft';
 import { playTabletopCue } from '../../lib/tabletopAudio';
 import { useDraftStore } from '../../store/draftStore';
@@ -61,12 +62,13 @@ interface Props {
 
 /** Joins the card-first and board-first ways of composing an action into one draft. */
 export function ActionFlowProvider({ table, editing, children }: Props) {
+  const t = useT();
   const { state, hints, currentId, canAct, positionKey } = table;
   // Hovering, pressing or holding a card changes no draft, and must not make the whole table resolve it again.
   const draft = useDraftStore(useShallow(({ hoveredCardId: _, draggingCardId: _held, dropSlotId: _drop, lastCardRect: _rect, ...rest }) => rest));
   const submit = useGameStore((s) => s.submit);
   const [busy, setBusy] = useState(false);
-  const { reset, kind, cardId, build, linkIds, sales, sellTileId, editTarget } = draft;
+  const { reset, kind, cardId, cardLocked, build, linkIds, sales, sellTileId, editTarget } = draft;
 
   useEffect(() => {
     reset();
@@ -125,9 +127,11 @@ export function ActionFlowProvider({ table, editing, children }: Props) {
       for (const sale of sales) slots.set(sale.tileId, 'selected');
       if (sellTileId) slots.set(sellTileId, 'selected');
     }
-    // A card picked first lights up everywhere it can build.
+    // A card picked first lights up only where it can build, and stays locked to that card even after a site is chosen.
     if (idle || kind === 'build') {
-      for (const b of hints.builds) if (!cardId || build || b.cardId === cardId) slots.set(slotOf(b), cardId ? 'build' : lit('build'));
+      for (const b of hints.builds) {
+        if (!cardLocked || b.cardId === cardId) slots.set(slotOf(b), cardLocked ? 'build' : lit('build'));
+      }
       if (build) slots.set(slotOf(build), 'selected');
     }
     if (idle || kind === 'network') {
@@ -140,7 +144,7 @@ export function ActionFlowProvider({ table, editing, children }: Props) {
       for (const id of linkIds) links.set(id, 'selected');
     }
     return { slots, links, merchants };
-  }, [editing, editTarget, kind, resolution.unresolved, state, hints, saleOptions, sellTileId, sales, cardId, build, linkIds]);
+  }, [editing, editTarget, kind, resolution.unresolved, state, hints, saleOptions, sellTileId, sales, cardId, cardLocked, build, linkIds]);
 
   const perform = useCallback(async (action: BrassAction) => {
     setBusy(true);
@@ -155,17 +159,20 @@ export function ActionFlowProvider({ table, editing, children }: Props) {
     if (editing) return draft.setEditTarget({ slot: slotId });
     if (resolution.unresolved) return draft.pick(slotId);
     if (hints.shortfallTileIds.includes(slotId)) return void perform({ type: 'sell_shortfall_tile', tileId: slotId });
-    const builds = kind === 'sell' ? [] : hints.builds.filter((b) => slotOf(b) === slotId);
+    const builds = kind === 'sell'
+      ? []
+      : hints.builds.filter((b) => slotOf(b) === slotId && (!cardLocked || b.cardId === cardId));
     if (builds.length) {
       const best = builds.find((b) => b.cardId === cardId) ?? byCard(builds, state, currentId)[0]!;
       const { locationId, slotIndex, industry } = best;
-      return draft.setBuild({ locationId, slotIndex, industry }, best.cardId);
+      return draft.setBuild({ locationId, slotIndex, industry }, best.cardId, cardLocked);
     }
+    if (kind === 'build') return;
     if (sales.some((s) => s.tileId === slotId)) return draft.removeSale(slotId);
     const options = saleOptions.filter((o) => o.tileId === slotId);
     if (options.length === 1) draft.addSale({ tileId: slotId, merchantId: options[0]!.merchantId });
     else if (options.length) draft.focusSale(slotId);
-  }, [editing, resolution.unresolved, hints, kind, cardId, state, currentId, sales, saleOptions, draft, perform]);
+  }, [editing, resolution.unresolved, hints, kind, cardId, cardLocked, state, currentId, sales, saleOptions, draft, perform]);
 
   const onLink = useCallback((linkId: LinkId) => {
     if (editing) return draft.setEditTarget({ link: linkId });
@@ -188,9 +195,11 @@ export function ActionFlowProvider({ table, editing, children }: Props) {
     else draft.selectCard(card);
   };
   const startAction = (next: ActionKind) => {
+    if (next === 'build' && cardId && !hints.builds.some((b) => b.cardId === cardId)) {
+      useUiStore.getState().toast(t('why.cardCannotBuild'), 'error');
+      return;
+    }
     draft.start(next);
-    // A card that can build nowhere would leave the map dark.
-    if (next === 'build' && cardId && !hints.builds.some((b) => b.cardId === cardId)) draft.setCard(null);
   };
 
   return (

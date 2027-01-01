@@ -157,7 +157,7 @@ export function useCardDrag() {
     if (!target) return;
     if (target.kind === 'build') {
       const { locationId, slotIndex, industry } = target.build;
-      draft.setBuild({ locationId, slotIndex, industry }, card.id);
+      draft.setBuild({ locationId, slotIndex, industry }, card.id, true);
     } else {
       // start toggles an already-active action off. Keep its current step on a re-drop.
       if (draft.kind !== target.kind) {

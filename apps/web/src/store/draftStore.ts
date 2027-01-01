@@ -5,6 +5,8 @@ import { EMPTY_DRAFT, type ActionKind, type BuildTarget, type Draft, type SaleTa
 type CardRect = { x: number; y: number; width: number; height: number };
 
 interface DraftStore extends Draft {
+  /** True while the player explicitly picked or dragged a card; build choices stay restricted to it. */
+  cardLocked: boolean;
   /** A tile being sold that several merchants would buy. */
   sellTileId: string | null;
   /** The industry is settled and its resource sources are being picked on the map. */
@@ -25,7 +27,7 @@ interface DraftStore extends Draft {
   start(kind: ActionKind): void;
   selectCard(card: Card): void;
   setCard(cardId: string | null): void;
-  setBuild(target: BuildTarget, cardId: string): void;
+  setBuild(target: BuildTarget, cardId: string, cardLocked?: boolean): void;
   setLinks(linkIds: LinkId[]): void;
   setIndustries(industries: Industry[]): void;
   /** Leaves the industry cards for the map, where the build's sources are. */
@@ -40,6 +42,7 @@ interface DraftStore extends Draft {
 
 export const useDraftStore = create<DraftStore>()((set) => ({
   ...EMPTY_DRAFT,
+  cardLocked: false,
   sellTileId: null,
   sourcing: false,
   editTarget: null,
@@ -50,13 +53,14 @@ export const useDraftStore = create<DraftStore>()((set) => ({
   setDraggingCard: (draggingCardId) => set({ draggingCardId, dropSlotId: null }),
   setDropSlot: (dropSlotId) => set({ dropSlotId }),
   setLastCardRect: (lastCardRect) => set({ lastCardRect }),
-  reset: () => set({ ...EMPTY_DRAFT, sellTileId: null, sourcing: false, draggingCardId: null, dropSlotId: null }),
+  reset: () => set({ ...EMPTY_DRAFT, cardLocked: false, sellTileId: null, sourcing: false, draggingCardId: null, dropSlotId: null }),
   start: (kind) =>
     set((s) => ({
       ...EMPTY_DRAFT,
       sellTileId: null,
       sourcing: false,
       cardId: s.cardId,
+      cardLocked: s.cardLocked && s.cardId !== null,
       // Choosing the active action again puts it away.
       ...(s.kind === kind ? {} : { kind, scoutIds: kind === 'scout' && s.cardId ? [s.cardId] : [] }),
     })),
@@ -67,11 +71,12 @@ export const useDraftStore = create<DraftStore>()((set) => ({
         return s.scoutIds.length < 3 ? { scoutIds: [...s.scoutIds, card.id] } : {};
       }
       const cardId = s.cardId === card.id ? null : card.id;
+      const cardLocked = cardId !== null;
       // A build depends on its card, while any card pays for the other actions.
-      return s.kind === 'build' ? { cardId, build: null, picks: [] } : { cardId };
+      return s.kind === 'build' ? { cardId, cardLocked, build: null, picks: [] } : { cardId, cardLocked };
     }),
-  setCard: (cardId) => set({ cardId }),
-  setBuild: (build, cardId) => set({ ...EMPTY_DRAFT, kind: 'build', build, cardId, sourcing: false }),
+  setCard: (cardId) => set({ cardId, cardLocked: cardId !== null }),
+  setBuild: (build, cardId, cardLocked = false) => set({ ...EMPTY_DRAFT, kind: 'build', build, cardId, cardLocked, sourcing: false }),
   setLinks: (linkIds) => set((s) => ({ ...EMPTY_DRAFT, kind: 'network', cardId: s.cardId, linkIds })),
   setIndustries: (industries) => set({ industries, picks: [] }),
   startSourcing: () => set({ sourcing: true }),

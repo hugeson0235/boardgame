@@ -32,7 +32,12 @@ export function ActionMedallion({ kind, targeted = false }: { kind: ActionKind; 
   const cardId = useDraftStore((s) => (s.kind ? null : s.draggingCardId ?? s.cardId));
   const legal = table.canAct && table.hints.actions.includes(kind);
   const lit = legal && cardId !== null && (kind !== 'build' || table.hints.builds.some((b) => b.cardId === cardId));
-  const why = legal ? undefined : t(!table.canAct ? 'why.notTurn' : WHY[kind] ?? 'action.unavailable');
+  const cardCannotBuild = legal && kind === 'build' && cardId !== null && !lit;
+  const why = !legal
+    ? t(!table.canAct ? 'why.notTurn' : WHY[kind] ?? 'action.unavailable')
+    : cardCannotBuild
+      ? t('why.cardCannotBuild')
+      : undefined;
   const name = t(`action.${kind}`);
   return (
     <span className="steam-medallion" data-kind={kind} data-lit={lit} title={why}
@@ -82,16 +87,17 @@ type Blocked = keyof typeof BLOCKED;
 /** The order in which the engine checks a build. A card that gets further shows the more useful obstacle. */
 const CHECKS: Blocked[] = ['CARD', 'NETWORK', 'OVERBUILD_LEVEL', 'OVERBUILD_OWNER', 'SINGLE_SLOT', 'CANAL_LIMIT', 'NO_SOURCE', 'FUNDS'];
 
-/** Why no card in this hand can build the industry here. */
-function whyBlocked(state: BrassState, playerId: string, target: BuildTarget): Blocked {
+/** Why the selected card (or any card in this hand) cannot build the industry here. */
+function whyBlocked(state: BrassState, playerId: string, target: BuildTarget, onlyCardId: string | null = null): Blocked {
   const player = state.players.find((p) => p.id === playerId)!;
   const level = player.mat[target.industry][0];
   if (!level) return 'EMPTY_STACK';
   const def = tileDefinition(target.industry, level);
   if (state.era === 'canal' && !def.canalEraBuildable) return 'RAIL_ONLY';
   if (state.era === 'rail' && !def.railEraBuildable) return 'CANAL_ONLY';
+  const cards = onlyCardId ? player.hand.filter((c) => c.id === onlyCardId) : player.hand;
   let furthest: Blocked = 'CARD';
-  for (const card of player.hand) {
+  for (const card of cards) {
     const result = validateAction(state, playerId, { type: 'build', cardId: card.id, ...target });
     if (result.ok) continue;
     // Only a tie between sources stops the engine earlier, and there the money is what runs out.
@@ -156,19 +162,24 @@ interface Offer {
   side: 'left' | 'right';
 }
 /** The slot whose obstacle to show: the pressed one, unless it only defers to a slot printed for this industry alone. */
-function blockedSlot(state: BrassState, playerId: string, build: BuildTarget, industry: Industry, slots: Industry[][]): number {
+function blockedSlot(
+  state: BrassState, playerId: string, build: BuildTarget, industry: Industry, slots: Industry[][], onlyCardId: string | null,
+): number {
   const taking = slots.flatMap((slot, i) => (slot.includes(industry) ? [i] : []));
   const first = taking.includes(build.slotIndex) ? build.slotIndex : taking[0]!;
-  const defers = (slotIndex: number) => whyBlocked(state, playerId, { locationId: build.locationId, slotIndex, industry }) === 'SINGLE_SLOT';
+  const defers = (slotIndex: number) => whyBlocked(state, playerId, { locationId: build.locationId, slotIndex, industry }, onlyCardId) === 'SINGLE_SLOT';
   return defers(first) ? taking.find((i) => !defers(i)) ?? first : first;
 }
 /**
  * Everything the city takes, once per industry. The pressed slot comes first where it is legal, then any
  * other legal slot, an empty one before a rebuild. With no legal slot, `blockedSlot` says what is missing.
  */
-function offersIn(state: BrassState, playerId: string, builds: BuildHint[], build: BuildTarget, cardId: string | null): Offer[] {
+function offersIn(
+  state: BrassState, playerId: string, builds: BuildHint[], build: BuildTarget, cardId: string | null, cardLocked: boolean,
+): Offer[] {
   const { slots } = BUILD_LOCATIONS.find((l) => l.id === build.locationId)!;
   const hand = state.players.find((p) => p.id === playerId)?.hand ?? [];
+  const lockedCard = cardLocked ? cardId : null;
   const rank = (b: BuildHint) => [
     b.slotIndex === build.slotIndex ? 0 : 1,
     b.overbuild ? 1 : 0,
@@ -176,10 +187,12 @@ function offersIn(state: BrassState, playerId: string, builds: BuildHint[], buil
     b.cardId === cardId ? -1 : CARD_PRIORITY.indexOf(hand.find((c) => c.id === b.cardId)?.type ?? ''),
   ];
   const before = (a: number[], b: number[]) => a.map((x, i) => x - b[i]!).find((d) => d !== 0) ?? 0;
-  const here = builds.filter((b) => b.locationId === build.locationId).sort((a, b) => before(rank(a), rank(b)));
+  const here = builds
+    .filter((b) => b.locationId === build.locationId && (!lockedCard || b.cardId === lockedCard))
+    .sort((a, b) => before(rank(a), rank(b)));
   const offers = [...new Set(slots.flat())].map((industry): Offer => {
     const option = here.find((b) => b.industry === industry) ?? null;
-    const slotIndex = option?.slotIndex ?? blockedSlot(state, playerId, build, industry, slots);
+    const slotIndex = option?.slotIndex ?? blockedSlot(state, playerId, build, industry, slots, lockedCard);
     // A slot's cards stand on its own side of the city. The middle one of three leans left.
     const onRight = slots.length === 4 ? slotIndex % 2 === 1 : slotIndex > (slots.length - 1) / 2;
     return { target: { locationId: build.locationId, slotIndex, industry }, option, side: onRight ? 'right' : 'left' };
@@ -195,8 +208,8 @@ function offersIn(state: BrassState, playerId: string, builds: BuildHint[], buil
   }
 }
 
-function BuildCard({ offer, row, rows, locale, onPoint }: {
-  offer: Offer; row: number; rows: number; locale: Locale; onPoint(slotIndex: number | null): void;
+function BuildCard({ offer, row, rows, locale, lockedCard, onPoint }: {
+  offer: Offer; row: number; rows: number; locale: Locale; lockedCard: string | null; onPoint(slotIndex: number | null): void;
 }) {
   const t = useT();
   const { table, busy, perform } = useFlow();
@@ -209,11 +222,11 @@ function BuildCard({ offer, row, rows, locale, onPoint }: {
   const player = state.players.find((p) => p.id === table.currentId)!;
   const level = player.mat[industry][0];
   const def = level ? tileDefinition(industry, level) : null;
-  const reason = option ? null : BLOCKED[whyBlocked(state, player.id, target)][locale === 'ko' ? 0 : 1];
+  const reason = option ? null : BLOCKED[whyBlocked(state, player.id, target, lockedCard)][locale === 'ko' ? 0 : 1];
   /** Builds at once, unless equally near mines or works leave the player something to choose. */
   const choose = () => {
     if (!option || busy) return;
-    setBuild(target, option.cardId);
+    setBuild(target, option.cardId, lockedCard !== null);
     const { action } = resolveDraft(state, player.id, { ...EMPTY_DRAFT, kind: 'build', build: target, cardId: option.cardId });
     if (action) void perform(action);
     else startSourcing();
@@ -269,12 +282,14 @@ export function BuildPicker() {
   const picking = useBuildPicker();
   const build = useDraftStore((s) => s.build);
   const cardId = useDraftStore((s) => s.cardId);
+  const cardLocked = useDraftStore((s) => s.cardLocked);
   const reset = useDraftStore((s) => s.reset);
   const [pointed, setPointed] = useState<number | null>(null);
   if (!picking || !build || !table.canAct || !table.currentId || table.state.pendingDecision || table.state.gameOver) return null;
   const place = BUILD_LOCATIONS.find((l) => l.id === build.locationId)!;
   const { slots } = place;
-  const offers = offersIn(table.state, table.currentId, table.hints.builds, build, cardId);
+  const lockedCard = cardLocked ? cardId : null;
+  const offers = offersIn(table.state, table.currentId, table.hints.builds, build, cardId, cardLocked);
   const columns = (['left', 'right'] as const).map((side) => offers.filter((o) => o.side === side));
   const rows = Math.max(...columns.map((c) => c.length));
   return (
@@ -283,7 +298,7 @@ export function BuildPicker() {
       <ul className="steam-build-grid" data-count={offers.length} data-rows={rows} aria-label={t('wiz.industry')}>
         {columns.flatMap((column) => column.map((offer, i) => (
           // A card alone on its side stands level with the city.
-          <BuildCard key={offer.target.industry} offer={offer} row={i + 1} rows={column.length < rows ? rows : 0} locale={locale} onPoint={setPointed} />
+          <BuildCard key={offer.target.industry} offer={offer} row={i + 1} rows={column.length < rows ? rows : 0} locale={locale} lockedCard={lockedCard} onPoint={setPointed} />
         )))}
         <li className="steam-picker-city" style={{ gridRow: `1 / span ${rows}` }}>
           <span className="steam-picker-sockets" data-slots={slots.length} aria-hidden>
